@@ -4,6 +4,9 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 import json
 import logging
+import contextlib
+import os
+import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +37,22 @@ class FileStoragePlugin(StoragePlugin):
         if "@id" not in obj:
             raise BadRequest("Missing '@id'")
         path = self.objects_path / self._id_to_filename(obj["@id"])
-        tmp = path.with_suffix(".json.tmp")
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(obj, fh, indent=2, ensure_ascii=False)
-        tmp.replace(path)
+        # One temporary file per write. A fixed "<name>.json.tmp" is shared by every writer of the same
+        # object, so two writes landing together — a scheduled hook and a page, say — raced: one
+        # renamed the file the other was still writing, and the loser failed with
+        # "No such file or directory". The rename is what makes the write atomic; the name has to be
+        # unique for it to be safe.
+        tmp = path.with_name("%s.%d.%s.tmp" % (path.name, os.getpid(), uuid.uuid4().hex[:8]))
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(obj, fh, indent=2, ensure_ascii=False)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        finally:
+            if tmp.exists():
+                with contextlib.suppress(OSError):
+                    tmp.unlink()
 
     def delete(self, id: str):
         path = self.objects_path / self._id_to_filename(id)
