@@ -698,7 +698,14 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
 
     # ---------------------------------------------------------------- mounted apps
     for _name, _root in (getattr(config, "mounts", {}) or {}).items():
-        _mount(app, _name, os.path.expanduser(_root))
+        # A relative mount is relative to where the server was started, not to this package: a config
+        # that says "./apps/notes" means the folder beside the config, and it has to keep meaning that
+        # when the whole directory is moved. Previously "./apps/notes" resolved under app/, which is
+        # never where an application lives.
+        _path = os.path.expanduser(_root)
+        if not os.path.isabs(_path):
+            _path = os.path.abspath(_path)
+        _mount(app, _name, _path)
 
     @app.route("/activities/")
     def activities_page():
