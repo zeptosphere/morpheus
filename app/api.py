@@ -207,7 +207,14 @@ def create_app(config: Config = None) -> Flask:
 
         The full view of an object carries _private — hooks, subscriptions, the
         ownership record — so it needs the same credential as a write.
+
+        One exception, and it is a deployment's own declaration: with `shell_private: true`
+        the space is single-user (the Quickstart, the owner's machine), and the interfaces
+        served from it — the shell, the object editor — read the operator view without a
+        credential entering the page. The flag is false by default and stated in the config.
         """
+        if bool(getattr(config, "shell_private", False)):
+            return True
         if _session_ok():
             return True
         @auth
