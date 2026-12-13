@@ -60,9 +60,9 @@ The validator requires `@context`, `@id` and `@type`, and allows any other field
 | `/design/` | GET | `design_page` |
 | `/design/<path:filename>` | GET | `design_asset` |
 | `/events` | POST | `events_api.inject_event` |
-| `/fountain` | GET | `fountain_bare` |
-| `/fountain/` | GET | `fountain` |
-| `/fountain/<path:filename>` | GET | `fountain` |
+| `/iris` | GET | `iris_bare` |
+| `/iris/` | GET | `iris` |
+| `/iris/<path:filename>` | GET | `iris` |
 | `/health/live` | GET | `live` |
 | `/health/ready` | GET | `ready` |
 | `/inspire` | GET | `inspire_bare` |

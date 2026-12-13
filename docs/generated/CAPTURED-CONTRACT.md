@@ -1567,7 +1567,7 @@ rest have defaults. `auth_mode` is `password` (one password, no accounts) or `no
 
 The route table of SPEC-1 mixed the server with the browser apps it happens to serve:
 `/notes/`, `/laws/`, `/library/`, `/map/`, `/inspire/`, `/design/`, `/portfolio/`,
-`/activities/`, `/fountain/`, `/signal/`, `/daily/`. Those are mounts of `static/`
+`/activities/`, `/iris/`, `/signal/`, `/daily/`. Those are mounts of `static/`
 directories, they carry no contract, and an implementation of the server need not have
 them. They are named here so that no one mistakes them for the server's surface.
 

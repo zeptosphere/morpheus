@@ -18,10 +18,10 @@ This proposition is an architectural direction, not a claim that the current imp
 
 ```mermaid
 flowchart TB
-    H[Human] --> F[Fountain: object editor]
+    H[Human] --> F[Iris: object editor]
     H --> A[Independent applications]
     E[Hermes: AI agent] --> API
-    M[Mixer: scripted operations] --> API
+    M[Proteus: scripted operations] --> API
     F --> API
     A --> API
     subgraph MORPHEUS[Morpheus server]
@@ -35,7 +35,7 @@ flowchart TB
     EX --> S[External APIs, AI and information services]
 ```
 
-Fountain, Hermes and Mixer are shown as Sodea components based on the established project roles. The diagram does not specify their implementations or claim that all their operations use a particular endpoint. Independent applications, including Notes and other client interfaces, are outside the Morpheus reconstruction scope. Morpheus can optionally host configured directories; it does not require the bundled applications to exist.
+Iris, Hermes and Proteus are shown as Sodea components based on the established project roles. The diagram does not specify their implementations or claim that all their operations use a particular endpoint. Independent applications, including Notes and other client interfaces, are outside the Morpheus reconstruction scope. Morpheus can optionally host configured directories; it does not require the bundled applications to exist.
 
 ### 1.2 Responsibilities
 

@@ -162,7 +162,7 @@ const commands = {
       ['key <token>', 'the API key, for this tab only — private fields need it'],
       ['lock', 'forget the key'],
       ['get <path>', 'any API path, so the shell is never the limit'],
-      ['open <@id>', 'the URL of an object in Fountain'],
+      ['open <@id>', 'the URL of an object in Iris'],
       ['pwd', 'where you are'],
       ['clear', 'clear the screen'],
     ];
@@ -412,7 +412,7 @@ const commands = {
   async open(args) {
     const id = args.join(' ').trim() || focus?.['@id'];
     if (!id) return error('open <@id>');
-    write(`${location.origin}/fountain/?object=${encodeURIComponent(id)}`);
+    write(`${location.origin}/iris/?object=${encodeURIComponent(id)}`);
   },
 
   async key(args) {

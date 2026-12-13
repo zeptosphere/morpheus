@@ -608,19 +608,19 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
             return jsonify({"msg": "Not Found", "@id": key}), 404
         return _public(obj)
 
-    # ---------------------------------------------------------------- the Fountain editor
-    fountain_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "fountain")
+    # ---------------------------------------------------------------- the Iris editor
+    iris_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "iris")
 
-    @app.route("/fountain")
-    def fountain_bare():
-        return redirect("/fountain/")
+    @app.route("/iris")
+    def iris_bare():
+        return redirect("/iris/")
 
-    @app.route("/fountain/", defaults={"filename": "index.html"})
-    @app.route("/fountain/<path:filename>")
-    def fountain(filename="index.html"):
-        if not os.path.isfile(os.path.join(fountain_dir, filename)):
+    @app.route("/iris/", defaults={"filename": "index.html"})
+    @app.route("/iris/<path:filename>")
+    def iris(filename="index.html"):
+        if not os.path.isfile(os.path.join(iris_dir, filename)):
             filename = "index.html"          # a client-side route, not a file
-        resp = send_from_directory(fountain_dir, filename)
+        resp = send_from_directory(iris_dir, filename)
         resp.headers["Cache-Control"] = "no-store" if filename.endswith(".html") else "public, max-age=600"
         return resp
 
