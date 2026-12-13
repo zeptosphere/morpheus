@@ -1,0 +1,179 @@
+{
+  "format": "morpheus-backup/1",
+  "exportedAt": "2026-12-05T09:48:25+00:00",
+  "server": {
+    "name": "Morpheus",
+    "version": "1.0.0-consolidated",
+    "storage": "file",
+    "url": "http://127.0.0.1:5030"
+  },
+  "count": 4,
+  "objects": [
+    {
+      "@id": "urn:test:space:note-2026-01-14",
+      "@type": "JournalNote",
+      "version": 1,
+      "lastModified": "2026-12-05T09:47:50+00:00",
+      "sha256": "bd8bb6db59e991e54b55741420639f552f054830fe47810811e21baa49d37abd",
+      "object": {
+        "@context": "https://sodea.org/context/dev",
+        "@id": "urn:test:space:note-2026-01-14",
+        "@type": "JournalNote",
+        "body": "The river came up two metres overnight.",
+        "history": [
+          {
+            "at": "2026-01-14T21:10:00Z",
+            "text": "first draft"
+          },
+          {
+            "at": "2026-01-15T08:02:00Z",
+            "text": "added the river paragraph"
+          },
+          {
+            "at": "2026-01-15T19:40:00Z",
+            "text": "corrected the date"
+          }
+        ],
+        "lastModified": "2026-12-05T09:47:50+00:00",
+        "title": "Storm over the Ardèche",
+        "version": 1,
+        "written": "2026-01-14T21:10:00Z"
+      }
+    },
+    {
+      "@id": "urn:test:space:price-watcher",
+      "@type": "PriceWatcher",
+      "version": 2,
+      "lastModified": "2026-12-05T09:48:09+00:00",
+      "sha256": "c98e05e0196cd9e20207add8c54fa1c62ee49fc58f77e5283e3ebae2102834dc",
+      "object": {
+        "@context": "https://sodea.org/context/dev",
+        "@id": "urn:test:space:price-watcher",
+        "@type": "PriceWatcher",
+        "_private": {
+          "hooks": {
+            "onTick": {
+              "code": "def run(obj, params, save, load, delete):\n    obs = obj.setdefault('observations', [])\n    last = obs[-1]['price'] if obs else 12.40\n    price = int((last + 0.37) * 100 + 0.5) / 100.0\n    obs.append({'n': len(obs) + 1, 'price': price,\n                'at': datetime_now().isoformat(timespec='seconds'),\n                'measures': obj.get('measures', 'wholesale-price')})\n    save(obj)\n    return {'n': len(obs)}\n",
+              "language": "python"
+            }
+          },
+          "schedule": {
+            "interval": "5s"
+          }
+        },
+        "interval": "5s",
+        "lastModified": "2026-12-05T09:48:09+00:00",
+        "measures": "wholesale-price",
+        "observations": [
+          {
+            "at": "2026-12-05T09:00:00Z",
+            "measures": "wholesale-price",
+            "n": 1,
+            "price": 12.77
+          },
+          {
+            "at": "2026-12-05T09:00:05Z",
+            "measures": "wholesale-price",
+            "n": 2,
+            "price": 13.14
+          },
+          {
+            "at": "2026-12-05T10:48:10",
+            "measures": "wholesale-price",
+            "n": 3,
+            "price": 13.51
+          },
+          {
+            "at": "2026-12-05T10:48:15",
+            "measures": "wholesale-price",
+            "n": 4,
+            "price": 13.88
+          },
+          {
+            "at": "2026-12-05T10:48:21",
+            "measures": "wholesale-price",
+            "n": 5,
+            "price": 14.25
+          }
+        ],
+        "source": "test-feed",
+        "title": "Wholesale price, 6 s",
+        "version": 2
+      }
+    },
+    {
+      "@id": "urn:test:space:restricted",
+      "@type": "BoardNote",
+      "version": 1,
+      "lastModified": "2026-12-05T09:47:50+00:00",
+      "sha256": "ca87e0e48d2e86918dfb1d6b8c88b00388b4dc19523ec3988201373d03f773a7",
+      "object": {
+        "@context": "https://sodea.org/context/dev",
+        "@id": "urn:test:space:restricted",
+        "@type": "BoardNote",
+        "_private": {
+          "acl": {
+            "read": [
+              "alice"
+            ],
+            "write": [
+              "alice"
+            ]
+          }
+        },
+        "figure": "€ 1.42 M",
+        "lastModified": "2026-12-05T09:47:50+00:00",
+        "title": "Board figures, 2026 budget",
+        "version": 1
+      }
+    },
+    {
+      "@id": "urn:test:space:watch-link",
+      "@type": "WatchLink",
+      "version": 1,
+      "lastModified": "2026-12-05T09:47:50+00:00",
+      "sha256": "016957e7aafe263a10d586c8c6b5fa44e0b4a7a5c0425e468b2c3408dcc40c8f",
+      "object": {
+        "@context": "https://sodea.org/context/dev",
+        "@id": "urn:test:space:watch-link",
+        "@type": "WatchLink",
+        "lastModified": "2026-12-05T09:47:50+00:00",
+        "title": "Points at the price watcher",
+        "version": 1,
+        "watches": [
+          "urn:test:space:price-watcher"
+        ]
+      }
+    }
+  ],
+  "execution": {
+    "schedules": [
+      {
+        "@id": "urn:test:space:price-watcher",
+        "schedule": {
+          "interval": "5s"
+        },
+        "hook": "onTick"
+      }
+    ],
+    "hooks": [
+      {
+        "@id": "urn:test:space:price-watcher",
+        "name": "onTick",
+        "language": "python",
+        "code_sha256": "428544222449858d559677d94dfef75d3872e4805f700632a3b72bfef8bed4e1"
+      }
+    ],
+    "subscriptions": []
+  },
+  "dependencies": {
+    "must_be_provisioned_separately": [
+      "the API key named in the target instance's config (dev_api_key / MORPHEUS_DEV_KEY)",
+      "an Auth0 tenant and audience, if the target runs auth_mode=auth0",
+      "the storage path or mongo database of the target instance, empty for a clean restore",
+      "X-Actor identities used by access rules — asserted in dev mode, taken from the JWT subject under Auth0"
+    ],
+    "notes": "Hooks, schedules, subscriptions and access rules travel inside the objects; no other server configuration is required to resume scheduled work.",
+    "auth_mode": "dev"
+  }
+}

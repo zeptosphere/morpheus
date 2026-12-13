@@ -1,0 +1,224 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1e2a;
+  --panel: #142f3c;
+  --ink: #edf5f5;
+  --body: #d9e7e9;
+  --muted: #a9c1c9;
+  --line: #31505c;
+  --accent: #45ddcf;
+  --on-accent: #0b1e2a;
+  --sans: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+
+html { height: 100%; }
+
+body {
+  margin: 0;
+  /* On iOS 100vh is taller than the visible viewport when the toolbars are showing, which pushes
+     anything anchored to the bottom of a flex column — the tab bar — below the fold. dvh is the
+     height actually visible; the vh line stays as the fallback for browsers without it. */
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--body);
+  font: 15px/1.6 var(--sans);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: baseline; gap: 14px; }
+h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; color: var(--ink); }
+.label { font: 11px/1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.flag { font: 11px/1.5 var(--mono); color: var(--accent); }
+
+.actions { display: flex; gap: 10px; }
+button {
+  font: 14px/1 var(--sans);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  min-height: 42px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+button.primary:hover { filter: brightness(1.05); }
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+main > .pane { min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+
+/* The tabs are a phone control: on a wide screen every pane is visible at once. */
+.tabs { display: none; }
+
+/* Wide: the source and the rendered page sit side by side, the list beside them. */
+.pane-nav { grid-column: 1; }
+.pane-source { grid-column: 2; }
+.pane-preview { grid-column: 3; }
+
+nav {
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 16px 12px 40px;
+}
+.group { margin-bottom: 22px; }
+.group .label { display: block; margin: 0 0 8px 8px; }
+.group button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 2px solid transparent;
+  padding: 7px 10px;
+  font-size: 14px;
+  color: var(--muted);
+  min-height: 0;
+}
+.group button:hover { color: var(--ink); }
+.group button[aria-current="true"] {
+  color: var(--ink);
+  border-left-color: var(--accent);
+  background: rgba(69, 221, 207, 0.06);
+}
+
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.meta strong { color: var(--ink); font-weight: 600; }
+
+.split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+textarea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--body);
+  font: 14px/1.7 var(--mono);
+  padding: 20px;
+  tab-size: 2;
+}
+textarea:focus { outline: none; background: rgba(69, 221, 207, 0.03); }
+
+.preview {
+  overflow-y: auto;
+  padding: 24px 30px 80px;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.65;
+}
+.preview h1, .preview h2, .preview h3, .preview h4 {
+  font-family: var(--sans);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  margin: 1.4em 0 0.5em;
+}
+.preview h1 { font-size: 1.6rem; margin-top: 0.6em; }
+.preview h2 { font-size: 1.5rem; border-top: 1px solid var(--line); padding-top: 0.6em; }
+.preview h3 { font-size: 1.15rem; }
+.preview a { color: var(--accent); }
+.preview code { font-family: var(--mono); font-size: 0.85em; background: var(--panel); padding: 0.1em 0.35em; }
+.preview pre { background: var(--panel); border: 1px solid var(--line); padding: 14px; overflow-x: auto; font-size: 13px; }
+.preview pre code { background: none; padding: 0; }
+.preview .front {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+  margin: 0 0 20px;
+}
+.preview blockquote { border-left: 2px solid var(--line); margin: 1.2em 0; padding-left: 1em; color: var(--muted); }
+.preview ul, .preview ol { padding-left: 1.2em; }
+.preview img { max-width: 100%; height: auto; }
+
+@media (max-width: 1000px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+
+  /* One view at a time: the source on a phone is a single column of text, and a preview squeezed
+     beside it is unreadable. */
+  main > .pane { display: none; /* the wide layout places each pane in its own column; in one
+                                column those placements would leave a phantom first column */ }
+  main > .pane { grid-column: auto; }
+  main[data-active="nav"] > .pane-nav,
+  main[data-active="source"] > .pane-source,
+  main[data-active="preview"] > .pane-preview { display: flex; }
+
+  #list { border-right: 0; padding-bottom: 16px; }
+  .pane-nav { overflow-y: auto; }
+  .preview { padding: 14px 12px 20px; font-size: 17px; }
+  textarea { border-right: 0; padding: 8px 10px 16px; font-size: 13px; line-height: 1.65; }
+  .pane-source .meta, .pane-preview .meta { padding: 6px 10px; gap: 8px; }
+  .meta strong { font-size: 14px; }
+
+  .tabs {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabs button {
+    border: 0;
+    border-top: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding: 14px 6px;
+    min-height: 52px;
+  }
+  .tabs button[aria-selected="true"] {
+    color: var(--ink);
+    border-top-color: var(--accent);
+    background: rgba(69, 221, 207, 0.06);
+  }
+  header { padding: 10px 14px; }
+  h1 { font-size: 18px; }
+  .actions button { padding: 10px 12px; min-height: 40px; }
+}
+
+/* A section of a longer document: indented under its page, quieter than it. */
+.group button.sub {
+  padding-left: 22px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-left: 2px solid transparent;
+}
+.group button.sub:hover { color: var(--ink); }
+.group button.sub[aria-current="true"] { color: var(--ink); border-left-color: var(--line); }

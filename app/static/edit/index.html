@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1e2a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Edit the publication</title>
+  <link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Edit</h1>
+      <span id="state" class="label">loading…</span>
+    </div>
+    <div class="actions">
+      <button id="save" type="button">Save</button>
+      <button id="queue" type="button" class="primary">Queue</button>
+    </div>
+  </header>
+
+  <main data-active="nav">
+    <section class="pane pane-nav" data-pane="nav" aria-label="Pages">
+      <nav id="list"></nav>
+    </section>
+
+    <section class="pane pane-source" data-pane="source" aria-label="Markdown source">
+      <div class="meta">
+        <strong id="docTitle">—</strong>
+        <span id="docRoute" class="label"></span>
+        <span id="dirty" class="flag" hidden>unsaved</span>
+      </div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Markdown source"></textarea>
+    </section>
+
+    <section class="pane pane-preview" data-pane="preview" aria-label="Rendered page">
+      <div class="meta">
+        <strong id="previewTitle">Rendered</strong>
+        <span class="label">approximate</span>
+      </div>
+      <div id="preview" class="preview"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" role="tablist" aria-label="Edit views">
+    <button type="button" role="tab" data-tab="nav" aria-selected="true">Pages</button>
+    <button type="button" role="tab" data-tab="source" aria-selected="false">Markdown</button>
+    <button type="button" role="tab" data-tab="preview" aria-selected="false">Page</button>
+  </nav>
+
+  <script src="app.js?v=2" type="module"></script>
+</body>
+</html>

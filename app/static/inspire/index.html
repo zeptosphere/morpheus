@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#f6f3ee" />
+<title>Inspire</title>
+<link rel="stylesheet" href="style.css?v=2026-12-07a" />
+</head>
+<body>
+<header>
+  <h1>Inspire</h1>
+  <span id="state" class="label"></span>
+  <button id="generate" type="button" class="primary">3 new</button>
+</header>
+
+<nav id="tabs" aria-label="practices"></nav>
+
+<nav id="views" aria-label="view">
+  <button type="button" data-view="actions" class="on">actions</button>
+  <button type="button" data-view="history">history</button>
+  <button type="button" data-view="notes">notes</button>
+</nav>
+
+
+<main id="view" aria-live="polite"></main>
+
+<aside id="sheet" hidden>
+  <div class="panel">
+    <div class="row">
+      <span id="action" class="action"></span>
+      <button id="close" type="button">×</button>
+    </div>
+    <p class="label" id="horizon"></p>
+    <textarea id="report" rows="6" placeholder="What did you do, and what came of it?"></textarea>
+    <div class="row">
+      <button id="save" type="button" class="primary">write the note</button>
+      <span id="saved" class="label"></span>
+    </div>
+  </div>
+</aside>
+
+<script src="app.js?v=2026-12-07a"></script>
+</body>
+</html>

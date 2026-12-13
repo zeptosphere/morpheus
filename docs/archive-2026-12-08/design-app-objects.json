@@ -1,0 +1,4146 @@
+[
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-19",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-19",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 19,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-19",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "Protocol-relative redirect targets may be refused by an implementation.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-22",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: the 'no stable ordering required' clause was lost",
+    "rev": 2,
+    "was": "When several objects match within one resolution phase the choice is unspecified — the reference scans filesystem glob order, Mongo enumeration order for Mongo — so clients must avoid ambiguous aliases."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-22",
+  "kind": "uncertainty",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 122,
+  "rev": 2,
+  "section": "2",
+  "slug": "spec/sc-2-22",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "When several objects match within one resolution phase the choice is unspecified and no stable ordering or tie-break is required — the reference scans filesystem glob order, Mongo enumeration order for Mongo — so clients must avoid ambiguous aliases.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-23",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-23",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 23,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-23",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "X-Actor is an assertion by the caller, not proof of identity: a client with access can assert any name. Binding the actor to an authenticated identity is permitted.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-18",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-18",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 118,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-18",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "PUT, DELETE and the storage operations available to hooks address exact ids and never resolve an alias.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-15",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-15",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 15,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-15",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_a_forged_cookie_is_refused"
+  ],
+  "text": "The token is owner:EXPIRY.SIGNATURE — expiry in epoch seconds — signed with HMAC-SHA256 over the payload in base64url without padding. It is valid when the signature matches, the user is owner and the expiry is not in the past.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-03",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-03",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 3,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-03",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_wrong_bearer_is_rejected",
+   "test_write_requires_key"
+  ],
+  "text": "In dev mode the credential must equal the configured dev_api_key exactly; an invalid credential returns 401 {\"msg\":\"Missing or invalid credential (X-API-Key or Bearer dev key)\"}.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-05",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_render_uses_the_fragment_to_pick_a_representation",
+   "tests/test_space.py::test_an_unknown_representation_falls_back_to_to_text",
+   "tests/test_space.py::test_render_falls_back_to_a_default_text"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 50,
+  "reqId": "REQ-F-05",
+  "rev": 1,
+  "slug": "requirements/req-f-05",
+  "statement": "Rendering an object tries to_<as>, then to_text, then a generic description.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-q-02",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_scheduler_survives_an_object_with_schedule_but_no_hook"
+  ],
+  "installed": "2026-12-07",
+  "kind": "quality",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 160,
+  "reqId": "REQ-Q-02",
+  "rev": 1,
+  "slug": "requirements/req-q-02",
+  "statement": "One failing object must not stop the scheduler for the rest of the space.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "quality"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-02",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-02",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 102,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-02",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "With strict_schemas true a missing schema path or type schema fails the write; with it false the write falls back to the base schema. An existing type schema is enforced either way.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-14",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "correspondence audit: the broader 'no stored revision history' was only implied",
+    "rev": 2,
+    "was": "There is no locking, no uniqueness transaction, no tombstone and no revision-history file."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-14",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 114,
+  "rev": 2,
+  "section": "2",
+  "slug": "spec/sc-2-14",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "There is no locking, no uniqueness transaction, no tombstone, no revision-history file, and no stored revision history of object bodies.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-d-02",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_backup_round_trip_into_an_empty_instance",
+   "tests/test_space.py::test_restore_keeps_history_links_schedule_and_rules"
+  ],
+  "installed": "2026-12-07",
+  "kind": "data",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "constraint",
+  "order": 120,
+  "reqId": "REQ-D-02",
+  "rev": 1,
+  "slug": "requirements/req-d-02",
+  "statement": "A backup restores into an empty instance with history, links, schedules and access rules intact.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "data"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-d-03",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_undo_restores_the_previous_values",
+   "tests/test_space.py::test_apply_reports_a_conflict_for_an_object_edited_after_preview"
+  ],
+  "installed": "2026-12-07",
+  "kind": "data",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 130,
+  "reqId": "REQ-D-03",
+  "rev": 1,
+  "slug": "requirements/req-d-03",
+  "statement": "A migration applied to the space can be undone, restoring the values it replaced.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "data"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-15",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-15",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 115,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-15",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "No cross-object transaction and no concurrent read-modify-write consistency are promised; a stronger implementation is permitted, and the atomic-replacement guarantee is not a multi-writer guarantee.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-03",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: 'apply access control and projection normally' was lost",
+    "rev": 2,
+    "was": "Reads are not validated: a record written by a raw hook save, a media upload or a migration is returned even when it would not pass PUT validation. It is neither rejected nor omitted for that reason."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-03",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 103,
+  "rev": 2,
+  "section": "2",
+  "slug": "spec/sc-2-03",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "Reads are not validated. Access control and projection are applied as usual, and a record written by a raw hook save, a media upload or a migration is returned even when it would not pass PUT validation: it is neither rejected nor omitted for that reason.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-q-03",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_runaway_cascade_is_stopped"
+  ],
+  "installed": "2026-12-07",
+  "kind": "quality",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 170,
+  "reqId": "REQ-Q-03",
+  "rev": 1,
+  "slug": "requirements/req-q-03",
+  "statement": "A cascade of events triggered by hooks is bounded and cannot run away.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "quality"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-02",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-02",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 2,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-02",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "A nonempty X-API-Key takes precedence over Authorization, even when the key is invalid.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-04",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_hook_by_reference_runs_the_shared_code",
+   "tests/test_smoke.py::test_broken_hook_reference_fails_when_called"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 40,
+  "reqId": "REQ-F-04",
+  "rev": 1,
+  "slug": "requirements/req-f-04",
+  "statement": "A hook may be given by reference to another object's hook, resolved at call time, one hop only.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-14",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-14",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 14,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-14",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_the_right_password_sets_a_cookie_that_opens_the_space"
+  ],
+  "text": "The cookie is named morpheus_session, is HttpOnly and SameSite=Lax, is Secure when the request is secure or X-Forwarded-Proto is exactly https, and carries Max-Age of session_days (default 30) times 86400.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "apps/design",
+  "@type": "Application",
+  "check": {
+   "contains": "Design register",
+   "expect": 200,
+   "path": "/design/",
+   "type": "http"
+  },
+  "checkResult": "HTTP 200",
+  "dependsOn": [
+   "Requirement"
+  ],
+  "fingerprint": "1256c88270e8",
+  "fingerprintOf": [
+   "$HOME/Dropbox/sodea/app/server/app/static/notes"
+  ],
+  "installed": "2026-12-05",
+  "kind": "served",
+  "lastChanged": "2026-12-08T13:02:54+00:00",
+  "lastModified": "2026-12-08T13:03:04+00:00",
+  "lastSeen": "2026-12-08T13:02:54+00:00",
+  "location": "/design/",
+  "notes": "Reads and writes Note objects. Markdown renderer in markdown.js; references go./popup./insert.",
+  "onObjectSpace": true,
+  "order": 95,
+  "path": "/design/",
+  "purpose": "Requirements as objects: filter by kind and status, read them as a document.",
+  "reachable": true,
+  "role": "the requirement register: kinds and statuses, and the document assembled from a filter",
+  "server": {
+   "base": "/design/",
+   "login": true,
+   "origin": "http://mac-mini:5010",
+   "port": 5010
+  },
+  "slug": "apps/design",
+  "status": "active",
+  "tags": [
+   "app",
+   "sodea"
+  ],
+  "title": "Design register",
+  "version": 6
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-i-01",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_full_view_requires_a_credential",
+   "tests/test_smoke.py::test_write_requires_key"
+  ],
+  "installed": "2026-12-07",
+  "kind": "interface",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 70,
+  "reqId": "REQ-I-01",
+  "rev": 1,
+  "slug": "requirements/req-i-01",
+  "statement": "Without a credential, a browser is redirected to the login and a script receives 401 with the login path.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "interface"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-19",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-19",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 119,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-19",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_a_malformed_slug_is_refused",
+   "test_an_object_may_be_saved_again_with_its_own_slug"
+  ],
+  "text": "A slug is checked only on PUT, against ^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?(?:/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?)*$ with Python match semantics: segments begin and end alphanumeric. null bypasses the check.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-22",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-22",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 22,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-22",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_access_rule_hides_the_object_from_the_collection",
+   "test_render_honours_the_access_rule"
+  ],
+  "text": "The read list is applied to the collection, to GET and to render; the write list to PUT and DELETE of an existing object. Creating an object does not check its own list.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-23",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-23",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 123,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-23",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "Deleting an object frees its names: a later lookup answers 404 unless another object resolves.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-18",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-18",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:03+00:00",
+  "order": 18,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-18",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_logout_clears_the_cookie"
+  ],
+  "text": "GET /logout deletes the cookie and redirects to /login. Changing the password does not invalidate issued tokens.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-13",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: the untrimmed comparison and constant time were lost in the split",
+    "rev": 2,
+    "was": "A wrong password answers 200 with HTML containing `That is not the password.`; the correct password sets the session cookie and redirects to the next parameter when it begins with /, otherwise to /notes/."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-13",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 13,
+  "rev": 2,
+  "section": "3.3",
+  "slug": "spec/sc-3-13",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_the_wrong_password_is_refused_and_sets_no_cookie",
+   "test_the_right_password_sets_a_cookie_that_opens_the_space"
+  ],
+  "text": "A wrong password answers 200 with HTML containing `That is not the password.`. The supplied password is compared with the untrimmed configured password in constant time; on success the session cookie is set and the client is redirected to the next parameter when it begins with /, otherwise to /notes/.",
+  "version": 4
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-05",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: the JWKS cache and kid selection were lost in the split",
+    "rev": 2,
+    "was": "In Auth0 mode the bearer is an RS256 JWT for the configured issuer and audience, verified against the issuer's JWKS with a five-second timeout; the three refusals are `Missing bearer token`, `No matching signing key` and `Invalid token`."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-05",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 5,
+  "rev": 2,
+  "section": "3.1",
+  "slug": "spec/sc-3-05",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "In Auth0 mode the bearer is an RS256 JWT for the configured issuer and audience, verified against the issuer's JWKS with a five-second timeout; the keys are cached indefinitely and selected by kid. The three refusals are `Missing bearer token`, `No matching signing key` and `Invalid token`.",
+  "version": 4
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-03",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_python_hook_returns_result",
+   "tests/test_smoke.py::test_javascript_hook_returns_result"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 30,
+  "reqId": "REQ-F-03",
+  "rev": 1,
+  "slug": "requirements/req-f-03",
+  "statement": "A hook runs server-side with the object as its subject and returns a value to the caller.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-04",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-04",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 104,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-04",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The server performs no JSON-LD expansion, no relationship or referential check, and no class inheritance.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-29",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-29",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 29,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-29",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "A client may supply the next parameter to choose its own destination after login; /notes/ is only the default.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-12",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-12",
+  "kind": "incidental",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 112,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-12",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The reference exposes storage primitives lower than HTTP: load an exact id or return None, save a whole object, delete an exact id, list all or with exact top-level key/value filters, and exists for the file backend.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-d-04",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "inspection: ~/morpheus/data is 1.8 MB of JSON, data/media 216 kB of pictures"
+  ],
+  "installed": "2026-12-07",
+  "kind": "data",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "constraint",
+  "order": 140,
+  "rationale": "A note list that carried its pictures in the payload would be unusable on a phone.",
+  "reqId": "REQ-D-04",
+  "rev": 1,
+  "slug": "requirements/req-d-04",
+  "statement": "Picture bytes are never stored inside the object JSON; the object holds the record and the file holds the bytes.",
+  "status": "implemented",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "data"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-09",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-09",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 9,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-09",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_an_anonymous_browser_is_sent_to_the_login_page",
+   "test_an_anonymous_script_gets_401_with_a_pointer_to_the_login"
+  ],
+  "text": "An unauthenticated GET whose Accept header accepts HTML is redirected 302 to /login?next=<URL-quoted path, query discarded>; otherwise it receives 401 {\"msg\":\"authentication required\",\"login\":\"/login\"}.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-24",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-24",
+  "kind": "incidental",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 124,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-24",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The reference queries Mongo with native filters, writes with replace_one upsert, deletes with delete_one, and establishes no indexes explicitly.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-25",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-25",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 25,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-25",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_a_key_still_works_without_a_session"
+  ],
+  "text": "A valid owner session admits the request even when the request also carries an invalid API key.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-08",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: the reminder that authorization still applies was lost",
+    "rev": 2,
+    "was": "The storage operations a hook is given — save, load, delete — perform no validation, run no lifecycle hook, and assign neither version nor lastModified."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 2,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-08",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 108,
+  "rev": 2,
+  "section": "2",
+  "slug": "spec/sc-2-08",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_python_hook_returns_result"
+  ],
+  "text": "The storage operations a hook is given — save, load, delete — perform no validation, run no lifecycle hook, and assign neither version nor lastModified. Security exclusions still apply: authorization is evaluated as it is on any other path.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-09",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check: indentation and Unicode style are incidental, not contract — the split had them as contract",
+    "rev": 2,
+    "was": "File storage keeps one JSON document per object under <storage_path>/objects, named by the URL percent-encoded @id plus .json, in UTF-8 with indent 2 and unescaped Unicode, and publishes a replacement atomically: a concurrent reader of an existing object sees the old or the new complete document, never a partial one."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "correspondence audit: the encoding rule was stated less precisely than the source",
+    "rev": 3,
+    "was": "File storage keeps one JSON document per object under <storage_path>/objects, named by the URL percent-encoded @id plus .json, and publishes a replacement atomically: a concurrent reader of an existing object sees the old or the new complete document, never a partial one. The serialisation's indentation and Unicode escaping are incidental."
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 3,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-09",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 109,
+  "rev": 3,
+  "section": "2",
+  "slug": "spec/sc-2-09",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_backup_round_trip_into_an_empty_instance"
+  ],
+  "text": "File storage keeps one JSON document per object under <storage_path>/objects, named by the URL percent-encoded @id — Python quoting with safe=\"\" — plus .json, and publishes a replacement atomically: a concurrent reader of an existing object sees the old or the new complete document, never a partial one. The serialisation's indentation and Unicode escaping are incidental.",
+  "version": 4
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-24",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-24",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 24,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-24",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The reference bypasses the read list for the full view and for the public, history and hook endpoints, checks migration preview and apply only for a present actor, and omits it on undo. None of these gaps is required; the check itself is contract.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-25",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "correspondence audit of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-25",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 125,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-25",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "Saving an object replaces it whole and requires @id; the file backend answers a bad request when it is missing.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-08",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-08",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 8,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-08",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_the_login_page_itself_is_open",
+   "test_health_stays_open_so_a_supervisor_can_see_the_server",
+   "test_an_anonymous_browser_is_sent_to_the_login_page"
+  ],
+  "text": "With the gate enabled, every in-scope request needs a valid owner cookie or credential, except exactly /login, /logout, /health/live, /health/ready, /favicon.ico and paths beginning /static/.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-o-02",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "scan of space-20261208-0315.json: no password, api key or session secret in any object"
+  ],
+  "installed": "2026-12-07",
+  "kind": "operational",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "constraint",
+  "order": 190,
+  "reqId": "REQ-O-02",
+  "rev": 1,
+  "slug": "requirements/req-o-02",
+  "statement": "No credential is stored in the space, and a bundle may be copied to a cloud folder without leaking one.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "operational"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-13",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-13",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 113,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-13",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "Mongo storage keeps objects in database mongo_db, collection objects, identified by @id, and the API omits Mongo's own _id from projections.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-28",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-28",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 28,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-28",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "With the password gate disabled, reads are generally open.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-05",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-05",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 105,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-05",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_a_malformed_slug_is_refused"
+  ],
+  "text": "slug is optional and may be null. An empty string is invalid and is refused 400 on PUT.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-04",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-04",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 4,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-04",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_dev_key_accepted_as_bearer"
+  ],
+  "text": "The Authorization header carries the exact case-sensitive prefix `Bearer ` followed by the key; a lowercase scheme is not accepted.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-02",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_an_object_can_be_read_by_its_slug_path",
+   "tests/test_space.py::test_render_and_hooks_accept_a_slug_path"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 20,
+  "reqId": "REQ-F-02",
+  "rev": 1,
+  "slug": "requirements/req-f-02",
+  "statement": "An object can be read, rendered and hooked through its slug path as well as its @id.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-12",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-12",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 12,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-12",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_the_login_page_itself_is_open"
+  ],
+  "text": "GET /login returns an HTML password form; with the gate disabled it redirects to /notes/, a historical target that need not exist.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-10",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-10",
+  "kind": "incidental",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 110,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-10",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The reference writes a sibling .json.tmp and replaces the target.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-06",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-06",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 106,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-06",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_create_then_update_versions"
+  ],
+  "text": "@id need only be a string to the validator; a PUT assigns it from the path, overwriting whatever the body carried.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-01",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_create_then_update_versions"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 10,
+  "reqId": "REQ-F-01",
+  "rev": 1,
+  "slug": "requirements/req-f-01",
+  "statement": "Creating an object and writing it again keeps its identity and raises its version by one.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-07",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-07",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 7,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-07",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The password gate is enabled when auth_password is nonempty after stripping.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-11",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-11",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 11,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-11",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_full_view_requires_a_credential"
+  ],
+  "text": "The full object view (full=1) requires the write credential and answers 401 \"full view requires the same credential as a write\" when the gate has not already refused the request.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-i-04",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_objects_can_be_listed_by_tag"
+  ],
+  "installed": "2026-12-07",
+  "kind": "interface",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 100,
+  "reqId": "REQ-I-04",
+  "rev": 1,
+  "slug": "requirements/req-i-04",
+  "statement": "Objects can be listed by type, by tag and by prefix without reading them all.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "interface"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-31",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-31",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:04+00:00",
+  "order": 31,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-31",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "Raw storage and background processing are internal capabilities; execution authorization may be strengthened without breaking compatibility.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-27",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-27",
+  "kind": "uncertainty",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 27,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-27",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The treatment of duplicate credential fields — an X-API-Key sent twice, or differing in case in the same request — is not specified. Register it and do not guess.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-26",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "correspondence audit of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-26",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 126,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-26",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The atomic-publication guarantee holds assuming a successful replacement and no competing writer corrupting the staging file.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-o-01",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "inspection: ~/morpheus/data on the mini, ~/Dropbox/sodea for the source"
+  ],
+  "installed": "2026-12-07",
+  "kind": "operational",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "constraint",
+  "order": 180,
+  "rationale": "Dropbox turns large files into placeholders that read as zero bytes and does not keep mtimes.",
+  "reqId": "REQ-O-01",
+  "rev": 1,
+  "slug": "requirements/req-o-01",
+  "statement": "The live store lives outside Dropbox; the code lives inside it.",
+  "status": "implemented",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "operational"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "hooks/clause",
+  "@type": "HookSet",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "code": "def run(obj, params, save, load, delete):\n    \"\"\"A clause changes: a revision of the same clause, with the old text kept.\"\"\"\n    text = str(params.get(\"statement\") or \"\").strip()\n    reason = str(params.get(\"reason\") or \"\").strip()\n    evidence_changed = bool(params.get(\"evidenceChanged\"))\n    if not text or not reason:\n        return {\"error\": \"a clause and a reason are both needed\"}\n    if str(params.get(\"intent\") or \"same\") == \"new\":\n        return {\"error\": \"a new clause is a decision for the document, not a revision: \"\n                         \"give it a section, an id and its evidence in the register\"}\n\n    now = datetime_now()\n    today = now.isoformat()[:10]\n    current = load(obj.get(\"@id\")) or obj\n    rev = int(current.get(\"rev\") or 1) + 1\n    changes = list(current.get(\"changes\") or [])\n    changes.append({\"rev\": rev, \"at\": today, \"reason\": reason, \"was\": current.get(\"text\")})\n    current[\"changes\"] = changes\n    current[\"rev\"] = rev\n    current[\"text\"] = text\n    if evidence_changed:\n        current[\"status\"] = \"suspect\"\n    save(current)\n    return {\"ok\": True, \"rev\": rev, \"status\": current.get(\"status\")}\n",
+     "language": "python"
+    },
+    "to_short": {
+     "code": "def run(obj, params, save, load, delete):\n    return str(obj.get(\"clauseId\")) + \" — \" + str(obj.get(\"text\"))[:80]\n",
+     "language": "python"
+    },
+    "to_text": {
+     "code": "def run(obj, params, save, load, delete):\n    return \"%s  [%s]  %s\" % (obj.get(\"clauseId\"), obj.get(\"kind\"), obj.get(\"text\")[:110])\n",
+     "language": "python"
+    },
+    "verify": {
+     "code": "def run(obj, params, save, load, delete):\n    \"\"\"The evidence was re-run: a suspect clause may become current again.\"\"\"\n    current = load(obj.get(\"@id\")) or obj\n    if current.get(\"status\") not in (\"suspect\", \"draft\"):\n        return {\"error\": \"only a suspect or draft clause can be verified\"}\n    now = datetime_now()\n    today = now.isoformat()[:10]\n    changes = list(current.get(\"changes\") or [])\n    changes.append({\"rev\": int(current.get(\"rev\") or 1), \"at\": today,\n                    \"reason\": str(params.get(\"note\") or \"\").strip() or \"evidence re-run\",\n                    \"was\": current.get(\"text\")})\n    current[\"changes\"] = changes\n    current[\"status\"] = \"current\"\n    current[\"verifiedAt\"] = today\n    save(current)\n    return {\"ok\": True, \"status\": \"current\"}\n",
+     "language": "python"
+    }
+   }
+  },
+  "lastModified": "2026-12-08T16:45:41+00:00",
+  "purpose": "One line for a clause, one for a list, and the two ways a clause changes.",
+  "slug": "hooks/clause",
+  "title": "Shared hooks — specification clauses",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-26",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-26",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 26,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-26",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "An API key is a credential, not an identity: it does not supply the actor that a restricted object requires.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-30",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "coverage check of the split",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-30",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 30,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-30",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The reference has no separate write guard for media; requiring a credential for media writes is permitted.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-10",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-10",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 10,
+  "rev": 1,
+  "section": "3.2",
+  "slug": "spec/sc-3-10",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_write_requires_key",
+   "test_events_requires_key"
+  ],
+  "text": "PUT and DELETE of objects, POST of hooks, events and migrations always require a credential or a valid owner cookie, whatever the gate is set to.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "hooks/requirement",
+  "@type": "HookSet",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "code": "def run(obj, params, save, load, delete):\n    \"\"\"A requirement changes: the same intent revises it, a new intent supersedes it.\"\"\"\n    statement = str(params.get(\"statement\") or \"\").strip()\n    reason = str(params.get(\"reason\") or \"\").strip()\n    intent = str(params.get(\"intent\") or \"same\")\n    evidence_changed = bool(params.get(\"evidenceChanged\"))\n    now = datetime_now()\n    today = now.isoformat()[:10]\n    if not statement or not reason:\n        return {\"error\": \"a statement and a reason are both needed\"}\n\n    current = load(obj.get(\"@id\")) or obj\n    before = current.get(\"statement\")\n    rev = int(current.get(\"rev\") or 1)\n    changes = list(current.get(\"changes\") or [])\n\n    if intent == \"new\":\n        new_id = str(params.get(\"newId\") or \"\").strip()\n        new_req = str(params.get(\"newReqId\") or \"\").strip()\n        if not new_id or not new_req:\n            return {\"error\": \"a change of intent needs a new id\"}\n        changes.append({\"rev\": rev, \"at\": today, \"reason\": \"withdrawn: \" + reason, \"was\": before})\n        current[\"changes\"] = changes\n        current[\"status\"] = \"withdrawn\"\n        current[\"withdrawnAt\"] = today\n        current[\"supersededBy\"] = [new_req]\n        save(current)\n\n        fresh = {\n            \"@context\": \"https://sodea.org/context/1\",\n            \"@id\": new_id, \"@type\": \"Requirement\", \"slug\": new_id,\n            \"reqId\": new_req, \"kind\": current.get(\"kind\"), \"level\": current.get(\"level\"),\n            \"statement\": statement, \"status\": \"proposed\", \"evidence\": [],\n            \"rev\": 1, \"changes\": [{\"rev\": 1, \"at\": today, \"reason\": reason, \"was\": None}],\n            \"supersedes\": [current.get(\"reqId\")],\n            \"order\": int(current.get(\"order\") or 0) + 1,\n            \"tags\": [\"requirement\", \"sodea\", str(current.get(\"kind\"))],\n            \"installed\": today,\n        }\n        if params.get(\"rationale\"):\n            fresh[\"rationale\"] = str(params.get(\"rationale\"))\n        fresh[\"_private\"] = {\"hooks\": {\n            \"to_text\": {\"$ref\": \"hooks/requirement#to_text\"},\n            \"to_short\": {\"$ref\": \"hooks/requirement#to_short\"},\n        }}\n        save(fresh)\n        return {\"newId\": new_id, \"newReqId\": new_req, \"superseded\": current.get(\"reqId\")}\n\n    rev = rev + 1\n    changes.append({\"rev\": rev, \"at\": today, \"reason\": reason, \"was\": before})\n    current[\"changes\"] = changes\n    current[\"rev\"] = rev\n    current[\"statement\"] = statement\n    if params.get(\"rationale\") is not None:\n        current[\"rationale\"] = str(params.get(\"rationale\") or \"\")\n    if evidence_changed:\n        current[\"status\"] = \"suspect\"\n    save(current)\n    return {\"ok\": True, \"rev\": rev, \"status\": current.get(\"status\")}\n",
+     "language": "python"
+    },
+    "to_short": {
+     "code": "def run(obj, params, save, load, delete):\n    return str(obj.get(\"reqId\")) + \" — \" + str(obj.get(\"statement\"))\n",
+     "language": "python"
+    },
+    "to_text": {
+     "code": "def run(obj, params, save, load, delete):\n    return \"%s  [%s/%s]  %s\" % (obj.get(\"reqId\"), obj.get(\"kind\"), obj.get(\"status\"),\n                                obj.get(\"statement\"))\n",
+     "language": "python"
+    },
+    "verify": {
+     "code": "def run(obj, params, save, load, delete):\n    \"\"\"The evidence was re-run: a suspect requirement may become verified again.\"\"\"\n    current = load(obj.get(\"@id\")) or obj\n    status = current.get(\"status\")\n    if status not in (\"suspect\", \"implemented\", \"proposed\"):\n        return {\"error\": \"only a suspect or unverified requirement can be verified\"}\n    now = datetime_now()\n    today = now.isoformat()[:10]\n    changes = list(current.get(\"changes\") or [])\n    changes.append({\"rev\": int(current.get(\"rev\") or 1), \"at\": today,\n                    \"reason\": str(params.get(\"note\") or \"\").strip() or \"evidence re-run\",\n                    \"was\": current.get(\"statement\")})\n    current[\"changes\"] = changes\n    current[\"status\"] = \"verified\"\n    current[\"verifiedAt\"] = today\n    save(current)\n    return {\"ok\": True, \"status\": \"verified\"}\n",
+     "language": "python"
+    }
+   }
+  },
+  "lastModified": "2026-12-08T13:19:48+00:00",
+  "purpose": "One line for a requirement, one for a list, and the two ways a requirement changes.",
+  "slug": "hooks/requirement",
+  "title": "Shared hooks — requirements",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-06",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-06",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 6,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-06",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "Verified Auth0 claims are not forwarded to ACL evaluation by the reference; binding the actor to authenticated identity is permitted and is not a compatibility requirement.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-07",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-07",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 107,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-07",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_collection_shape_and_private_stripping",
+   "test_as_json_returns_the_object_itself"
+  ],
+  "text": "The public projection removes exactly the top-level _private property; nested keys are left untouched.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-11",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-11",
+  "kind": "incidental",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 111,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-11",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "The reference lists by reading every *.json; an unreadable file is logged and skipped, while an error loading a single object propagates.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-i-02",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_collection_shape_and_private_stripping"
+  ],
+  "installed": "2026-12-07",
+  "kind": "interface",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 80,
+  "reqId": "REQ-I-02",
+  "rev": 1,
+  "slug": "requirements/req-i-02",
+  "statement": "The collection view never carries _private; the full view requires the key.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "interface"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-21",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-21",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 21,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-21",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_access_rule_allows_one_identity_and_denies_another",
+   "test_access_rule_denies_a_write_by_the_wrong_identity"
+  ],
+  "text": "The actor is the stripped X-Actor header, or absent. A restricted operation with no actor answers 401 `object is restricted: an identity is required (X-Actor)`; an actor outside the list answers 403 `object is restricted: ACTOR may not read ID` (or write).",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-20",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-20",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 120,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-20",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_a_duplicate_slug_is_refused",
+   "test_a_slug_alias_cannot_be_claimed_by_another_object"
+  ],
+  "text": "A proposed live slug may not equal another object's live slug or any of its slug aliases; the refusal is 409 naming the holder in held_by.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-16",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-16",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 116,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-16",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [],
+  "text": "An empty reference does not resolve.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-01",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-01",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 1,
+  "rev": 1,
+  "section": "3.1",
+  "slug": "spec/sc-3-01",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "HTTP field names are matched case-insensitively, so X-API-Key, X-Api-Key and x-api-key are the same field; field values are not case-folded.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-17",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-17",
+  "kind": "exclusion",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 17,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-17",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The reference derives a secret from the clock when none is configured; that derivation is not required. Cookies issued by a deployment must interoperate using the shared secret.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-16",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-16",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 16,
+  "rev": 1,
+  "section": "3.3",
+  "slug": "spec/sc-3-16",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [],
+  "text": "The signing secret is the configured session_secret, or the bytes of <storage_path>/.session_secret; when neither exists a cryptographic secret is generated and stored with restricted permissions where the platform allows it.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-f-06",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_smoke.py::test_tick_fires_on_schedule"
+  ],
+  "installed": "2026-12-07",
+  "kind": "functional",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 60,
+  "reqId": "REQ-F-06",
+  "rev": 1,
+  "slug": "requirements/req-f-06",
+  "statement": "An object carrying a schedule is ticked by the server at its interval.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "functional"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-q-01",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "~/morpheus/backups/space-20261208-0315.json — 1,207,451 bytes, written 03:15",
+   "~/Dropbox/morpheus-backups/space-20261208-0315.json — sha256 62303d4b…, identical"
+  ],
+  "installed": "2026-12-07",
+  "kind": "quality",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "system",
+  "order": 150,
+  "reqId": "REQ-Q-01",
+  "rev": 1,
+  "slug": "requirements/req-q-01",
+  "statement": "A backup exists from the last 24 hours, is verified readable, and is copied off the machine before it is considered done.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "quality"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-01",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-01",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 101,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-01",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_invalid_object_is_rejected"
+  ],
+  "text": "A PUT validates the object against the base schema and then, when it exists, against <schema_path>/<lowercase @type>.json.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-17",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-17",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 117,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-17",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_an_object_can_be_read_by_its_slug_path",
+   "test_an_old_id_keeps_working_through_an_alias"
+  ],
+  "text": "A reference containing a colon resolves by exact @id first, then by membership in some object's _private.aliases. A reference without a colon resolves by live slug first, then by membership in some object's _private.slugAliases. There is no fallback to an exact colonless id.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-d-01",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_a_malformed_slug_is_refused"
+  ],
+  "installed": "2026-12-07",
+  "kind": "data",
+  "lastModified": "2026-12-08T13:16:48+00:00",
+  "level": "constraint",
+  "order": 110,
+  "rationale": "The base schema requires @context, @id and @type and allows any further field.",
+  "reqId": "REQ-D-01",
+  "rev": 1,
+  "slug": "requirements/req-d-01",
+  "statement": "Every object has identity, a type and a context, and nothing else is required of it.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "data"
+  ],
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-2-21",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §2",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-2-21",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 121,
+  "rev": 1,
+  "section": "2",
+  "slug": "spec/sc-2-21",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-2"
+  ],
+  "tests": [
+   "test_a_renamed_slug_keeps_resolving_through_a_slug_alias"
+  ],
+  "text": "Renaming does not create an alias: aliases are supplied by the caller, and they are not themselves checked for uniqueness.",
+  "version": 2
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "spec/sc-3-20",
+  "@type": "Clause",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/clause#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/clause#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/clause#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/clause#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-08",
+    "reason": "split from SPEC-5 §3",
+    "rev": 1,
+    "was": null
+   },
+   {
+    "at": "2026-12-08",
+    "reason": "the clause experiment was retired: the file is tracked whole, with a change register",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "clauseId": "SC-3-20",
+  "kind": "contract",
+  "lastModified": "2026-12-08T17:04:05+00:00",
+  "order": 20,
+  "rev": 1,
+  "section": "3.4",
+  "slug": "spec/sc-3-20",
+  "status": "archived",
+  "tags": [
+   "spec",
+   "clause",
+   "spec-5",
+   "section-3"
+  ],
+  "tests": [
+   "test_access_rule_allows_one_identity_and_denies_another"
+  ],
+  "text": "An object's access list is _private.acl with read and write arrays of actor names. A missing, non-dictionary or empty list, or an empty array for the operation, permits.",
+  "version": 3
+ },
+ {
+  "@context": "https://sodea.org/context/1",
+  "@id": "requirements/req-i-03",
+  "@type": "Requirement",
+  "_private": {
+   "hooks": {
+    "revise": {
+     "$ref": "hooks/requirement#revise"
+    },
+    "to_short": {
+     "$ref": "hooks/requirement#to_short"
+    },
+    "to_text": {
+     "$ref": "hooks/requirement#to_text"
+    },
+    "verify": {
+     "$ref": "hooks/requirement#verify"
+    }
+   }
+  },
+  "changes": [
+   {
+    "at": "2026-12-07",
+    "reason": "installed",
+    "rev": 1,
+    "was": null
+   }
+  ],
+  "evidence": [
+   "tests/test_space.py::test_a_duplicate_slug_is_refused",
+   "tests/test_space.py::test_a_malformed_slug_is_refused",
+   "tests/test_space.py::test_a_renamed_slug_keeps_resolving_through_a_slug_alias"
+  ],
+  "installed": "2026-12-07",
+  "kind": "interface",
+  "lastModified": "2026-12-08T13:16:49+00:00",
+  "level": "system",
+  "order": 90,
+  "reqId": "REQ-I-03",
+  "rev": 1,
+  "slug": "requirements/req-i-03",
+  "statement": "Slugs are unique, charset-checked, and an old slug keeps resolving as an alias.",
+  "status": "verified",
+  "supersededBy": [],
+  "supersedes": [],
+  "tags": [
+   "requirement",
+   "sodea",
+   "interface"
+  ],
+  "version": 3
+ }
+]

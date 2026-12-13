@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nearby</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <p class="label">Nearby</p>
+  <h1>What's on</h1>
+  <p class="sub">Ask the object; DeepSeek does the reading.</p>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="search" class="on">search</button>
+  <button data-tab="map">map</button>
+  <button data-tab="saved">saved <span id="savedcount"></span></button>
+</nav>
+
+<main>
+  <section id="view-search">
+  <form id="ask" class="panel">
+    <label for="f-location">Location</label>
+    <input id="f-location" name="location" type="text" placeholder="Divonne-les-Bains, France" autocomplete="off" required>
+
+    <div class="row">
+      <div>
+        <label for="f-radius">Radius</label>
+        <input id="f-radius" name="radius" type="number" min="1" max="200" step="1" value="30" inputmode="numeric">
+      </div>
+      <div>
+        <label for="f-max">Max results</label>
+        <input id="f-max" name="max" type="number" min="1" max="40" step="1" value="12" inputmode="numeric">
+      </div>
+    </div>
+
+    <label for="f-topic">Topic</label>
+    <input id="f-topic" name="topic" type="text" placeholder="marchés de Noël et expositions" autocomplete="off" required>
+
+    <button type="submit" id="go">research</button>
+    <p class="hint" id="state">Ready.</p>
+  </form>
+
+  <div class="resultbar" id="resultbar" hidden>
+    <p class="label" id="resultlabel"></p>
+    <a class="google" id="googleall" target="_blank" rel="noopener noreferrer">search this on Google</a>
+  </div>
+
+  <ol class="results" id="results"></ol>
+  </section>
+
+  <section id="view-map" hidden>
+    <div id="map"></div>
+    <p class="hint" id="mapstate">—</p>
+    <ol class="results" id="unplaced"></ol>
+  </section>
+
+  <section id="view-saved" hidden>
+    <p class="label" id="savedlabel">saved activities</p>
+    <ol class="results" id="saved"></ol>
+    <p class="hint" id="savedempty">Nothing saved yet — press save on a result and it becomes a note.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span id="foot">object: activities/search</span>
+</footer>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

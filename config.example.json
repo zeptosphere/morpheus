@@ -1,0 +1,14 @@
+{
+  "storage_backend": "file",
+  "storage_path": "./data",
+  "schema_path": "./schemas",
+  "strict_schemas": false,
+  "auth_mode": "auto",
+  "dev_api_key": "",
+  "auth0_domain": "",
+  "auth0_audience": "",
+  "hook_timeout": 2000,
+  "cors_enabled": true,
+  "debug": false,
+  "shell_private": false
+}

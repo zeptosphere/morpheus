@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Laws of Life">
+<title>Laws of Life</title>
+<style>
+  :root {
+    --paper: #f4f1ea;
+    --paper-deep: #eae5da;
+    --ink: #1c1a17;
+    --ink-soft: #5b564d;
+    --rule: #cdc6b8;
+    --copper: #9a5b28;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: env(safe-area-inset-top) 22px env(safe-area-inset-bottom);
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 34rem;
+    width: 100%;
+    margin: 0 auto;
+    padding: 40px 0 24px;
+  }
+  .label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--copper);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    line-height: 1.15;
+    font-weight: 600;
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+  }
+  p.law {
+    font-size: clamp(1.12rem, 4.6vw, 1.3rem);
+    line-height: 1.6;
+    margin: 0;
+  }
+  .fade { animation: fade .28s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  footer {
+    max-width: 34rem;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 0 calc(24px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-family: var(--mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  button:active { background: var(--paper-deep); }
+  .actions { display: flex; gap: 8px; }
+  .source { opacity: 0.7; margin-left: 10px; }
+  footer { flex-wrap: wrap; }
+
+  /* the add panel */
+  #panel {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 26, 23, 0.35);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 10;
+  }
+  #panel.open { display: flex; }
+  .sheet {
+    background: var(--paper);
+    width: 100%;
+    max-width: 34rem;
+    border-radius: 16px 16px 0 0;
+    padding: 20px 22px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 40px rgba(0,0,0,0.18);
+  }
+  .sheet h2 {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--copper);
+    margin: 0 0 14px;
+    font-weight: 500;
+  }
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 12px 0 6px;
+  }
+  input, textarea {
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--copper); outline-offset: 1px; }
+  .sheet .row { display: flex; gap: 10px; margin-top: 18px; }
+  .sheet .row button { flex: 1; }
+  .sheet button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .msg { font-family: var(--mono); font-size: 0.72rem; color: var(--copper); min-height: 1.2em; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="label" id="label">Law</p>
+  <h1 id="title"></h1>
+  <p class="law" id="text"></p>
+</main>
+<footer>
+  <span id="count">—</span><span id="source" class="source"></span>
+  <span class="actions">
+    <button id="add" type="button">add</button>
+    <button id="next" type="button">another</button>
+  </span>
+</footer>
+
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+  <div class="sheet">
+    <h2 id="panel-title">Add a law</h2>
+    <label for="f-title">Name (optional)</label>
+    <input id="f-title" type="text" autocomplete="off" placeholder="The drift test">
+    <label for="f-text">The law</label>
+    <textarea id="f-text" placeholder="Ask yourself — am I stuck, or am I being carried?"></textarea>
+    <div id="srv-row">
+      <label for="f-srv">Server</label>
+      <input id="f-srv" type="text" autocomplete="off" inputmode="url" placeholder="http://192.168.1.34:5010">
+    </div>
+    <div id="key-row" style="display:none">
+      <label for="f-key">Key</label>
+      <input id="f-key" type="password" autocomplete="off" inputmode="latin">
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="row">
+      <button id="cancel" type="button">cancel</button>
+      <button id="save" type="button" class="primary">save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var laws = [];
+  var last = -1;
+  var els = {
+    label: document.getElementById('label'),
+    title: document.getElementById('title'),
+    text: document.getElementById('text'),
+    count: document.getElementById('count'),
+    source: document.getElementById('source'),
+    fSrv: document.getElementById('f-srv'),
+    panel: document.getElementById('panel'),
+    fTitle: document.getElementById('f-title'),
+    fText: document.getElementById('f-text'),
+    fKey: document.getElementById('f-key'),
+    keyRow: document.getElementById('key-row'),
+    msg: document.getElementById('msg')
+  };
+
+  var DEFAULT_BASE = '';   // same origin: this page is served by the object server
+  function key() { try { return localStorage.getItem('laws.key') || ''; } catch (e) { return ''; } }
+  function setKey(v) { try { localStorage.setItem('laws.key', v); } catch (e) {} }
+  function base() {
+    try { return (localStorage.getItem('laws.base') || DEFAULT_BASE).replace(/\/+$/, ''); } catch (e) { return DEFAULT_BASE; }
+  }
+  function setBase(v) { try { localStorage.setItem('laws.base', (v || '').trim().replace(/\/+$/, '')); } catch (e) {} }
+  function slugify(t) {
+    return String(t || '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 44) || 'law';
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  function show(i) {
+    var law = laws[i];
+    els.title.textContent = law.title || '';
+    els.text.textContent = law.text;
+    els.label.textContent = 'Law of life';
+    els.count.textContent = (i + 1) + ' of ' + laws.length;
+    var main = document.querySelector('main');
+    main.classList.remove('fade');
+    void main.offsetWidth;
+    main.classList.add('fade');
+    try { localStorage.setItem('laws.last', String(i)); } catch (e) {}
+  }
+
+  function pick() {
+    if (laws.length < 2) return 0;
+    var i;
+    do { i = Math.floor(Math.random() * laws.length); } while (i === last);
+    last = i;
+    return i;
+  }
+
+  function nextLaw() { show(pick()); }
+
+  function openPanel() {
+    els.msg.textContent = '';
+    els.fSrv.value = base();
+    els.keyRow.style.display = key() ? 'none' : 'block';
+    els.panel.classList.add('open');
+    setTimeout(function () { (key() ? els.fText : els.fKey).focus(); }, 50);
+  }
+  function closePanel() { els.panel.classList.remove('open'); }
+
+  function save() {
+    if (els.fSrv.value.trim() && els.fSrv.value.trim() !== base()) setBase(els.fSrv.value);
+    var text = els.fText.value.trim();
+    if (text.length < 3) { els.msg.textContent = 'The law needs some text.'; return; }
+    if (!key()) {
+      var k = els.fKey.value.trim();
+      if (!k) { els.msg.textContent = 'The key is needed once.'; return; }
+      setKey(k);
+    }
+    var title = els.fTitle.value.trim();
+    var number = laws.reduce(function (m, l) { return Math.max(m, l.number || 0); }, 0) + 1;
+    var slug = 'laws/' + (number < 10 ? '0' : '') + number + '-' + slugify(title || text);
+    var body = {
+      '@context': 'https://sodea.org/context/1',
+      '@type': 'Note',
+      slug: slug,
+      number: number,
+      title: title,
+      body: text,
+      format: 'markdown',
+      tags: ['lawsoflife'],
+      added: new Date().toISOString()
+    };
+    els.msg.textContent = 'Saving…';
+    fetch(base() + '/objects/urn:uuid:' + uuid(), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/ld+json', 'X-API-Key': key() },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) {
+          if (res.d && res.d.msg && /credential/i.test(res.d.msg)) { setKey(''); els.keyRow.style.display = 'block'; }
+          els.msg.textContent = (res.d && res.d.msg) ? res.d.msg : 'Not saved.';
+          return;
+        }
+        laws.push({ title: title, text: text, slug: slug, number: number });
+        els.msg.textContent = '';
+        els.fTitle.value = ''; els.fText.value = '';
+        closePanel();
+        show(laws.length - 1);
+      })
+      .catch(function () { els.msg.textContent = 'No answer from the server.'; });
+  }
+
+  document.getElementById('next').addEventListener('click', nextLaw);
+  document.getElementById('add').addEventListener('click', openPanel);
+  document.getElementById('cancel').addEventListener('click', closePanel);
+  document.getElementById('save').addEventListener('click', save);
+  els.panel.addEventListener('click', function (e) { if (e.target === els.panel) closePanel(); });
+  document.addEventListener('keydown', function (e) {
+    if (els.panel.classList.contains('open')) { if (e.key === 'Escape') closePanel(); return; }
+    if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); nextLaw(); }
+  });
+
+  function start(data, source) {
+    laws = data;
+    els.source.textContent = source;
+    var stored = -1;
+    try { stored = parseInt(localStorage.getItem('laws.last'), 10); } catch (e) {}
+    last = isNaN(stored) ? -1 : stored;
+    nextLaw();
+  }
+
+  function fromSpace() {
+    return fetch('/objects?type=Note&tag=lawsoflife', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (body) {
+        var items = (body['@graph'] || []).slice().sort(function (a, b) {
+          return (a.number || 0) - (b.number || 0);
+        });
+        if (!items.length) throw new Error('empty');
+        return items.map(function (o) {
+          return { title: o.title || '', text: o.body || o.text || '', slug: o.slug || o['@id'],
+                   number: o.number || 0 };
+        });
+      });
+  }
+
+  fromSpace()
+    .then(function (data) { start(data, 'from the object space'); })
+    .catch(function () {
+      // the space is not reachable: fall back to the file that shipped with the app
+      fetch('laws.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { start(data, 'from the local file'); })
+        .catch(function () {
+          els.label.textContent = 'Laws of life';
+          els.title.textContent = 'Could not load';
+          els.text.textContent = 'Neither the object space nor laws.json answered.';
+        });
+    });
+})();
+</script>
+</body>
+</html>

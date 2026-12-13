@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#f6f3ee" />
+<title>Media — the space's pictures</title>
+<link rel="stylesheet" href="style.css?v=2026-12-07a" />
+</head>
+<body>
+<header>
+  <h1>Media</h1>
+  <span id="state" class="label"></span>
+  <input id="filter" type="search" placeholder="filter" aria-label="filter media" />
+  <button id="add" type="button" class="primary">add pictures</button>
+  <input id="files" type="file" accept="image/*" multiple hidden />
+</header>
+
+<main id="grid" aria-live="polite"></main>
+<p id="empty" class="label" hidden>No pictures yet. Add one from a note with the picture button.</p>
+
+<aside id="sheet" hidden>
+  <div class="panel">
+    <div class="row">
+      <img id="big" alt="" />
+      <div class="details">
+        <input id="name" type="text" readonly />
+        <div id="facts" class="label"></div>
+        <div class="row sizes" id="sizes">
+          <button data-w="0" type="button">full</button>
+          <button data-w="640" type="button">640</button>
+          <button data-w="320" type="button">320</button>
+          <button data-w="160" type="button">160</button>
+        </div>
+        <textarea id="snippet" readonly rows="3" spellcheck="false"></textarea>
+        <div class="row">
+          <button id="copy" type="button" class="primary">copy</button>
+          <span id="used" class="label"></span>
+          <button id="close" type="button">close</button>
+          <button id="del" type="button" class="danger">delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script src="app.js?v=2026-12-07a"></script>
+</body>
+</html>

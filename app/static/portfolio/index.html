@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="masthead">
+    <p class="label">Portfolio</p>
+    <h1 id="total">—</h1>
+    <p class="sub" id="total-sub"></p>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="ibkr">IBKR</button>
+  <button data-tab="swissquote">SwissQuote</button>
+  <button data-tab="rates">Rates</button>
+  <button data-tab="indices">Indices</button>
+</nav>
+
+<main id="accounts"></main>
+
+<footer class="foot">
+  <span id="status">loading…</span>
+  <span class="dot"></span>
+  <span id="count"></span>
+</footer>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-inner">
+    <button class="close" id="sheet-close" aria-label="close">×</button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

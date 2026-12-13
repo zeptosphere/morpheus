@@ -1,0 +1,793 @@
+"""The consolidated Morpheus application.
+
+One contract, one storage interface, one authentication decision. Reads are public
+within the whitelist; writes need the configured credential.
+"""
+import datetime
+import hashlib
+import json
+import logging
+import os
+import re
+
+from functools import wraps
+from urllib.parse import quote
+
+from flask import Flask, jsonify, request, Response, redirect, send_file, send_from_directory
+from flask_cors import CORS
+
+from .config import Config
+from .auth import build_auth
+from . import history
+from . import session as sessions
+from . import access
+from .migrations.api import create_migrations_api
+from .storage import build_storage
+from .validation.schema import SchemaValidator
+from .hooks.engine import HookEngine
+from .hooks.llm import check_hooks, http_get, make_llm
+from .hooks.web import make_fetch, make_search
+from .events.engine import EventEngine
+from .events.scheduler import Scheduler
+from .workqueue import WorkQueue
+from .events.api import create_events_api
+
+logger = logging.getLogger(__name__)
+
+SERVER_NAME = "Morpheus"
+SERVER_VERSION = "1.0.0-consolidated"
+
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def _public(obj: dict) -> dict:
+    return {k: v for k, v in obj.items() if k != "_private"}
+
+
+def _default_text(obj: dict) -> str:
+    """The rendering of an object that carries no to_text hook.
+
+    Small and predictable: what it is, what it is called, and its scalar fields.
+    Nested structures are named rather than dumped, so a long object cannot flood
+    the pane it is rendered into.
+    """
+    lines = []
+    title = obj.get("title") or obj.get("name")
+    if title:
+        lines.append(str(title))
+    lines.append("%s · %s · version %s" % (obj.get("@type", "Object"), obj.get("@id"), obj.get("version")))
+    for key, value in obj.items():
+        if key.startswith("@") or key in ("version", "lastModified", "title", "name", "_private"):
+            continue
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            if isinstance(value, str) and len(value) > 400:
+                value = value[:400] + "…"
+            lines.append("%s: %s" % (key, value))
+        elif isinstance(value, list):
+            lines.append("%s: %d item(s)" % (key, len(value)))
+        elif isinstance(value, dict):
+            lines.append("%s: {%s}" % (key, ", ".join(list(value.keys())[:6])))
+    return "\n".join(lines)
+
+
+def _prefix_allowed(oid: str, prefixes) -> bool:
+    """A prefix matches only on a separator boundary: urn:dev:sodea must not allow urn:dev:sodeaevil."""
+    for p in prefixes:
+        if oid == p:
+            return True
+        if oid.startswith(p) and len(oid) > len(p) and oid[len(p)] in ":/#":
+            return True
+    return False
+
+
+
+# A slug is a name, so it is checked rather than normalised: lower-case ASCII,
+# digits, '-' and '_' within segments, joined by single slashes.
+SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?(?:/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?)*$")
+
+
+def _check_slug(storage, data, oid):
+    """Refuse a slug that is malformed or already spoken for.
+
+    Uniqueness spans both live slugs and the slug aliases of objects that were
+    renamed: a name that still resolves must not be handed to someone else.
+    """
+    slug = data.get("slug")
+    if slug is None:
+        return None, None
+    if not isinstance(slug, str) or not SLUG_RE.match(slug):
+        return ({"msg": "Invalid slug: lower-case letters, digits, '-' and '_' in segments "
+                        "joined by '/', no empty segment, no leading or trailing '/'",
+                 "slug": slug}, 400)
+    for other in storage.list():
+        if other.get("@id") == oid:
+            continue
+        private = other.get("_private") or {}
+        if other.get("slug") == slug or slug in (private.get("slugAliases") or []):
+            return {"msg": "Slug already in use", "slug": slug, "held_by": other["@id"]}, 409
+    return None, None
+
+
+def _resolve(storage, ref: str):
+    """Find an object by absolute id, by an alias of one, or by slug path.
+
+    An id contains a colon; a slug path does not (notes/help). Aliases let an old
+    id keep working after a space is re-identified, so a reference in someone
+    else's note does not die the day the namespace changes.
+    """
+    if not ref:
+        return None
+    if ":" in ref:
+        obj = storage.load(ref)
+        if obj is not None:
+            return obj
+        for candidate in storage.list():
+            aliases = (candidate.get("_private") or {}).get("aliases") or []
+            if ref in aliases:
+                return candidate
+        return None
+    for candidate in storage.list():
+        if candidate.get("slug") == ref:
+            return candidate
+    for candidate in storage.list():
+        if ref in ((candidate.get("_private") or {}).get("slugAliases") or []):
+            return candidate
+    return None
+
+
+def _mount(app, name, root):
+    """Serve a static app at /<name>/ without opening a second server.
+
+    Relative links are why this works: the apps refer to `assets/…` and `editions/…`,
+    so they resolve under the prefix on their own. `/name` without the trailing slash
+    is a 308 to `/name/`, because otherwise a relative link resolves one level too high.
+    """
+    def view(path=""):
+        target = os.path.join(root, path or "index.html")
+        if os.path.isdir(target):
+            target = os.path.join(target, "index.html")
+        if not os.path.isfile(target):
+            return jsonify({"msg": "not found", "app": name, "path": path}), 404
+        response = send_file(target, conditional=True)
+        if target.endswith((".html", ".htm")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    view.__name__ = "mounted_%s" % name
+    app.add_url_rule("/%s/" % name, "mounted_%s_index" % name, view, defaults={"path": ""})
+    app.add_url_rule("/%s/<path:path>" % name, "mounted_%s" % name, view)
+
+
+def create_app(config: Config = None) -> Flask:
+    config = config or Config()
+    app = Flask(__name__)
+    app.config["MORPHEUS"] = config
+
+    if config.cors_enabled:
+        CORS(app, resources={r"/*": {"origins": "*"}})
+
+    storage = build_storage(config)
+    validator = SchemaValidator(config.schema_path, strict=config.strict_schemas)
+    auth, auth_mode = build_auth(config)
+
+    event_engine = EventEngine(storage, hook_engine=None)
+    hook_engine = HookEngine(
+        timeout_ms=config.hook_timeout,
+        max_memory=config.max_hook_memory,
+        injected_globals={
+            "json": json,
+            "publish": event_engine.publish,
+            "logger": logger,
+            "datetime_now": datetime.datetime.now,
+            "http_get": http_get,
+            "llm": make_llm(config),
+            "search": make_search(config),
+            "fetch_page": make_fetch(config),
+        },
+    )
+    event_engine.hook_engine = hook_engine
+    scheduler = Scheduler(storage, hook_engine, event_engine)
+    work_queue = WorkQueue(storage, hook_engine)
+    event_engine.start()
+    if config.start_background:
+        work_queue.start()
+        scheduler.start()
+
+
+    def _session_ok():
+        return sessions.valid(config, request.cookies.get(sessions.COOKIE), "owner")
+
+    PASSWORD = (getattr(config, "auth_password", "") or "").strip()
+    OPEN_PATHS = ("/login", "/logout", "/health/live", "/health/ready", "/favicon.ico")
+
+    def _authorised():
+        """Run the write-path credential check without calling the handler.
+
+        The full view of an object carries _private — hooks, subscriptions, the
+        ownership record — so it needs the same credential as a write.
+        """
+        if _session_ok():
+            return True
+        @auth
+        def _ok():
+            return None
+        return _ok() is None
+
+    def writes(f):
+        """A write path accepts a signed-in session as well as the API key."""
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            if _session_ok():
+                return f(*args, **kwargs)
+            return auth(f)(*args, **kwargs)
+        return wrapper
+
+    # ---------------------------------------------------------------- the login
+    LOGIN_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea"><title>Sign in</title><style>
+:root{--paper:#f4f1ea;--ink:#1c1a17;--soft:#5b564d;--rule:#cdc6b8;--copper:#9a5b28;
+--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:flex;align-items:center;
+justify-content:center;background:var(--paper);color:var(--ink);padding:22px;
+font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+form{width:100%;max-width:22rem}
+p.label{font-family:var(--mono);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;
+color:var(--copper);margin:0 0 14px}
+h1{font-size:1.5rem;margin:0 0 18px;font-weight:600}
+input{width:100%;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:12px;
+font:inherit;font-size:1rem;color:var(--ink)}
+input:focus{outline:2px solid var(--copper);outline-offset:1px}
+button{margin-top:14px;width:100%;padding:11px 16px;border-radius:999px;border:1px solid var(--ink);
+background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.72rem;
+letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+p.err{font-family:var(--mono);font-size:.72rem;color:#8c2f2a;min-height:1.2em;margin:12px 0 0}
+p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
+</style></head><body><form method="post" action="/login{{nextq}}">
+<p class="label">Object space</p><h1>Sign in</h1>
+<input type="password" name="password" autocomplete="current-password" autofocus placeholder="Password">
+<button type="submit">enter</button><p class="err">{{error}}</p>
+<p class="hint">The password is in the server's config, under auth_password.</p>
+</form></body></html>"""
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if not PASSWORD:
+            return redirect("/notes/")
+        nxt = request.args.get("next", "") or ""
+        error = ""
+        if request.method == "POST":
+            if sessions.password_matches(config, request.form.get("password", "")):
+                days = int(getattr(config, "session_days", 30) or 30)
+                token, _ = sessions.make(config, "owner", days)
+                resp = redirect(nxt if nxt.startswith("/") else "/notes/")
+                resp.set_cookie(sessions.COOKIE, token, max_age=days * 86400, httponly=True,
+                                samesite="Lax",
+                                secure=request.is_secure or request.headers.get("X-Forwarded-Proto") == "https")
+                return resp
+            error = "That is not the password."
+        page = (LOGIN_HTML.replace("{{error}}", error)
+                .replace("{{nextq}}", "?next=" + quote(nxt, safe="/") if nxt else ""))
+        return Response(page, mimetype="text/html")
+
+    @app.route("/logout")
+    def logout():
+        resp = redirect("/login")
+        resp.delete_cookie(sessions.COOKIE)
+        return resp
+
+    @app.before_request
+    def _require_login():
+        """With a password set, every path needs a session or the API key."""
+        if not PASSWORD:
+            return None
+        path = request.path
+        if path in OPEN_PATHS or path.startswith("/static/"):
+            return None
+        if _session_ok() or _authorised():
+            return None
+        if request.method == "GET" and request.accept_mimetypes.accept_html:
+            return redirect("/login?next=" + quote(path, safe="/"))
+        return jsonify({"msg": "authentication required", "login": "/login"}), 401
+
+    # ---------------------------------------------------------------- basics
+    @app.route("/")
+    def index():
+        return {
+            "name": SERVER_NAME,
+            "version": SERVER_VERSION,
+            "storage": config.storage_backend,
+            "auth": auth_mode,
+        }
+
+    @app.route("/health/live")
+    def live():
+        return {"status": "ok"}
+
+    @app.route("/health/ready")
+    def ready():
+        return {"status": "ready", "storage": config.storage_backend}
+
+    # ---------------------------------------------------------------- objects
+    @app.route("/objects", methods=["GET"])
+    def list_objects():
+        filters = {}
+        if request.args.get("type"):
+            filters["@type"] = request.args["type"]
+        if request.args.get("prefix"):
+            filters["@id__prefix"] = request.args["prefix"]
+        tag = request.args.get("tag")
+
+        objs = storage.list({k: v for k, v in filters.items() if k != "@id__prefix"})
+        prefix = filters.get("@id__prefix")
+        if prefix:
+            objs = [o for o in objs if str(o.get("@id", "")).startswith(prefix)]
+        if tag:
+            objs = [o for o in objs if tag in (o.get("tags") or [])]
+
+        full = request.args.get("full") == "1"
+        if full and not _authorised():
+            return jsonify({"msg": "full view requires the same credential as a write"}), 401
+
+        # The full view is the operator view: it needs the write credential and it
+        # shows everything, so that a restricted object can still be backed up and
+        # administered. The public view is where the access rule does its work.
+        if full:
+            return {"@graph": objs}
+        actor = access.actor_of(request, auth_mode)
+        return {"@graph": [_public(o) for o in objs if access.visible(o, actor)]}
+
+    @app.route("/objects/<path:oid>", methods=["GET"])
+    def get_object(oid):
+        obj = _resolve(storage, oid)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        oid = obj["@id"]
+        if request.args.get("full") == "1":
+            if not _authorised():
+                return jsonify({"msg": "full view requires the same credential as a write"}), 401
+            return obj
+        refusal = access.check_read(obj, access.actor_of(request, auth_mode))
+        if refusal:
+            return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
+        return _public(obj)
+
+    @app.route("/objects/<path:oid>", methods=["PUT"])
+    @writes
+    def put_object(oid):
+        data = request.get_json(force=True, silent=True) or {}
+        data["@id"] = oid
+
+        # Refuse to store a hook that cannot compile. A formatter once rewrote a
+        # Python hook in the editor and the damage only surfaced when it was run;
+        # checking here names the hook and the line at save time instead.
+        problem = check_hooks(data)
+        if problem:
+            return jsonify(problem), 400
+
+        problem, code = _check_slug(storage, data, oid)
+        if problem:
+            return jsonify(problem), code
+
+        try:
+            validator.validate(data)
+        except Exception as exc:
+            return jsonify({"msg": "Invalid object: %s" % exc}), 400
+
+        existing = storage.load(oid)
+        if existing is not None:
+            refusal = access.check_write(existing, access.actor_of(request, auth_mode))
+            if refusal:
+                return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
+        is_create = existing is None
+        data["version"] = 1 if is_create else int(existing.get("version", 0)) + 1
+        data["lastModified"] = _now()
+        storage.save(data)
+
+        hook_name = "onCreate" if is_create else "onUpdate"
+        if request.headers.get("X-Suppress-Hooks") == "1":
+            hook_name = None
+        if hook_name and hook_name in data.get("_private", {}).get("hooks", {}):
+            try:
+                hook_engine.execute_hook(data, hook_name, {}, storage.save, storage.load, storage.delete)
+            except Exception as exc:
+                logger.warning("%s hook for %s failed: %s", hook_name, oid, exc)
+
+        return (_public(data), 201) if is_create else _public(data)
+
+    @app.route("/objects/<path:oid>", methods=["DELETE"])
+    @writes
+    def delete_object(oid):
+        existing = storage.load(oid)
+        if existing is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        refusal = access.check_write(existing, access.actor_of(request, auth_mode))
+        if refusal:
+            return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
+        storage.delete(oid)
+        return {"status": "deleted", "@id": oid}
+
+    # ---------------------------------------------------------------- rendering
+    # ---------------------------------------------------------------- media
+    # Bytes live beside the store, named by their own sha256; the JSON holds only the
+    # record. A note points at an object, the object points at a file, and the file is
+    # served from here behind the same login as everything else.
+    MEDIA_DIR = os.path.join(os.path.expanduser(config.storage_path), "media")
+    MEDIA_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif",
+                   "image/webp": "webp", "image/heic": "heic", "image/tiff": "tif",
+                   "image/svg+xml": "svg", "application/pdf": "pdf"}
+    MEDIA_MAX = 40 * 1024 * 1024
+
+    @app.route("/media", methods=["POST"])
+    def upload_media():
+        raw = request.get_data(cache=False)
+        if not raw:
+            return jsonify({"msg": "empty body"}), 400
+        if len(raw) > MEDIA_MAX:
+            return jsonify({"msg": "too large", "maxBytes": MEDIA_MAX}), 413
+        mime = (request.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        ext = MEDIA_TYPES.get(mime)
+        if not ext:
+            return jsonify({"msg": "unsupported type", "type": mime,
+                            "allowed": sorted(MEDIA_TYPES)}), 415
+        digest = hashlib.sha256(raw).hexdigest()
+        name = "%s.%s" % (digest, ext)
+        os.makedirs(MEDIA_DIR, exist_ok=True)
+        path = os.path.join(MEDIA_DIR, name)
+        if not os.path.exists(path):
+            part = path + ".part"
+            with open(part, "wb") as handle:
+                handle.write(raw)
+            os.replace(part, path)
+        slug = "media/" + digest[:16]
+        original = (request.headers.get("X-Filename") or "").strip()[:200]
+        record = storage.load(slug) or {
+            "@context": "https://sodea.org/context/1",
+            "@id": slug, "@type": "Media", "slug": slug,
+            "sha256": digest, "file": name, "mime": mime, "bytes": len(raw),
+            "uploaded": datetime.datetime.now().isoformat(timespec="seconds"),
+            "url": "/media/" + name, "tags": ["media"],
+        }
+        if original:
+            record["originalName"] = original
+        record["version"] = int(record.get("version", 0)) + 1
+        record["lastModified"] = datetime.datetime.now().isoformat(timespec="seconds")
+        storage.save(record)
+        return jsonify({"slug": slug, "url": "/media/" + name, "sha256": digest,
+                        "bytes": len(raw), "mime": mime}), 201
+
+    @app.route("/media/<path:filename>")
+    def serve_media(filename):
+        if "/" in filename or filename.startswith("."):
+            return jsonify({"msg": "not found"}), 404
+        if not os.path.exists(os.path.join(MEDIA_DIR, filename)):
+            return jsonify({"msg": "not found"}), 404
+        resp = send_from_directory(MEDIA_DIR, filename, max_age=31536000)
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+
+    @app.route("/media/<path:filename>", methods=["DELETE"])
+    def delete_media(filename):
+        """Remove the file and the record that names it — one object per hash."""
+        if "/" in filename or filename.startswith("."):
+            return jsonify({"msg": "not found"}), 404
+        path = os.path.join(MEDIA_DIR, filename)
+        if not os.path.exists(path):
+            return jsonify({"msg": "not found"}), 404
+        digest_part = filename.split(".")[0][:16]
+        storage.delete("media/" + digest_part)
+        os.remove(path)
+        return jsonify({"deleted": filename, "object": "media/" + digest_part})
+
+    @app.route("/objects/<path:oid>/history", methods=["GET"])
+    def object_history(oid):
+        """The object's past, fetched when asked for rather than stored.
+
+        A price object keeps its latest value; a chart asks this route for a series
+        and the answer is cached briefly. Only the quote host is reachable, and only
+        with a fixed range and interval vocabulary.
+        """
+        obj = _resolve(storage, oid)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        symbol = history.symbol_of(obj)
+        if not symbol:
+            return jsonify({"msg": "this object has no quoted symbol", "@id": obj["@id"],
+                            "symbol": None}), 404
+        try:
+            payload = history.fetch(symbol,
+                                    request.args.get("range", "1y"),
+                                    request.args.get("interval", "1d"))
+        except history.HistoryError as exc:
+            return jsonify({"msg": str(exc), "@id": obj["@id"], "symbol": symbol}), 502
+        payload["@id"] = obj["@id"]
+        payload["slug"] = obj.get("slug")
+        return jsonify(payload)
+
+    @app.route("/objects/<path:oid>/render", methods=["GET"])
+    def render_object(oid):
+        """How this object wants to be read, as plain text, in a named representation.
+
+        The representation is chosen two ways, and they compose:
+
+          * the object's own hooks decide the default — `to_text` if it has one,
+            otherwise a generic rendering;
+          * the reference may ask for a particular one with a urn fragment, which
+            arrives here as ?as=<name> — `urn:…:brief#short` asks for `to_short`.
+
+        Chain: `to_<as>` → `to_text` → generic. `as=json` returns the object itself.
+        Plain text only, never HTML: the client escapes it and applies its own rules.
+        """
+        obj = _resolve(storage, oid)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        oid = obj["@id"]
+        refusal = access.check_read(obj, access.actor_of(request, auth_mode))
+        if refusal:
+            return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
+
+        want = (request.args.get("as") or "text").strip().lower()
+        hooks = (obj.get("_private") or {}).get("hooks", {}) or {}
+
+        if want == "json":
+            public = _public(obj)
+            return {"@id": oid, "@type": obj.get("@type"), "version": obj.get("version"),
+                    "as": "json", "rendered_by": "json",
+                    "text": json.dumps(public, indent=2, ensure_ascii=False)}
+
+        for name in ("to_" + want, "to_text"):
+            if name not in hooks:
+                continue
+            try:
+                result = hook_engine.execute_hook(obj, name, {},
+                                                  storage.save, storage.load, storage.delete)
+            except Exception as exc:
+                return jsonify({"msg": "%s failed: %s" % (name, exc), "@id": oid}), 500
+            if isinstance(result, dict) and "text" in result:
+                text = str(result["text"])
+            elif result is None:
+                text = _default_text(obj)
+            else:
+                text = str(result)
+            return {"@id": oid, "@type": obj.get("@type"), "version": obj.get("version"),
+                    "as": want, "rendered_by": name, "text": text}
+
+        return {"@id": oid, "@type": obj.get("@type"), "version": obj.get("version"),
+                "as": want, "rendered_by": "default", "text": _default_text(obj)}
+
+    # ---------------------------------------------------------------- hooks
+    @app.route("/objects/<path:oid>/hooks/<hook>", methods=["POST"])
+    @writes
+    def run_hook(oid, hook):
+        obj = _resolve(storage, oid)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        params = request.get_json(force=True, silent=True) or {}
+        try:
+            result = hook_engine.execute_hook(obj, hook, params,
+                                              storage.save, storage.load, storage.delete)
+        except Exception as exc:
+            return jsonify({"msg": str(exc), "hook": hook}), 400
+        return jsonify(result if result is not None else {"status": "ok"})
+
+    # ---------------------------------------------------------------- public view
+    @app.route("/public/objects", methods=["GET"])
+    def list_public_objects():
+        prefix = request.args.get("prefix", "")
+        if not prefix:
+            return jsonify({"msg": "Missing prefix"}), 400
+        if not any(prefix.startswith(p) for p in config.public_prefixes):
+            return jsonify({"msg": "Prefix not allowed"}), 403
+        objs = [o for o in storage.list() if str(o.get("@id", "")).startswith(prefix)]
+        return {"@graph": [_public(o) for o in objs]}
+
+    @app.route("/public/objects/<path:oid>", methods=["GET"])
+    def get_public_object(oid):
+        key = oid if oid.startswith("urn:") else "urn:%s" % oid
+        if not _prefix_allowed(key, config.public_prefixes):
+            return jsonify({"msg": "Object not public"}), 403
+        obj = storage.load(key)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": key}), 404
+        return _public(obj)
+
+    # ---------------------------------------------------------------- the Fountain editor
+    fountain_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "fountain")
+
+    @app.route("/fountain")
+    def fountain_bare():
+        return redirect("/fountain/")
+
+    @app.route("/fountain/", defaults={"filename": "index.html"})
+    @app.route("/fountain/<path:filename>")
+    def fountain(filename="index.html"):
+        if not os.path.isfile(os.path.join(fountain_dir, filename)):
+            filename = "index.html"          # a client-side route, not a file
+        resp = send_from_directory(fountain_dir, filename)
+        resp.headers["Cache-Control"] = "no-store" if filename.endswith(".html") else "public, max-age=600"
+        return resp
+
+
+    def _app_dir(name):
+        """Where a served app lives.
+
+        The two exemplars — notes and map — sit in examples/apps/, where a reader of the repository
+        will find them and their notes; the rest sit beside the server in app/static/. Either
+        location is served, so a deployment keeps working whichever it holds.
+        """
+        static_root = os.path.join(app.static_folder, name)
+        example_root = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "examples", "apps", name,
+        )
+        return example_root if os.path.isdir(example_root) else static_root
+
+    # ---------------------------------------------------------------- the notes app
+    notes_dir = _app_dir("notes")
+
+    @app.route("/notes")
+    def notes_bare():
+        return redirect("/notes/")
+
+    # ---------------------------------------------------------------- the shell
+    @app.route("/shell")
+    def shell_bare():
+        return redirect("/shell/")
+
+    @app.route("/shell/")
+    def shell_page():
+        resp = send_from_directory(os.path.join(app.static_folder, "shell"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/shell/object/<path:oid>", methods=["GET"])
+    def shell_object(oid):
+        """One object for the shell, in full when the deployment allows it.
+
+        _private is the operator view: the API returns it only to a request carrying the write
+        credential. The shell is used by the owner alone, so a deployment may set
+        `shell_private: true` and the shell — behind the session, like everything else here —
+        receives that same view, without the key ever entering the browser.
+        """
+        obj = _resolve(storage, oid)
+        if obj is None:
+            return jsonify({"msg": "Not Found", "@id": oid}), 404
+        if bool(getattr(config, "shell_private", False)):
+            return obj
+        return _public(obj)
+
+    @app.route("/shell/<path:filename>")
+    def shell_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "shell"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    # ---------------------------------------------------------------- the edit app
+    @app.route("/edit")
+    def edit_bare():
+        return redirect("/edit/")
+
+    @app.route("/edit/")
+    def edit_page():
+        resp = send_from_directory(os.path.join(app.static_folder, "edit"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/edit/<path:filename>")
+    def edit_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "edit"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    # ---------------------------------------------------------------- mounted apps
+    for _name, _root in (getattr(config, "mounts", {}) or {}).items():
+        _mount(app, _name, os.path.expanduser(_root))
+
+    @app.route("/activities/")
+    def activities_page():
+        resp = send_from_directory(os.path.join(app.static_folder, "activities"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/activities/<path:filename>")
+    def activities_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "activities"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/inspire")
+    def inspire_bare():
+        return redirect("/inspire/")
+
+    @app.route("/inspire/")
+    def inspire_page():
+        resp = send_from_directory(os.path.join(app.static_folder, "inspire"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/inspire/<path:filename>")
+    def inspire_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "inspire"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/library")
+    def library_bare():
+        return redirect("/library/")
+
+    @app.route("/library/")
+    def library_page():
+        resp = send_from_directory(os.path.join(app.static_folder, "library"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/library/<path:filename>")
+    def library_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "library"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/map")
+    def map_bare():
+        return redirect("/map/")
+
+    @app.route("/map/")
+    def map_page():
+        resp = send_from_directory(_app_dir("map"), "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/map/<path:filename>")
+    def map_asset(filename):
+        resp = send_from_directory(_app_dir("map"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/portfolio/")
+    def portfolio_page():
+        resp = send_from_directory(app.static_folder, "portfolio/index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/portfolio/<path:filename>")
+    def portfolio_asset(filename):
+        resp = send_from_directory(os.path.join(app.static_folder, "portfolio"), filename)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/laws/")
+    def laws_page():
+        return send_from_directory(app.static_folder, "laws/index.html")
+
+    @app.route("/laws")
+    def laws_page_bare():
+        return redirect("/laws/")
+
+    @app.route("/notes/")
+    def notes_index():
+        resp = send_from_directory(notes_dir, "index.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.route("/notes/<path:filename>")
+    def notes_asset(filename):
+        # no-store: an app that is being edited must not be served from a browser
+        # cache, or a fix made here never reaches the phone.
+        resp = send_from_directory(notes_dir, filename)
+        resp.headers["Cache-Control"] = "no-store, must-revalidate"
+        return resp
+
+    # ---------------------------------------------------------------- events + metrics
+    app.register_blueprint(create_events_api(event_engine, writes))
+    app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
+
+    try:
+        from .observability.metrics import create_metrics_bp
+        app.register_blueprint(create_metrics_bp())
+    except Exception:                       # prometheus_client is optional
+        logger.info("metrics endpoint not available (prometheus_client not installed)")
+
+    logger.info("Morpheus %s ready — storage=%s auth=%s", SERVER_VERSION, config.storage_backend, auth_mode)
+    return app

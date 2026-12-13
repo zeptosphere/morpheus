@@ -1,0 +1,98 @@
+# Change register — the specification
+
+**The file is the unit.** `SPEC.md` is amended in place. Every amendment gets an entry here: dated,
+quoting the sentence before and after, naming the section and any test that must change with it.
+Revisions are numbered — SPEC-5 as supplied, then 5.1, 5.2, … — and the number lives in the file's
+header so that a copy on someone's disk can be dated against this register.
+
+This replaced a clause-per-obligation register, tried and retired on 8 December 2026 (CH-003). The
+reason is recorded there: the extraction was lossy, the audit that made it trustworthy cost as much
+as the extraction, and the document is a reasoned argument that does not survive being cut into
+independent statements.
+
+## How to amend
+
+1. Edit `SPEC.md`.
+2. Add an entry below: id, date, section, kind, the sentence before, the sentence after, the reason,
+   and the tests that carry it.
+3. Run the suite. If behaviour changed, the test changes in the same pass — **a change to the
+   contract with no change to a test is unverified**, and this register says so rather than
+   pretending otherwise.
+4. Bump the revision in the header.
+
+Kinds: `correction` (the document was wrong), `clarification` (the document was right and unclear),
+`obligation` (a new requirement), `withdrawal` (a requirement removed), `finding` (something true
+that needs a decision), `method` (how we work, no contract change).
+
+## Entries
+
+### CH-001 · 2026-12-08 · baseline
+
+SPEC-5 as supplied: reconstruction-informed candidate, 8,447 words, §3 clarified at the wire level.
+Not yet independently conformance-tested in the revision that produced it — although an
+implementation was built from it and passed 57 of 58 assertions before that revision's successor.
+
+### CH-002 · 2026-12-08 · finding · §2 · owner decision needed
+
+**The document contradicts itself about the storage format.** In one paragraph:
+
+> `UTF-8, indent 2, ensure_ascii=False.`
+
+and, four sentences later:
+
+> `indentation and Unicode serialization style are incidental.`
+
+An implementation that writes compact JSON is conformant under the second sentence and not under
+the first. One of the two must go. The reference writes indented UTF-8, so keeping "contract" costs
+nothing today — but it binds every future implementation to a serialisation detail that no client
+reads.
+
+### CH-003 · 2026-12-08 · method · no contract change
+
+**Clause-per-obligation was tried and retired.** §2 and §3 were split into 57 `Clause` objects in
+the space, rendered back into the document between hash-guarded markers, with each clause naming
+the test that asserts it and the document rebuilt by `~/tmpwork/render_spec.py`.
+
+What it found, and would not have found by reading:
+
+- two fragments of §2 without a clause — that a save requires `@id`, and that the atomic guarantee
+  rests on "no competing writer corrupting the staging file";
+- one clause that overstated the contract (indentation, see CH-002);
+- **two contract statements the suite does not assert** — header case-insensitivity, and
+  `X-API-Key` taking precedence over `Authorization` — which are precisely the two behaviours that
+  cost a candidate build 44 and 1 assertions (CH-004).
+
+What it cost, and why it went: the split was lossy (three fragments lost on the first pass, two
+clauses imprecise), the audit needed to trust it — 46 fragments mapped by hand — cost as much as
+the split, and the result was two artefacts to keep in step with one file. It also failed once in a
+way the file cannot: the generator emptied §3 because a section filter did not match, and wrote it.
+The text came back from the register; the lesson did not need repeating.
+
+The register is kept — with everything else the app held — in
+`docs/archive-2026-12-08/design-app-objects.json`, and the sections were restored byte-for-byte.
+
+### CH-004 · 2026-12-08 · finding · §3 · action pending
+
+**Two behaviours the contract states, that the suite does not assert.**
+
+| section | statement | consequence |
+|---|---|---|
+| §3.1 | HTTP field names are matched case-insensitively (`X-API-Key`, `X-Api-Key`, `x-api-key`) | a candidate that copied Werkzeug headers into a plain dict lost **44 of 45** assertions |
+| §3.1 | a nonempty `X-API-Key` takes precedence over `Authorization`, even when invalid | no test sends both, so a wrong precedence passes |
+
+Action: two tests, `test_a_key_header_name_is_matched_in_any_case` and
+`test_a_key_takes_precedence_over_a_bearer`, raising the conformance pack from 58 assertions to 60.
+Not yet done: the number 58 is quoted elsewhere.
+
+### CH-005 · 2026-12-08 · withdrawal · the design app
+
+**The app is retired and its register removed, on instruction.** *"Let's retire the design app. For
+now it serves no purpose. Also remove objects related to the specifications and requirements."*
+
+Removed: the three `/design` routes, the static tree, the `apps/design` record and its registry
+entry, 19 `Requirement` objects, 57 `Clause` objects, and the hook sets `hooks/requirement` and
+`hooks/clause` — **79 objects**, exported first and read back before a single delete was sent.
+
+The exceptions are archive paths and notes that merely use the word: nothing else was touched.
+`docs/evidence.md` survives the register it was seeded from, because its content is the mapping,
+not the objects.
