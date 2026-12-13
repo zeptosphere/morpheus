@@ -389,6 +389,14 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
             if refusal:
                 return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
         is_create = existing is None
+        # PUT replaces the object, and most clients never see _private: a note editor writes the
+        # public view back, and would otherwise delete the hooks, the access rule and the ownership
+        # record of an object it is only updating. Preserve them when the payload does not carry
+        # them; a client that sends _private — the object editor does — still replaces it whole.
+        if not is_create and "_private" not in data:
+            stored_private = existing.get("_private")
+            if stored_private:
+                data["_private"] = stored_private
         data["version"] = 1 if is_create else int(existing.get("version", 0)) + 1
         data["lastModified"] = _now()
         storage.save(data)
