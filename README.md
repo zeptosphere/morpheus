@@ -15,7 +15,7 @@ clients keep working. They still refer to the same note, held by Morpheus.
   survives a server restart. This example runs on port 5010.
 - **[Explore Zeptosphere Quickstart](https://github.com/zeptosphere/quickstart)**
   to see several applications share the same objects. Edit a note in Notes,
-  find the new title in Map and inspect its history in Iris. Watch the
+  find the new title in Map and inspect its fields in Iris. Watch the
   heartbeat count increase every five seconds.
 
 Quickstart is a separate repository. Its installer fetches pinned versions of
@@ -127,6 +127,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 
 | If you want to… | Start here |
 | --- | --- |
+| Understand entities, objects and shared state | [Concepts](docs/CONCEPTS.md) |
 | Understand the server boundary and design choices | [Architecture](docs/ARCHITECTURE.md) |
 | Follow a write, hook, event, migration or restore | [Functional design](docs/DESIGN.md) |
 | Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
