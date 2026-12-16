@@ -7,21 +7,20 @@ its documentation.
 ## Run it
 
 ```bash
-cd server
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python server.py --config ~/morpheus/config.json --host 0.0.0.0 --port 5010
+cp config.example.json config.json        # set "dev_api_key" to a key of your own
+python server.py --config config.json --host 127.0.0.1 --port 5010
 ```
 
-No database, no identity provider required. The live deployment runs from `~/morpheus/app`
-(rsync'd by `~/morpheus/bin/deploy.sh`), keeps its objects in `~/morpheus/data` — deliberately
-outside Dropbox — and is supervised by the launchd job `com.skystrategy.morpheus`.
+No database, no identity provider required; the default keys and paths in `config.example.json`
+can be changed for the run.
 
 ```bash
 curl -s localhost:5010/
-curl -s localhost:5010/objects -H 'X-API-Key: …'
+curl -s localhost:5010/objects -H 'X-API-Key: ***'
 curl -s -X PUT localhost:5010/objects/urn:dev:sodea:demo \
-  -H 'X-API-Key: …' -H 'Content-Type: application/json' \
+  -H 'X-API-Key: ***' -H 'Content-Type: application/json' \
   -d '{"@context":"https://sodea.org/context/1","@type":"Note","slug":"notes/demo","title":"hello"}'
 ```
 
@@ -36,21 +35,15 @@ The suite is also the conformance arbiter for any second implementation — it s
 
 ## The documents
 
-Three documents, each with one job. Where they disagree, the order is the order below.
-
 | Document | Authority | Purpose |
 |---|---|---|
 | `docs/SPEC.md` | **normative** | the observable contract: routes, payloads, errors, precedence, defect exclusions (SPEC-5, 8 December 2026) |
 | `docs/ARCHITECTURE.md` | explanatory | why the object space exists, what sits inside the boundary, the trade-offs |
 | `docs/DESIGN.md` | explanatory | how the parts interact: write pipeline, activation, migrations, recovery |
 | `docs/CHANGELOG.md` | **the change register** | every amendment, dated, with the sentence before and after |
-| `docs/evidence.md` | operational | which test holds which section to the contract, and where the gaps are |
 | `docs/CONFORMANCE.md` | operational | how to start two instances and judge an implementation |
-| `docs/SPEC-WRITER-INSTRUCTION.md` | method | what to tell an AI that is writing a specification of this kind |
 
-`docs/generated/` holds the mechanical products — the route and configuration index, and the
-captured contract with a real request and response for every endpoint — produced by
-`~/tmpwork/make_spec.py` and `make_spec2.py`. They are evidence, not authority.
+Where the documents disagree, the order is the order above.
 
 ### Amending the specification
 
@@ -59,38 +52,23 @@ The file is the unit. `docs/SPEC.md` is edited in place, and every amendment get
 that must change with it. Revisions are numbered: SPEC-5 as supplied, then 5.1, 5.2, and the number
 sits in the file's header.
 
-`docs/evidence.md` maps each test to the section it holds the server to. Its purpose is the one
-question a document cannot answer about itself: **which statements have no test.** That question
-found the two behaviours in CH-004 that cost a candidate build 45 assertions.
-
-A clause-per-obligation register was tried for §2 and §3 and retired — the reasons are in CH-003,
-and the register itself is kept at `docs/archive-2026-12-08/clauses-section-2-and-3.json`.
-
-
-
-`docs/archive-2026-12-08/` holds what the current set replaced: `CONTRACT.md` (the consolidation-era
-interface), `SPEC-captured-contract-2026-12-08.md` and `SPEC-INDEX-2026-12-08.md` (my own
-behaviour-captured specification, written before SPEC-5, and kept because it records exchanges
-rather than intentions), and two reviews of the intermediate revisions.
-
 ## Layout
 
 ```
-server/
-  server.py                CLI entry point
-  app/api.py               routes and wiring
-  app/auth.py              dev key or Auth0 JWT
-  app/session.py           signed cookie
-  app/access.py            object ACL
-  app/config.py            dataclass, JSON file, environment
-  app/hooks/               engine (python in-process, javascript subprocess), llm, web
-  app/events/              engine, scheduler, /events blueprint
-  app/migrations/          preview, apply, undo
-  app/storage/             plugin interface, file, mongo
-  app/validation/          JSON Schema, base plus per type
-  app/static/              the applications the server mounts: notes, map, inspire, …
-  tests/                   the conformance suite, and the HTTP adapter that makes it portable
-  docs/                    the documents above
+server.py                CLI entry point
+app/api.py               routes and wiring
+app/auth.py              dev key or Auth0 JWT
+app/session.py           signed cookie
+app/access.py            object ACL
+app/config.py            dataclass, JSON file, environment
+app/hooks/               engine (python in-process, javascript subprocess), llm, web
+app/events/              engine, scheduler, /events blueprint
+app/migrations/          preview, apply, undo
+app/storage/             plugin interface, file, mongo
+app/validation/          JSON Schema, base plus per type
+app/static/              the applications the server mounts: notes, map, inspire, …
+tests/                   the conformance suite, and the HTTP adapter that makes it portable
+docs/                    the documents above
 ```
 
 ## What it does not do
@@ -106,17 +84,9 @@ server/
 
 ## This repository
 
-**One implementation, not the architecture.** Morpheus is one way of meeting the responsibilities the architecture
-defines; a different implementation may divide the work differently.
+**One implementation, not the architecture.** Morpheus is one way of meeting the responsibilities the
+architecture defines; a different implementation may divide the work differently.
 
-**What belongs here.** The server, its HTTP contract, its storage, its execution model, its tests, and the
-implementation documentation — including SPEC-5, the reconstruction contract.
+**State.** An experimental server, in use, and under change. It is not a release.
 
-**What does not.** The architecture itself (see `specifications`), the clients that talk to the server (see
-`entity-editor`, `browser-runtime`), or provisioning scripts (see `provisioning`).
-
-**State.** Private. The server runs and is in use on the author's own machine. It was developed in a single private
-working repository and is being moved here; that repository remains the working copy until the move is finished.
-
-**Before this becomes public.** No licence has been chosen, so nothing here is published yet. The development key in
-`app/config.py` and `tests/` is a documented default, and would need replacing rather than republishing.
+**Licence.** None has been chosen yet; until one is added, no rights are granted.

@@ -193,7 +193,7 @@ def _notes(client, n=3):
 
 def _preview(client, ids, changes=None):
     body = {"name": "add-owner", "select": {"ids": ids},
-            "changes": changes or [{"op": "set", "path": "owner", "value": "skystrategy"}]}
+            "changes": changes or [{"op": "set", "path": "owner", "value": "demo-owner"}]}
     return client.post("/migrations/preview", json=body, headers=KEY)
 
 
@@ -230,7 +230,7 @@ def test_apply_updates_only_the_selected_objects(client):
 
     assert body["counts"] == {"updated": 3}
     for oid in ids:
-        assert client.get("/objects/%s" % oid).get_json()["owner"] == "skystrategy"
+        assert client.get("/objects/%s" % oid).get_json()["owner"] == "demo-owner"
     outside = client.get("/objects/%s:outside" % BASE).get_json()
     assert "owner" not in outside and outside["version"] == 1
 
@@ -275,7 +275,7 @@ def test_migration_preserves_ids_links_and_history(client):
     assert client.get("/objects/%s" % link_id).get_json()["watches"] == [ids[0]]
     kept = client.get("/objects/%s" % ids[0]).get_json()
     assert kept["history"] == [{"at": "2026-01-01"}]
-    assert kept["owner"] == "skystrategy"
+    assert kept["owner"] == "demo-owner"
 
 
 def test_apply_reports_a_no_op_as_skipped_not_failed(client):
@@ -297,7 +297,7 @@ def test_undo_restores_the_previous_values(client):
     obj(client, "%s:outside" % BASE)
     plan = _preview(client, ids).get_json()
     client.post("/migrations/apply", json={"migration": plan["@id"]}, headers=KEY)
-    assert client.get("/objects/%s" % ids[0]).get_json()["owner"] == "skystrategy"
+    assert client.get("/objects/%s" % ids[0]).get_json()["owner"] == "demo-owner"
 
     undone = client.post("/migrations/undo", json={"migration": plan["@id"]}, headers=KEY).get_json()
 

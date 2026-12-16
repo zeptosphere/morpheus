@@ -40,7 +40,7 @@ print("  PUT %-24s -> %s" % (LINK, call("PUT", "/objects/" + LINK,
 print()
 print("— preview")
 body = {"name": "own-notes", "select": {"ids": N},
-        "changes": [{"op": "set", "path": "owner", "value": "skystrategy"},
+        "changes": [{"op": "set", "path": "owner", "value": "demo-owner"},
                     {"op": "add", "path": "tags", "value": "migrated-2026-12"}]}
 status, plan = call("POST", "/migrations/preview", body)
 print("  HTTP", status, "| migration", plan["@id"], "| planned", plan["planned"], "| changeable", plan["changeable"])

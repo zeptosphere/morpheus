@@ -58,7 +58,7 @@ class Config:
     cors_enabled: bool = True
     debug: bool = False
     start_background: bool = True          # False in tests: no scheduler or event threads
-    public_prefixes: List[str] = field(default_factory=lambda: ["urn:dev:sodea", "urn:dev:skystrategy"])
+    public_prefixes: List[str] = field(default_factory=lambda: ["urn:dev:sodea", "urn:dev:demo"])
 
     # ------------------------------------------------------------------ loading
     @classmethod

@@ -28,7 +28,7 @@ Defaults (JSON values):
   "mounts":{}, "auth_password":"", "session_secret":"", "session_days":30,
   "hook_timeout":2000, "max_hook_memory":10485760,
   "cors_enabled":true, "debug":false, "start_background":true,
-  "public_prefixes":["urn:dev:sodea","urn:dev:skystrategy"]
+  "public_prefixes":["urn:dev:sodea","urn:dev:demo"]
 }
 ```
 
