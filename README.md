@@ -57,6 +57,7 @@ export and restore. The local example uses files and a development key.
 > process without isolation, a timeout or a memory limit. Anyone who can
 > supply executable hooks may be able to run code with the server's privileges.
 > Keep this example on localhost and use only trusted objects and code.
+> Read the [security policy](SECURITY.md) before using real data or sharing access.
 
 ## Run Morpheus locally
 
@@ -127,13 +128,29 @@ keep. If you omit `_private`, the server preserves existing private fields.
 
 | If you want to… | Start here |
 | --- | --- |
+| Install a private instance or run several spaces | [Deployment guide](docs/DEPLOYMENT.md) |
+| Monitor, back up, restore or upgrade a space | [Operations](docs/OPERATIONS.md) |
+| Propose a change or run local tests | [Contributing](CONTRIBUTING.md) |
+| Review deployment risks or report a security concern | [Security policy](SECURITY.md) |
+| Build a working application with two clients | [Developer guide](docs/DEVELOPER.md) |
+| Build a client or look up a request | [HTTP API](docs/API.md) |
 | Understand entities, objects and shared state | [Concepts](docs/CONCEPTS.md) |
 | Understand the server boundary and design choices | [Architecture](docs/ARCHITECTURE.md) |
+| Assess quality objectives, evidence and known gaps | [Quality attributes](docs/QUALITY-ATTRIBUTES.md) |
 | Follow a write, hook, event, migration or restore | [Functional design](docs/DESIGN.md) |
 | Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
+| Review accepted directions and draft mechanics | [Decision register](docs/SPEC-REVIEW.md) and [SPEC-6 draft](docs/SPEC-6-DRAFT.md) |
+| Reproduce the specification checks | [Reconstruction evidence](docs/RECONSTRUCTION.md) |
 | Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
 | Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
+
+[SPEC-6 draft 2](docs/SPEC-6-DRAFT.md) assigns partial edits to PATCH and
+complete replacement to PUT. This checkout still uses the earlier PUT
+path. See the [client transition plan](docs/SPEC-REVIEW.md#transition-plan)
+before changing write behaviour. Future conformance will follow the approved
+specification and declared observable capabilities, independently of storage
+technology and migration support.
 
 Architecture and design explain the implementation. SPEC-5 defines the
 observable contract. Under §0, record any disagreement with the suite and
@@ -142,9 +159,12 @@ involving excluded security defects.
 
 ## Tests and contributions
 
+See [Contributing](CONTRIBUTING.md) first. HTTP conformance setup deletes objects in configured targets. Reserve it for disposable test instances.
+
 With the virtual environment active, run the local suite from the repository root.
 
 ```bash
+unset MORPHEUS_TARGET MORPHEUS_GUARDED
 python -m pip install pytest
 python -m pytest -q
 ```
@@ -153,6 +173,8 @@ Start with [the launcher](server.py) and [HTTP routes](app/api.py) to trace a
 request. The [application packages](app/) contain storage, validation, hooks,
 events and migrations. The [tests](tests/) include an HTTP adapter for testing
 another implementation.
+
+For sensitive issues, follow the [private reporting instructions](SECURITY.md#report-a-security-concern).
 
 For a bug report, include a minimal request, the expected result and the
 observed response. Remove credentials and private data. For a behaviour change,

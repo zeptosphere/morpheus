@@ -1,0 +1,12 @@
+{
+  "storage_backend": "file",
+  "storage_path": "./data/fieldbook",
+  "schema_path": "./examples/fieldbook/schemas",
+  "strict_schemas": false,
+  "auth_mode": "dev",
+  "dev_api_key": "",
+  "cors_enabled": false,
+  "shell_private": false,
+  "start_background": false,
+  "mounts": {"fieldbook": "./examples/fieldbook/web"}
+}

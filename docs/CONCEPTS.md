@@ -89,6 +89,14 @@ PUT requests then have to satisfy it. By default an unknown type falls back
 to the base schema. Strict mode rejects types with no matching schema.
 Storing a `Class` object alone does not activate validation or inheritance.
 
+## Editing one field under SPEC-6
+
+A map owns the interaction that positions a note. An editor owns the
+interaction that changes its title. Neither needs to send a complete
+representation to perform that task. The [SPEC-6 draft](SPEC-6-DRAFT.md)
+assigns these edits to PATCH and reserves PUT for authorised complete
+replacement. The following workaround describes the current server.
+
 ## Replacing the editor
 
 Imagine the new editor recognises the title and body but knows nothing

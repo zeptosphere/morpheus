@@ -1,0 +1,23 @@
+[Unit]
+Description=Morpheus private space on loopback port %i
+After=network.target
+
+[Service]
+Type=simple
+User=morpheus-%i
+Group=morpheus-%i
+WorkingDirectory=/opt/morpheus
+ExecStart=/opt/morpheus/.venv/bin/python /opt/morpheus/examples/deployment/space.py serve /etc/morpheus/%i.json --port %i
+StateDirectory=morpheus-%i
+StateDirectoryMode=0700
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

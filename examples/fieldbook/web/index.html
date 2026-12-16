@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldbook · Morpheus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#172447;font:17px/1.55 system-ui,sans-serif}
+main{width:min(90%,760px);margin:7vh auto}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:2px solid #2444bf;padding-bottom:18px}strong,small{font:600 13px ui-monospace,monospace;letter-spacing:.08em;color:#2343b7}
+button{color:white;background:#2343b7;border:0;border-radius:6px;padding:10px 19px;font:inherit;cursor:pointer}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.12;overflow-wrap:anywhere}h1{font-size:clamp(36px,6vw,60px);margin:38px 0 12px}
+h2{font-size:27px;margin:12px 0}article{padding:24px 0;border-top:1px solid #bdc5d6}p{margin:0;overflow-wrap:anywhere}
+#status,footer{color:#485674;font-size:15px}#status{margin-bottom:32px}footer{border-top:1px solid #bdc5d6;padding-top:16px}
+</style>
+<main>
+<header><strong>FIELD BOOK &nbsp; / &nbsp; MORPHEUS</strong><button id="refresh">Refresh</button></header>
+<h1>Field notes</h1>
+<p id="status" role="status">Loading…</p>
+<div id="notes"></div>
+<footer>Read-only view · Edit notes in the terminal, then refresh.</footer>
+</main>
+<script type="module">
+const bookId = 'urn:example:fieldbook:lake';
+const status = document.querySelector('#status');
+const list = document.querySelector('#notes');
+const button = document.querySelector('#refresh');
+async function read(id) {
+  const response = await fetch('/objects/' + encodeURIComponent(id), {cache:'no-store'});
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+function element(tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  return node;
+}
+async function refresh() {
+  button.disabled = true;
+  list.replaceChildren();
+  status.textContent = 'Loading…';
+  try {
+    const book = await read(bookId);
+    document.querySelector('h1').textContent = book.title;
+    const entries = await Promise.allSettled(book.entries.map(read));
+    let reviewed = 0, unavailable = 0;
+    entries.forEach((result, index) => {
+      const row = document.createElement('article');
+      const label = String(index + 1).padStart(2, '0');
+      if (result.status === 'fulfilled') {
+        const note = result.value;
+        if (note.reviewed) reviewed++;
+        row.append(element('small', label + ' / ' + (note.reviewed ? 'REVIEWED' : 'OPEN') + ' · V' + note.version),
+                   element('h2', note.title), element('p', note.body));
+      } else {
+        unavailable++;
+        row.append(element('p', label + ' / Note unavailable · ' + result.reason.message));
+      }
+      list.append(row);
+    });
+    status.textContent = reviewed + ' reviewed · ' + (entries.length - reviewed - unavailable) +
+      ' open · ' + unavailable + ' unavailable';
+  } catch (error) {
+    status.textContent = 'Could not load the notebook. ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+button.addEventListener('click', refresh);
+refresh();
+</script>
+</html>
