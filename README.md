@@ -1,92 +1,173 @@
-# Morpheus — the object server
+# Morpheus
 
-One process, one object space, one login. Objects are JSON files; behaviour is code stored in the
-objects; applications are clients of the space, never its owners. This directory is the code and
-its documentation.
+**Morpheus is an experimental Python server for persistent objects.** Applications
+use its HTTP API to create, read and change JSON objects. An object can also
+carry behaviour that runs when something happens or when a schedule falls due.
 
-## Run it
+Imagine writing a note on your phone. A desktop editor opens it later, and a
+project dashboard links to it. When you replace the phone app, the other two
+clients keep working. They still refer to the same note, held by Morpheus.
+
+## Choose a starting point
+
+- **[Run this checkout](#run-morpheus-locally)** to try the Morpheus HTTP API
+  with Python and curl. Write a note, retrieve it by name and check that it
+  survives a server restart. This example runs on port 5010.
+- **[Explore Zeptosphere Quickstart](https://github.com/zeptosphere/quickstart)**
+  to see several applications share the same objects. Edit a note in Notes,
+  find the new title in Map and inspect its history in Iris. Watch the
+  heartbeat count increase every five seconds.
+
+Quickstart is a separate repository. Its installer fetches pinned versions of
+Morpheus and Proteus and sets up a separate server on port 5070. Proteus
+provisions five starter entities. You can run the API example below without
+installing Quickstart.
+
+## How it works
+
+An **object space** is the collection of objects managed by one Morpheus
+instance. Each object has an identifier (`@id`), a type (`@type`) and a context
+(`@context`). You choose the fields that describe the thing you are working
+with. A note might have a title and text. A project might hold references to
+several notes.
+
+A **slug** gives an object a readable name such as `notes/first`. Clients can
+use that name to find the object and keep its ID for a lasting reference.
+
+A **hook** is code attached to an object. For example, a project could use a
+scheduled hook to review its outstanding tasks even when the dashboard is closed.
+The server must be running for scheduled work to take place.
+
+```mermaid
+flowchart TD
+    A[Phone app] -->|Write note| M[Morpheus HTTP API]
+    B[Desktop editor] -->|Edit note| M
+    C[Project dashboard] -->|Read note| M
+    M --> S[Object space]
+    E[Events and schedules] --> H[Object hooks]
+    H --> S
+    S --> F[File storage or MongoDB]
+```
+
+Morpheus supports optional JSON Schema validation by type, object access rules,
+Python and JavaScript hooks, media storage, migration previews and object
+export and restore. The local example uses files and a development key.
+
+> **Use a trusted local environment.** Python hooks run inside the server
+> process without isolation, a timeout or a memory limit. Anyone who can
+> supply executable hooks may be able to run code with the server's privileges.
+> Keep this example on localhost and use only trusted objects and code.
+
+## Run Morpheus locally
+
+Use a fresh checkout on macOS or Linux with Python 3, pip, venv and curl.
+Run the commands from the directory containing `server.py`. The launcher uses
+Unix file locking. You do not need a separate database or identity provider.
+
+### 1. Start the server
+
+In the first terminal, create an environment and start a local instance.
+The key below is for this disposable example only.
 
 ```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-cp config.example.json config.json        # set "dev_api_key" to a key of your own
-python server.py --config config.json --host 127.0.0.1 --port 5010
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+MORPHEUS_DEV_KEY=local-note-demo python server.py --config config.example.json --host 127.0.0.1 --port 5010
 ```
 
-No database, no identity provider required; the default keys and paths in `config.example.json`
-can be changed for the run.
+### 2. Write a note
+
+In a second terminal, send a JSON object to the ID you want it to have.
 
 ```bash
-curl -s localhost:5010/
-curl -s localhost:5010/objects -H 'X-API-Key: ***'
-curl -s -X PUT localhost:5010/objects/urn:dev:sodea:demo \
-  -H 'X-API-Key: ***' -H 'Content-Type: application/json' \
-  -d '{"@context":"https://sodea.org/context/1","@type":"Note","slug":"notes/demo","title":"hello"}'
+base=http://127.0.0.1:5010/objects
+curl -i -X PUT "$base/urn:example:note:1" \
+  -H 'X-API-Key: local-note-demo' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "@context": "urn:example:context:1",
+    "@type": "Note",
+    "slug": "notes/first",
+    "title": "Field notes",
+    "text": "The swifts returned today."
+  }'
 ```
 
-## Test it
+The first write returns **201 Created**. Look for `"@id": "urn:example:note:1"`
+and `"version": 1` in the response. The context here is an example identifier.
+The server takes the object's ID from the URL.
+
+### 3. Read it from another client
+
+Open a third terminal and retrieve the note by name.
 
 ```bash
-python -m pytest -q                       # 68 tests, about four seconds
+curl -fsS http://127.0.0.1:5010/objects/notes/first
 ```
 
-The suite is also the conformance arbiter for any second implementation — it speaks HTTP when
-`MORPHEUS_TARGET` is set. `docs/CONFORMANCE.md` gives the configuration and the command.
+Check the returned ID. The name and the ID lead to the same object. Now close
+the second terminal, stop the server with Ctrl+C and repeat the last command
+from step 1 in the first terminal. Run the read again. The note is still there
+because Morpheus stored it under `./data`.
 
-## The documents
+To try an edit, repeat step 2 with different text. Expect **200 OK** and
+version 2. A PUT replaces the public fields, so include all those you want to
+keep. If you omit `_private`, the server preserves existing private fields.
 
-| Document | Authority | Purpose |
-|---|---|---|
-| `docs/SPEC.md` | **normative** | the observable contract: routes, payloads, errors, precedence, defect exclusions (SPEC-5, 8 December 2026) |
-| `docs/ARCHITECTURE.md` | explanatory | why the object space exists, what sits inside the boundary, the trade-offs |
-| `docs/DESIGN.md` | explanatory | how the parts interact: write pipeline, activation, migrations, recovery |
-| `docs/CHANGELOG.md` | **the change register** | every amendment, dated, with the sentence before and after |
-| `docs/CONFORMANCE.md` | operational | how to start two instances and judge an implementation |
+## Current limits
 
-Where the documents disagree, the order is the order above.
+- Each server manages its own space. There is no built-in federation or distributed execution.
+- Event delivery is synchronous and scans the space for each event.
+- The scheduler keeps last-run times in memory. Due work can run again after a restart.
+- Object backups exclude media bytes. Copy `data/media` separately when using the default storage path.
+- The API has no conditional GET or incremental synchronisation.
 
-### Amending the specification
+## Documentation
 
-The file is the unit. `docs/SPEC.md` is edited in place, and every amendment gets an entry in
-`docs/CHANGELOG.md` — dated, quoting the sentence before and after, naming the section and the test
-that must change with it. Revisions are numbered: SPEC-5 as supplied, then 5.1, 5.2, and the number
-sits in the file's header.
+| If you want to… | Start here |
+| --- | --- |
+| Understand the server boundary and design choices | [Architecture](docs/ARCHITECTURE.md) |
+| Follow a write, hook, event, migration or restore | [Functional design](docs/DESIGN.md) |
+| Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
+| Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
+| Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
+| Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
-## Layout
+Architecture and design explain the implementation. SPEC-5 defines the
+observable contract. Under §0, record any disagreement with the suite and
+follow the suite for the tested compatibility profile. Escalate conflicts
+involving excluded security defects.
 
+## Tests and contributions
+
+With the virtual environment active, run the local suite from the repository root.
+
+```bash
+python -m pip install pytest
+python -m pytest -q
 ```
-server.py                CLI entry point
-app/api.py               routes and wiring
-app/auth.py              dev key or Auth0 JWT
-app/session.py           signed cookie
-app/access.py            object ACL
-app/config.py            dataclass, JSON file, environment
-app/hooks/               engine (python in-process, javascript subprocess), llm, web
-app/events/              engine, scheduler, /events blueprint
-app/migrations/          preview, apply, undo
-app/storage/             plugin interface, file, mongo
-app/validation/          JSON Schema, base plus per type
-app/static/              the applications the server mounts: notes, map, inspire, …
-tests/                   the conformance suite, and the HTTP adapter that makes it portable
-docs/                    the documents above
-```
 
-## What it does not do
+Start with [the launcher](server.py) and [HTTP routes](app/api.py) to trace a
+request. The [application packages](app/) contain storage, validation, hooks,
+events and migrations. The [tests](tests/) include an HTTP adapter for testing
+another implementation.
 
-- **Hooks run in the server process.** Python hooks are `exec`'d in the interpreter that serves the
-  request: no timeout, no memory cap, no isolation. Only JavaScript hooks are subprocessed.
-- **Event delivery is synchronous** and scans every object per event.
-- **The scheduler keeps its last-run times in memory**, so a restart fires every due tick at once.
-- No conditional GET, no deltas, no federation, no receipts.
-- Backup carries objects, not media bytes: `data/media` must be copied separately.
+For a bug report, include a minimal request, the expected result and the
+observed response. Remove credentials and private data. For a behaviour change,
+include a test. Amend [SPEC.md](docs/SPEC.md) in place when the contract
+changes, increment its revision and record the date, section, old and new
+wording and affected test in [CHANGELOG.md](docs/CHANGELOG.md).
 
----
+## Morpheus and Zeptosphere
 
-## This repository
+[Zeptosphere](https://zeptosphere.org/) explores what becomes possible when
+digital things exist independently of the tools we use. Morpheus is one
+experimental implementation of that idea. The wider project also explores
+questions that remain open in this server.
 
-**One implementation, not the architecture.** Morpheus is one way of meeting the responsibilities the
-architecture defines; a different implementation may divide the work differently.
+## Licence
 
-**State.** An experimental server, in use, and under change. It is not a release.
+Copyright © 2026 Henk Mulder.
 
-**Licence.** None has been chosen yet; until one is added, no rights are granted.
+Morpheus is licensed under the [Apache License, Version 2.0](LICENSE).
