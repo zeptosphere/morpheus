@@ -134,6 +134,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Review deployment risks or report a security concern | [Security policy](SECURITY.md) |
 | Build a working application with two clients | [Developer guide](docs/DEVELOPER.md) |
 | Build a client or look up a request | [HTTP API](docs/API.md) |
+| Understand the principles guiding the architecture | [Principles](docs/PRINCIPLES.md) |
 | Understand entities, objects and shared state | [Concepts](docs/CONCEPTS.md) |
 | Understand the server boundary and design choices | [Architecture](docs/ARCHITECTURE.md) |
 | Assess quality objectives, evidence and known gaps | [Quality attributes](docs/QUALITY-ATTRIBUTES.md) |
