@@ -182,15 +182,6 @@ unrelated target records and is unsuitable for routine recovery.
 - Record elapsed time, latest recoverable change, discrepancies and the
   cutover decision. For a rehearsal, stop the target and keep it isolated.
 
-## Preparing for the SPEC-6 write transition
-
-Before enabling strict replacement, inventory partial editors and verify
-their PATCH support against a disposable space with both private hooks and
-unfamiliar public fields. Follow the [transition plan](SPEC-REVIEW.md#transition-plan).
-Restore the previous client and server combination together if required.
-The file checks in this runbook are specific to this installation. Other
-backends can satisfy the same observable contract with different tools.
-
 ## Upgrade and roll back
 
 1. Rehearse the new revision in a separate environment using a verified

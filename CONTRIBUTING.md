@@ -72,13 +72,10 @@ can still run local tests, so report which checks actually reached the target.
 
 An implementation fix that restores agreed behaviour usually needs a regression
 test. A change to observable obligations also needs a specification decision.
-For the [SPEC-6 transition](docs/SPEC-REVIEW.md#transition-plan), keep
-current release tests separate from draft acceptance cases. Preserving
-omitted private metadata on PUT is existing Python behaviour. Draft 2
-uses PATCH for partial changes and reserves PUT for complete replacement.
-A file formatting test can document a particular adapter, but cannot
-determine general conformance. Under D2, approved SPEC-6 text will govern
-disputed tests once adopted.
+For example, preserving omitted private fields on replacement is documented
+as an implementation detail in [Design §4](docs/DESIGN.md#4-object-operations).
+A proposal to require that behaviour across implementations should specify
+how omission differs from explicitly sending an empty private object.
 
 For a proposed amendment, edit [SPEC.md](docs/SPEC.md) in place, update
 its revision and add the dated entry described in [CHANGELOG.md](docs/CHANGELOG.md).

@@ -92,16 +92,6 @@ operations. Review media, public views, migration plans, hook calls, mounted
 clients and operator tools individually. A successful test of one object
 route establishes little about another.
 
-### Proposed SPEC-6 authorisation boundary
-
-[Draft 2](docs/SPEC-6-DRAFT.md#4-request-admission-and-representations)
-separates field editing from full replacement. An editor allowed to change
-a title does not thereby gain permission to clear private policy or install
-code. Check read authority for tests and copy sources, removal authority
-for move sources and write authority for every affected destination. A
-failed operation must leave the entire object unchanged. These are target
-controls. The supplied server does not implement PATCH.
-
 ### Browser sessions and configuration
 
 - Keep `shell_private` false. Enabling this single-user option changes

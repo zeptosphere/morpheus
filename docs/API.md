@@ -123,26 +123,6 @@ The header `X-Suppress-Hooks: 1` suppresses that PUT's lifecycle hook.
 Use a follow-up GET to check persisted state when a hook may have changed
 the response. Repeating a PUT can increment the version and run behaviour again.
 
-### SPEC-6 preview · partial updates
-
-**The current server has no PATCH route.** Continue using the current
-examples with this checkout. For a server advertising the draft JSON Patch
-profile, a partial editor would send the following body to
-`PATCH /objects/urn:example:api:field-note` with
-`Content-Type: application/json-patch+json`.
-
-```json
-[
-  {"op":"test","path":"/version","value":1},
-  {"op":"replace","path":"/title","value":"Swifts over the lake"}
-]
-```
-
-Here the editor observed version 1. Use the actual version from your read.
-If the test fails, fetch the note again and reconcile the change. Do not
-retry as PUT. Under the draft, a full replacement can remove any omitted
-optional state, including private definitions. See [draft write semantics](SPEC-6-DRAFT.md#5-ordinary-writes).
-
 ## Access
 
 With the default local profile, ordinary reads return public fields and

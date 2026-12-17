@@ -65,16 +65,8 @@ unresolved discrepancies. A passing run establishes evidence for exercised
 cases. Capacity, long-term reliability and recovery objectives require
 [separate measurements](QUALITY-ATTRIBUTES.md).
 
-## SPEC-6 transition
+## Implementation regression checks
 
-The numbers above concern SPEC-5 and the supplied implementation.
-[Historical draft 1 checks](RECONSTRUCTION.md) remain available for
-reproduction only. The [draft 2 acceptance cases](SPEC-REVIEW.md#acceptance-cases)
-cover full replacement, atomic partial edits and observable capabilities.
-
-For each future report, name the approved revision, declared capabilities,
-entity fixtures and results. Distinguish an inapplicable entity feature
-from a failed server capability. Test a declared capability using a fixture
-that exercises it. Universal migration and native storage are outside the
-verdict. Under SPEC-6 the approved text governs. Record any discrepancy and
-resolve it before certifying the disputed result.
+The launch bundle adds three [private PUT cases](../tests/test_private_put.py)
+to the 75 checks reported above. They document [erratum E01](ERRATA.md).
+Report them separately when comparing independent implementations.

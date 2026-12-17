@@ -139,18 +139,11 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Assess quality objectives, evidence and known gaps | [Quality attributes](docs/QUALITY-ATTRIBUTES.md) |
 | Follow a write, hook, event, migration or restore | [Functional design](docs/DESIGN.md) |
 | Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
-| Review accepted directions and draft mechanics | [Decision register](docs/SPEC-REVIEW.md) and [SPEC-6 draft](docs/SPEC-6-DRAFT.md) |
-| Reproduce the specification checks | [Reconstruction evidence](docs/RECONSTRUCTION.md) |
 | Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
 | Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
-[SPEC-6 draft 2](docs/SPEC-6-DRAFT.md) assigns partial edits to PATCH and
-complete replacement to PUT. This checkout still uses the earlier PUT
-path. See the [client transition plan](docs/SPEC-REVIEW.md#transition-plan)
-before changing write behaviour. Future conformance will follow the approved
-specification and declared observable capabilities, independently of storage
-technology and migration support.
+**Known PUT exception.** Omit `_private` to preserve existing private data. Sending an empty section clears it. See [SPEC-5 errata](docs/ERRATA.md).
 
 Architecture and design explain the implementation. SPEC-5 defines the
 observable contract. Under §0, record any disagreement with the suite and

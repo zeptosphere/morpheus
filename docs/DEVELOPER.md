@@ -116,17 +116,6 @@ can warn about a stale read but cannot close the race between the check
 and the PUT. See [QA-06](QUALITY-ATTRIBUTES.md#qa-06--concurrent-updates--gap)
 before supporting concurrent writers.
 
-### Moving Fieldbook to PATCH
-
-The supplied example targets the current server. When deploying against
-the [draft partial-update profile](API.md#spec-6-preview--partial-updates),
-keep PUT for authorised creation. Change `edit` to submit a version test
-and a replacement of `/title` or `/reviewed`. For the extension below,
-append a reference with `add` at `/entries/-` after checking the version
-and existing membership. On conflict, reread before retrying. Update the
-request helper to send the patch media type. Keep credentials out of the
-browser. Avoid any automatic fallback to full replacement.
-
 ### Initialise without resetting the space
 
 `initialise()` creates the notes before the notebook. `create_if_absent()`

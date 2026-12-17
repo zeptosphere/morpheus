@@ -271,24 +271,6 @@ implementation over HTTP. Passing the suite establishes evidence for
 the exercised cases. Record contract amendments in the
 [specification change register](CHANGELOG.md).
 
-## Compatibility boundary for SPEC-6
-
-The [agreed decisions](SPEC-REVIEW.md) distinguish an entity's behaviour
-from the code that delivers it. Compare client-visible structure, calls,
-state changes, errors, events and subscriptions for the declared capabilities.
-A static entity can require fewer capabilities than its host provides.
-A Rust method can satisfy the same observable promise as a Python hook.
-
-The storage descriptions above explain this implementation. A conforming
-server may use graph storage, SQL or files. Moving a particular object to
-a different runtime is a separate engineering decision. An unsupported
-source language can prevent a migration without preventing interaction.
-
-The target write boundary separates complete replacement from partial edits.
-Authorise the operation and its scope, validate the resulting object and
-commit the complete change atomically. The current implementation diagrams
-describe the earlier PUT path.
-
 ## 8. Open architectural questions
 
 The following questions concern possible extensions beyond the current

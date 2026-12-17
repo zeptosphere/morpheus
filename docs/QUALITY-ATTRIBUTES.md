@@ -62,12 +62,6 @@ The labels describe evidence for a specific scenario. They do not grade the serv
 
 The [concurrent file-save test](../tests/test_storage_concurrency.py) exercises six writers performing 40 saves each. It checks for write errors, a readable final record and leftover temporary files. That test can pass while a logical edit is lost. Any future concurrency policy needs to cover hooks, migrations and work claims as well as PUT.
 
-**SPEC-6 acceptance target.** Compare two edits conditioned on the same
-revision. Only one may commit against that revision. Repeat with an intervening
-hook save and a migration. Check that a rejected patch has no partial effects.
-This gap remains open until the [draft checks](SPEC-REVIEW.md#acceptance-cases)
-pass across all supported writers.
-
 ### QA-07 · Recoverability and portability — Partial
 
 **Criterion.** Restore a representative space into an empty installation. Compare canonical IDs, application fields, private rules, links and hook definitions. Check media by content digest. Exercise an authorised read, a denied read and one controlled hook. Repeat across supported storage backends.

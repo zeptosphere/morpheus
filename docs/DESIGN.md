@@ -217,18 +217,6 @@ Omitted public fields disappear. Supplying `_private` replaces that entire field
 
 > **Implementation note.** The [PUT handler](../app/api.py) preserves omitted private metadata. The replacement wording in SPEC-5 §4.2 does not spell out this exception. Treat it as a compatibility question for other implementations.
 
-### Proposed SPEC-6 write path
-
-The PUT diagram above records the current implementation. In
-[draft 2](SPEC-6-DRAFT.md#5-ordinary-writes), PUT requires full replacement
-authority. Remove the private carry-forward step only after migrating partial
-clients. PATCH operates on the complete stored state inside one atomic
-update. Check permissions on sources and destinations, evaluate ordered
-operations and tests, validate the result, then commit a single revision.
-A failure discards the working copy. A successful mutating patch can invoke
-one post-commit update hook. Cross-writer version protection also requires
-coordination with direct saves and background work.
-
 ### 4.2 Validation boundaries
 
 ```mermaid

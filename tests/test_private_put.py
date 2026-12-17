@@ -1,4 +1,4 @@
-"""Opt-in proposal checks. Deliberately excluded from default pytest discovery."""
+"""Morpheus implementation regression checks for SPEC-5 erratum E01."""
 from uuid import uuid4
 
 import pytest
@@ -46,21 +46,3 @@ def test_explicit_private_section_replaces_in_full(existing, replacement):
     stored = client.get(path + "?full=1", headers=KEY).get_json()
     assert stored["_private"] == replacement
     assert client.post(path + "/hooks/readTitle", json={}, headers=KEY).status_code == 400
-
-
-def test_native_file_interchange_accepts_equivalent_encodings(tmp_path):
-    """S6-20 is a local check of the Python file binding only."""
-    if support.REMOTE:
-        pytest.skip("native file binding requires direct access to an isolated store")
-    import json
-    from urllib.parse import quote
-    from app.storage.file import FileStoragePlugin
-    store = FileStoragePlugin(tmp_path)
-    oid = "urn:example:field/été"
-    note = dict(BASE, title="Café au lac", **{"@id": oid})
-    path = tmp_path / "objects" / (quote(oid, safe="") + ".json")
-    for options in ({"ensure_ascii": True, "separators": (",", ":")},
-                    {"ensure_ascii": False, "indent": 4, "sort_keys": True}):
-        path.write_text(json.dumps(note, **options), encoding="utf-8")
-        assert store.load(oid) == note
-        assert store.list() == [note]
