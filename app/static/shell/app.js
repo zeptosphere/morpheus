@@ -397,7 +397,7 @@ const commands = {
     write('');
     // /objects/<id>/history is the quote history of a market symbol, not this.
     write('  The space keeps the current version of an object, not a list of its earlier wordings.', 'dim');
-    write('  Earlier states exist only in the nightly backup (~/morpheus/backups).', 'dim');
+    write('  Earlier states exist only in the nightly backup.', 'dim');
   },
 
   async get(args) {
@@ -420,7 +420,7 @@ const commands = {
     if (!token) {
       return apiKey
         ? ok('a key is set for this session — `lock` forgets it')
-        : write('key <token> — the API key from ~/morpheus/config.json (dev_api_key). It is held in this tab only.');
+        : write('key <token> — the API key from the server configuration (dev_api_key). It is held in this tab only.');
     }
     apiKey = token;
     // prove it before claiming it

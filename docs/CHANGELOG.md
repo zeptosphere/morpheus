@@ -51,7 +51,7 @@ reads.
 
 **Clause-per-obligation was tried and retired.** §2 and §3 were split into 57 `Clause` objects in
 the space, rendered back into the document between hash-guarded markers, with each clause naming
-the test that asserts it and the document rebuilt by `~/tmpwork/render_spec.py`.
+the test that asserts it and the document rebuilt by a rendering script.
 
 What it found, and would not have found by reading:
 

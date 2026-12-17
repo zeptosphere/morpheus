@@ -40,7 +40,7 @@ class Config:
 
     # A password turns the whole space into a login: the apps ask for it once and
     # keep a signed cookie for session_days. Empty means no login (development).
-    # Static apps served under a path prefix: {"signal": "~/Dropbox/signal"}. They sit
+    # Static apps served under a path prefix: {"signal": "/path/to/signal"}. They sit
     # behind the same login as everything else, and each keeps its own relative links.
     mounts: dict = field(default_factory=dict)
     # The shell at /shell/ is the owner's tool. With this true it reads objects in full —
