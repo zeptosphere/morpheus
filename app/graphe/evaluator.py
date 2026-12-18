@@ -299,6 +299,30 @@ class Evaluator:
         if op == "query":
             result = self.session.delegate_query(value["type"], loc)
             return copy.deepcopy(result)
+        if op == "map":
+            items = self._need(self._eval_expr(value["items"], loc + ".items"),
+                               loc + ".items", "map items")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "map items must be an array",
+                                  location=loc + ".items")
+            self.budget.check_loop_items(len(items), loc)
+            name = value["as"]
+            if name in self._visible():
+                raise GrapheError("GRAPHE_INVALID", "variable %s is already bound" % name,
+                                  location=loc + ".as")
+            out = []
+            for index, item in enumerate(items):
+                self._tick("%s.map[%d]" % (location, index))
+                self.budget.tick_binding(loc)
+                self.scopes.append({name: copy.deepcopy(item)})
+                try:
+                    result = self._need(self._eval_expr(value["value"], "%s.value" % loc),
+                                        "%s.value" % loc)
+                finally:
+                    self.scopes.pop()
+                out.append(result)
+            self.session.check_value(out, loc)
+            return out
         if op == "equal":
             left = self._need(self._eval_expr(value[0], loc + "[0]"), loc + "[0]")
             right = self._need(self._eval_expr(value[1], loc + "[1]"), loc + "[1]")

@@ -762,3 +762,37 @@ def test_graphe_query_notes_is_local_authorized_public_and_limited(tmp_path):
         hooks={"queryNotes": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
     r = _invoke(c3, gs.S_ID, "queryNotes", {})
     assert r.status_code == 403 and r.get_json()["code"] == "GRAPHE_FORBIDDEN"
+
+
+def test_graphe_query_map_extracts_note_slugs(tmp_path):
+    n1 = "urn:uuid:aaaaaaaa-1111-4000-8000-000000000001"
+    n2 = "urn:uuid:aaaaaaaa-1111-4000-8000-000000000002"
+    binding = {"subject": gs.S_ID, "hook": "noteSlugs", "behaviour": gs.FWD_ID,
+               "revision": 1, "principal": "graphe", "operations": ["query"],
+               "queryTypes": ["Note"], "targets": [], "hooks": []}
+    instructions = [
+        {"let": {"name": "notes", "value": {"query": {"type": "Note"}}}},
+        {"return": {"map": {"items": {"ref": {"root": "vars", "path": "/notes"}},
+                            "as": "note",
+                            "value": {"ref": {"root": "vars", "path": "/note/slug"}}}}},
+    ]
+    client = _app(tmp_path, gs.graphe_config([binding]))
+    _put(client, gs.FWD_ID, gs.simple_behaviour_object(gs.FWD_ID, instructions))
+    _put(client, n1, {"@context": gs.CONTEXT, "@type": "Note", "@id": n1, "slug": "notes/one", "title": "One"})
+    _put(client, n2, {"@context": gs.CONTEXT, "@type": "Note", "@id": n2, "slug": "notes/two", "title": "Two"})
+    _put(client, gs.S_ID, gs.shipment_object(
+        hooks={"noteSlugs": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(client, gs.S_ID, "noteSlugs", {})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    slugs = r.get_json()
+    assert len(slugs) == 2 and set(slugs) == {"notes/one", "notes/two"}
+
+    # a missing slug raises GRAPHE_MISSING (never silently omitted or null)
+    root = tmp_path / "missing"
+    c2 = _app(root, gs.graphe_config([binding]))
+    _put(c2, gs.FWD_ID, gs.simple_behaviour_object(gs.FWD_ID, instructions))
+    _put(c2, n1, {"@context": gs.CONTEXT, "@type": "Note", "@id": n1, "title": "No slug"})
+    _put(c2, gs.S_ID, gs.shipment_object(
+        hooks={"noteSlugs": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(c2, gs.S_ID, "noteSlugs", {})
+    assert r.status_code == 400 and r.get_json()["code"] == "GRAPHE_MISSING"

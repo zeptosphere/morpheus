@@ -351,3 +351,62 @@ def test_query_policy_requires_allowlisted_type_and_operation():
             "subject": "urn:uuid:s", "hook": "h", "behaviour": "urn:uuid:b",
             "revision": 1, "principal": "graphe", "operations": ["query"], "queryTypes": []}]})
     assert "query" in str(exc.value)
+
+
+def test_map_transforms_arrays_and_preserves_order_duplicates_null():
+    items = {"literal": [{"slug": "a"}, {"slug": "b"}, {"slug": None}, {"slug": "a"}]}
+    expr = {"map": {"items": items, "as": "note",
+                    "value": {"ref": {"root": "vars", "path": "/note/slug"}}}}
+    assert _expr(expr)[0] == ["a", "b", None, "a"]
+    assert _expr({"map": {"items": {"literal": []}, "as": "x", "value": {"ref": {"root": "vars", "path": "/x"}}}})[0] == []
+    obj = {"map": {"items": {"literal": [1, 2]}, "as": "n", "value": {"object": {"n": {"ref": {"root": "vars", "path": "/n"}}}}}}
+    assert _expr(obj)[0] == [{"n": 1}, {"n": 2}]
+    nested = {"map": {"items": {"literal": [[1, 2], [3]]}, "as": "row",
+                      "value": {"map": {"items": {"ref": {"root": "vars", "path": "/row"}}, "as": "x",
+                                        "value": {"ref": {"root": "vars", "path": "/x"}}}}}}
+    assert _expr(nested)[0] == [[1, 2], [3]]
+    xs = [{"let": {"name": "xs", "value": {"literal": [1]}}},
+          {"return": {"map": {"items": {"ref": {"root": "vars", "path": "/xs"}},
+                              "as": "x", "value": {"ref": {"root": "vars", "path": "/x"}}}}}]
+    assert _run(xs)[0] == [1]
+    assert _expr({"exists": {"map": {"items": {"literal": [1]}, "as": "inner",
+                                     "value": {"ref": {"root": "vars", "path": "/inner"}}}}})[0] is True
+    # the temporary variable is not visible after the map and may not shadow
+    result, _ = _expr({"object": {"mapped": {"map": {"items": {"literal": [1]}, "as": "inner",
+                                                     "value": {"ref": {"root": "vars", "path": "/inner"}}}},
+                                  "outside": {"exists": {"ref": {"root": "vars", "path": "/inner"}}}}})
+    assert result == {"mapped": [1], "outside": False}
+    with pytest.raises(GrapheError) as exc:
+        _run([{"let": {"name": "note", "value": 1}},
+              {"return": {"map": {"items": {"literal": [1]}, "as": "note",
+                                  "value": {"ref": {"root": "vars", "path": "/note"}}}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_map_rejects_bad_inputs_and_enforces_limits():
+    for items in ("not-array", 3, {"literal": {"a": 1}}, None):
+        expr = {"map": {"items": items if isinstance(items, (str, int, type(None))) else items,
+                        "as": "x", "value": {"ref": {"root": "vars", "path": "/x"}}}}
+        with pytest.raises(GrapheError) as exc:
+            _expr(expr)
+        assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"map": {"items": {"literal": [{"a": 1}]}, "as": "x",
+                       "value": {"ref": {"root": "vars", "path": "/x/missing"}}}})
+    assert exc.value.code == "GRAPHE_MISSING"
+    for bad in ({"map": {"items": {"literal": []}, "as": "x"}},
+                {"map": {"items": {"literal": []}, "as": "x", "value": 1, "extra": 1}},
+                {"map": {"items": {"literal": []}, "as": "not-valid!", "value": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _validate([{"return": bad}])
+        assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"map": {"items": {"literal": list(range(101))}, "as": "x",
+                       "value": {"ref": {"root": "vars", "path": "/x"}}}},
+              limits={**LIMITS, "maxLoopItems": 100})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"map": {"items": {"literal": [1, 2, 3]}, "as": "x",
+                       "value": {"ref": {"root": "vars", "path": "/x"}}}},
+              limits={**LIMITS, "maxNodes": 4})
+    assert exc.value.code == "GRAPHE_LIMIT"

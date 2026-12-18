@@ -15,7 +15,7 @@ from .errors import GrapheError
 
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
-EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "equal",
+EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "equal",
                   "greaterThan", "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
@@ -310,6 +310,13 @@ class GrammarValidator:
             if not isinstance(value["type"], str) or not QUERY_TYPE_RE.match(value["type"]):
                 raise GrapheError("GRAPHE_INVALID", "query type must be a simple type name",
                                   location=loc + ".type")
+        elif op == "map":
+            if not isinstance(value, dict) or set(value) != {"items", "as", "value"}:
+                raise GrapheError("GRAPHE_INVALID", "map requires exactly items, as and value",
+                                  location=loc)
+            self._expr(value["items"], depth + 1, loc + ".items")
+            self._identifier(value["as"], loc + ".as")
+            self._expr(value["value"], depth + 1, loc + ".value")
 
 
 def validate_behaviour_payload(payload, limits):

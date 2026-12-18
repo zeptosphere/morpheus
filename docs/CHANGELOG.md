@@ -145,3 +145,15 @@ unauthorized types fail `GRAPHE_FORBIDDEN` before reading. Grammar rejects condi
 non-string/extra query keys. Docs and tests updated: **151 passed** (104 baseline + 20 Graphe
 unit + 27 Graphe integration), including a local Notes query test for visibility, public
 projections, type allowlist and result cap. Details: `docs/GRAPHE-01.md` §4–§6, §8–§10.
+
+### CH-009 · 2026-12-18 · finding · GRAPHE-01 extension: `map` expression (fourteenth primitive)
+
+**Experimental addition; `docs/SPEC.md` remains SPEC-5.** Added collection transformation
+expression `{"map": {"items": expr, "as": "name", "value": expr}}`: `items` must be an array;
+the temporary element variable lives in a child lexical scope; `value` is evaluated once per
+element; order, cardinality, duplicates and JSON `null` values are preserved; empty input gives
+`[]`; non-array input is `GRAPHE_TYPE` and missing projected values are `GRAPHE_MISSING` (never
+silently omitted or converted to null). Expression-only, side-effect-free, nested maps allowed;
+existing no-shadowing/node/loop/time/value-size limits apply; no language-visible accumulators.
+Used with `query` to extract Note slugs from the m1 Notes collection. Tests: **154 passed**
+(104 baseline + 22 unit + 28 integration); docs updated `docs/GRAPHE-01.md` §4, §8–§10.

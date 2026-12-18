@@ -18,9 +18,10 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **151 passed** — 104 baseline + 20 Graphe unit (`tests/test_graphe_unit.py`)
-  + 27 Graphe integration (`tests/test_graphe.py`), including the two-server script and the
-  post-experiment `query` extension (originally 148 at the first report; see CH-008).
+- **Final suite:** **154 passed** — 104 baseline + 22 Graphe unit (`tests/test_graphe_unit.py`)
+  + 28 Graphe integration (`tests/test_graphe.py`), including the two-server script and the
+  post-experiment `query`/`map` extensions (originally 148 at the first report; see CH-008,
+  CH-009).
 
 ## 2. What is in the repository
 
@@ -139,6 +140,15 @@ Expressions:
   across SYM or consults `sym.routes`. The type is a simple literal string; only `type` is
   supported (conditions such as `status` are future work). The binding must allow operation
   `query` and name the type in `queryTypes`; results are capped by `maxQueryResults`.
+- `{"map": {"items": expr, "as": "name", "value": expr}}` collection transformation — the
+  fourteenth primitive. `items` must evaluate to an array; `as` binds a temporary immutable
+  variable for each element in a child lexical scope and `value` is evaluated once per element.
+  The result is a new array preserving input order, cardinality, duplicates and JSON `null`
+  values; an empty input returns `[]`. `map` is an expression (usable inside `return`, `let`,
+  object/array constructors and nested maps), never a statement and never a side effect. A
+  non-array input raises `GRAPHE_TYPE`; a missing projected value raises `GRAPHE_MISSING` and is
+  never silently omitted or converted to null. Existing lexical no-shadowing, loop-item, node,
+  time and value-size limits apply. It is not implemented with language-visible accumulators.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -323,9 +333,9 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 151 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 20 passed
-.venv/bin/python -m pytest -q tests/test_graphe.py       # 27 passed
+.venv/bin/python -m pytest -q                            # 154 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 22 passed
+.venv/bin/python -m pytest -q tests/test_graphe.py       # 28 passed
 ```
 
 Acceptance mapping:
@@ -347,12 +357,13 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all thirteen used/verified):
+Primitive coverage (all fourteen used/verified):
 
 | Primitive | Coverage |
 |---|---|
 | get | HANDLE threshold and final flag; G05; unit path/missing/denied |
 | query | integration local Notes query: visible only, public projections, type allowlist, `maxQueryResults` cap; unit grammar/evaluator/policy |
+| map | unit extraction/object construction/order/duplicates/null/empty/nested/non-array/missing/scope/budgets; integration query-then-map note slugs |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |
@@ -403,7 +414,9 @@ the shipment fixture and the two-server comparison worked unchanged with both lo
 placement; the explicit policy and limits are enforced before side effects; create works; the
 remaining items above are recorded limitations, not passed-off claims. The first post-experiment
 extension, `query` (thirteenth primitive), was added on 18 December 2026 from the Notes
-application's real `GET /objects?type=Note` need: local-only, access-filtered and bounded.
+application's real `GET /objects?type=Note` need: local-only, access-filtered and bounded; the
+`map` expression (fourteenth primitive) was added immediately after to transform the returned
+collection without mutable accumulators, and is used to extract the Notes' slugs.
 
 ## 10. Observations for a possible GRAPHE-02
 
@@ -422,8 +435,11 @@ application's real `GET /objects?type=Note` need: local-only, access-filtered an
   `{"root":"self","path":"/@id"}` expressions, and whether `forEach` iteration scope should allow
   an accumulator without mutation (immutability makes reduction awkward). Creation worked, but
   the payload constructor could be simpler; signature verification remains a future stage.
-- **First extension — `query`:** discovered from the Notes application's `GET /objects?type=Note`
-  requirement; `get` only retrieves a known identity, while discovery needs a distinct operation.
-  The implementation is deliberately narrow: `{"query": {"type": "…"}}`, local only, existing
-  visibility/public-projection rules, binding `queryTypes` allowlist and `maxQueryResults` cap.
-  Conditions and distributed discovery remain open questions for a later revision.
+- **First extensions — `query` and `map`:** `query` was discovered from the Notes application's
+  `GET /objects?type=Note` requirement; `get` only retrieves a known identity, while discovery
+  needs a distinct operation. `map` followed from extracting slugs from the query result; it is
+  an expression over arrays, preserving order/duplicates/null, with missing projections raising
+  `GRAPHE_MISSING`. `query` remains deliberately narrow: `{"query": {"type": "…"}}`, local only,
+  existing visibility/public-projection rules, binding `queryTypes` allowlist and
+  `maxQueryResults` cap. Conditions and distributed discovery remain open questions for a later
+  revision.
