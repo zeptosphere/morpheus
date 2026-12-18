@@ -73,7 +73,7 @@ class Budget:
     def check_loop_items(self, count, location=None):
         if count > self.max_loop_items:
             raise GrapheError("GRAPHE_LIMIT",
-                              "forEach exceeds %d items" % self.max_loop_items, location=location)
+                              "collection exceeds %d items" % self.max_loop_items, location=location)
 
 
 def json_equal(a, b):
