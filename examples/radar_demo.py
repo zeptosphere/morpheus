@@ -68,6 +68,7 @@ def run(workdir):
     put(client, rs.RADAR_ID, rs.radar_object())
     for oid, title in rs.NOTE_IDS:
         put(client, oid, rs.note_object(oid, title))
+    put(client, rs.DOCUMENT_ID, rs.document_object())
     put(client, rs.UNTITLED_ID, rs.note_object(rs.UNTITLED_ID, None))
     put(client, rs.RESTRICTED_ID, rs.note_object(
         rs.RESTRICTED_ID, "Secret cold note",
@@ -80,17 +81,18 @@ def run(workdir):
     radar = get(client, rs.RADAR_ID)
     report["index"] = radar["index"]
     report["lastScan"] = radar["lastScan"]
-    assert report["scan_count"] == 3 and len(report["index"]) == 3
+    assert report["scan_count"] == 4 and len(report["index"]) == 4
+    assert {e["type"] for e in report["index"]} == {"Note", "Document"}
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", report["lastScan"])
-    assert all(e["type"] == "Note" for e in report["index"])
+    assert {e["type"] for e in report["index"]} == {"Note", "Document"}
 
     report["search_cold"] = [e["title"] for e in invoke(client, "search", {"text": "cold"}).get_json()]
     report["search_COLD_ignoreCase"] = [e["title"] for e in invoke(client, "search", {"text": "COLD"}).get_json()]
     report["search_none"] = invoke(client, "search", {"text": "no-such-word"}).get_json()
     report["describe"] = invoke(client, "describe").get_json()
     assert report["search_cold"] == report["search_COLD_ignoreCase"]
-    assert len(report["search_cold"]) == 2 and report["search_none"] == []
-    assert report["describe"]["indexSize"] == 3
+    assert len(report["search_cold"]) == 3 and report["search_none"] == []
+    assert report["describe"]["indexSize"] == 4
     version_after_scan = get(client, rs.RADAR_ID)["version"]
     invoke(client, "search", {"text": "cold"})
     invoke(client, "describe")
@@ -99,19 +101,19 @@ def run(workdir):
     put(client, rs.NOTE_IDS[2][0], rs.note_object(rs.NOTE_IDS[2][0], "Sailing in cold weather"))
     report["rescan_after_title_edit"] = invoke(client, "scan").get_json()
     report["search_cold_after_edit"] = [e["title"] for e in invoke(client, "search", {"text": "cold"}).get_json()]
-    assert report["rescan_after_title_edit"] == 3 and len(report["search_cold_after_edit"]) == 3
+    assert report["rescan_after_title_edit"] == 4 and len(report["search_cold_after_edit"]) == 4
 
     r = client.delete("/objects/" + rs.NOTE_IDS[1][0], headers=HDR)
     assert r.status_code in (200, 204), r.get_data(as_text=True)
     report["rescan_after_delete"] = invoke(client, "scan").get_json()
     report["search_cold_after_delete"] = [e["title"] for e in invoke(client, "search", {"text": "cold"}).get_json()]
-    assert report["rescan_after_delete"] == 2 and len(report["search_cold_after_delete"]) == 2
+    assert report["rescan_after_delete"] == 3 and len(report["search_cold_after_delete"]) == 3
 
     before = get(client, rs.RADAR_ID)
     client2 = client_for(path, graphe)
     after = invoke(client2, "describe").get_json()
     report["restart_persisted"] = (
-        after["indexSize"] == 2 and after["lastScan"] == before["lastScan"]
+        after["indexSize"] == 3 and after["lastScan"] == before["lastScan"]
         and get(client2, rs.RADAR_ID)["version"] == before["version"]
     )
     assert report["restart_persisted"] is True

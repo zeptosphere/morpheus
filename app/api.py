@@ -331,7 +331,7 @@ def create_app(config: Config = None) -> Flask:
             limit = int(graphe_runtime.limits.get("maxQueryResults", 100))
         except Exception:
             limit = 100
-        objs = storage.list({"@type": query_type})
+        objs = storage.list({"@type": query_type} if query_type else None)
         visible = [_public(o) for o in objs if access.visible(o, ctx.actor)]
         return 200, {"@graph": visible[:limit]}
 

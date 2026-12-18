@@ -87,6 +87,7 @@ class Dispatcher:
 
         This never forwards across SYM: it uses the same local collection and
         visibility rules as GET /objects, and returns public projections only.
+        A null query_type means every locally stored entity type.
         """
         if self.local_query is None:
             return 501, {"msg": "local query is not implemented", "code": "GRAPHE_UNSUPPORTED"}

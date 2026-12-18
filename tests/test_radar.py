@@ -49,6 +49,7 @@ def _provision(client):
     _put(client, rs.RADAR_ID, rs.radar_object())
     for oid, title in rs.NOTE_IDS:
         _put(client, oid, rs.note_object(oid, title))
+    _put(client, rs.DOCUMENT_ID, rs.document_object())
     _put(client, rs.UNTITLED_ID, rs.note_object(rs.UNTITLED_ID, None))
     _put(client, rs.RESTRICTED_ID, rs.note_object(
         rs.RESTRICTED_ID, "Secret cold note",
@@ -73,54 +74,57 @@ def test_radar_scan_search_describe_update_delete_and_restart(tmp_path):
     assert r.status_code == 200 and r.get_json() == []
     assert _get(client, rs.RADAR_ID)["version"] == 1
 
-    # scan indexes only Note entities visible to the graphe principal and carrying title
+    # scan indexes every visible title-bearing object, whatever its type
     r = _invoke(client, "scan")
     assert r.status_code == 200, r.get_data(as_text=True)
-    assert r.get_json() == 3
+    assert r.get_json() == 4
     radar = _get(client, rs.RADAR_ID)
-    assert radar["version"] == 2 and len(radar["index"]) == 3
+    assert radar["version"] == 2 and len(radar["index"]) == 4
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", radar["lastScan"])
     entries = {e["entity"]: e for e in radar["index"]}
-    assert set(entries) == {oid for oid, _ in rs.NOTE_IDS}
+    assert set(entries) == {oid for oid, _ in rs.NOTE_IDS} | {rs.DOCUMENT_ID}
     assert rs.RESTRICTED_ID not in entries and rs.UNTITLED_ID not in entries
     for oid, title in rs.NOTE_IDS:
         assert entries[oid] == {"entity": oid, "type": "Note", "title": title}
+    assert entries[rs.DOCUMENT_ID] == {
+        "entity": rs.DOCUMENT_ID, "type": "Document", "title": "Cold chain documentation"}
 
     # case-insensitive substring search; miss returns [] and does not change the Radar
     for text in ("cold", "COLD", "ClImAtEs"):
         r = _invoke(client, "search", {"text": text})
         assert r.status_code == 200, r.get_data(as_text=True)
         got = r.get_json()
-        expected = 2 if text.lower() != "climates" else 1
+        expected = 1 if text.lower() == "climates" else 3
         assert len(got) == expected
     r = _invoke(client, "search", {"text": "no-such-word"})
     assert r.status_code == 200 and r.get_json() == []
     assert _get(client, rs.RADAR_ID)["version"] == 2
 
     d = _invoke(client, "describe").get_json()
-    assert d["indexSize"] == 3 and d["lastScan"] == radar["lastScan"]
+    assert d["indexSize"] == 4 and d["lastScan"] == radar["lastScan"]
     assert _get(client, rs.RADAR_ID)["version"] == 2
 
     # modify a title, rescan, search reflects the new title
     _put(client, rs.NOTE_IDS[2][0], rs.note_object(rs.NOTE_IDS[2][0], "Sailing in cold weather"))
-    assert _invoke(client, "scan").get_json() == 3
+    assert _invoke(client, "scan").get_json() == 4
     got = _invoke(client, "search", {"text": "cold"}).get_json()
-    assert len(got) == 3
+    assert len(got) == 4
     assert any(e["title"] == "Sailing in cold weather" for e in got)
 
     # delete an entity, rescan
     _delete(client, rs.NOTE_IDS[1][0])
-    assert _invoke(client, "scan").get_json() == 2
+    assert _invoke(client, "scan").get_json() == 3
     got = _invoke(client, "search", {"text": "cold"}).get_json()
-    assert {e["title"] for e in got} == {"Travelling in cold climates", "Sailing in cold weather"}
+    assert {e["title"] for e in got} == {
+        "Travelling in cold climates", "Sailing in cold weather", "Cold chain documentation"}
 
     # restart over the same store: Radar and behaviour state persist
     before = _get(client, rs.RADAR_ID)
     client2 = _app(tmp_path, rs.graphe_config())
     d = _invoke(client2, "describe").get_json()
-    assert d["indexSize"] == 2 and d["lastScan"] == before["lastScan"]
+    assert d["indexSize"] == 3 and d["lastScan"] == before["lastScan"]
     got = _invoke(client2, "search", {"text": "COLD"}).get_json()
-    assert len(got) == 2
+    assert len(got) == 3
     assert _get(client2, rs.RADAR_ID)["version"] == before["version"]
 
 

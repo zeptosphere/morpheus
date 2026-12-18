@@ -297,7 +297,7 @@ class Evaluator:
                 return copy.deepcopy(selected)
             return copy.deepcopy(result)
         if op == "query":
-            result = self.session.delegate_query(value["type"], loc)
+            result = self.session.delegate_query(value.get("type"), loc)
             return copy.deepcopy(result)
         if op == "filter":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),

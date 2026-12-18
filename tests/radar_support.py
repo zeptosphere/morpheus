@@ -15,13 +15,14 @@ NOTE_IDS = [
 ]
 UNTITLED_ID = "urn:uuid:82000000-0000-4000-8000-000000000004"
 RESTRICTED_ID = "urn:uuid:82000000-0000-4000-8000-000000000005"
+DOCUMENT_ID = "urn:uuid:82000000-0000-4000-8000-000000000006"
 
 
 def scan_payload():
     return {
         "language": "graphe/0.1",
         "instructions": [
-            {"let": {"name": "notes", "value": {"query": {"type": "Note"}}}},
+            {"let": {"name": "notes", "value": {"query": {}}}},
             {"let": {"name": "titled", "value": {"filter": {
                 "items": {"ref": {"root": "vars", "path": "/notes"}},
                 "as": "note",
@@ -122,6 +123,10 @@ def radar_object(name="Title Radar", include_acl=False):
     return obj
 
 
+def document_object(oid=DOCUMENT_ID, title="Cold chain documentation"):
+    return {"@context": CONTEXT, "@type": "Document", "@id": oid, "title": title}
+
+
 def note_object(oid, title=None, extra=None):
     obj = {"@context": CONTEXT, "@type": "Note", "@id": oid}
     if title is not None:
@@ -135,7 +140,7 @@ def radar_bindings():
     return [
         {"subject": RADAR_ID, "hook": "scan", "behaviour": SCAN_ID, "revision": 1,
          "principal": "graphe", "operations": ["query", "patch"],
-         "queryTypes": ["Note"], "targets": [RADAR_ID],
+         "queryTypes": ["*"], "targets": [RADAR_ID],
          "patchPaths": ["/index", "/lastScan"]},
         {"subject": RADAR_ID, "hook": "search", "behaviour": SEARCH_ID, "revision": 1,
          "principal": "graphe", "operations": []},
@@ -150,7 +155,7 @@ def graphe_config(extra=None):
         "principal": "graphe",
         "maxNodes": 10000,
         "maxBindings": 2000,
-        "maxQueryResults": 500,
+        "maxQueryResults": 2000,
         "maxLoopItems": 500,
         "maxOperationBytes": 2 * 1024 * 1024,
         "maxResultBytes": 2 * 1024 * 1024,

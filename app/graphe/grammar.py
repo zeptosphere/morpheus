@@ -304,10 +304,11 @@ class GrammarValidator:
         elif op == "exists":
             self._expr(value, depth + 1, loc)
         elif op == "query":
-            if not isinstance(value, dict) or set(value) != {"type"}:
-                raise GrapheError("GRAPHE_INVALID", "query requires exactly a type",
-                                  location=loc)
-            if not isinstance(value["type"], str) or not QUERY_TYPE_RE.match(value["type"]):
+            if not isinstance(value, dict) or set(value) - {"type"}:
+                raise GrapheError("GRAPHE_INVALID",
+                                  "query takes an optional type only", location=loc)
+            if "type" in value and (not isinstance(value["type"], str)
+                                    or not QUERY_TYPE_RE.match(value["type"])):
                 raise GrapheError("GRAPHE_INVALID", "query type must be a simple type name",
                                   location=loc + ".type")
         elif op == "map":

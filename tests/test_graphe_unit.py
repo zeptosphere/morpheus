@@ -329,7 +329,8 @@ def test_create_payload_policy_blocks_control_and_wrong_types():
 def test_query_grammar_and_evaluation():
     assert _expr({"query": {"type": "Note"}}, query_result=[{"@id": "urn:uuid:n1", "title": "A"}])[0] == [
         {"@id": "urn:uuid:n1", "title": "A"}]
-    for bad in ({"query": {}}, {"query": {"type": ""}}, {"query": {"type": "Note", "status": "draft"}},
+    assert _expr({"query": {}}, query_result=[])[0] == []
+    for bad in ({"query": {"type": ""}}, {"query": {"type": "Note", "status": "draft"}},
                 {"query": {"type": 1}}, {"query": "Note"}):
         with pytest.raises(GrapheError) as exc:
             _validate([{"return": bad}])
@@ -342,7 +343,11 @@ def test_query_grammar_and_evaluation():
 def test_query_policy_requires_allowlisted_type_and_operation():
     binding = {"operations": ["query"], "targets": [], "hooks": [], "queryTypes": ["Note"]}
     check_query(binding, "Note")
+    wildcard = {"operations": ["query"], "targets": [], "hooks": [], "queryTypes": ["*"]}
+    check_query(wildcard, None)
+    check_query(wildcard, "Document")
     for kwargs in ({"binding": binding, "query_type": "Document"},
+                   {"binding": binding, "query_type": None},
                    {"binding": {**binding, "operations": []}, "query_type": "Note"}):
         with pytest.raises(GrapheError) as exc:
             check_query(**kwargs)

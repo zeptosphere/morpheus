@@ -90,8 +90,9 @@ def validate_binding(raw, index, default_principal, limits):
         _config_error(index, "patch requires at least one permitted patchPaths entry")
     query_types = raw.get("queryTypes", [])
     if not isinstance(query_types, list) or any(
-            not isinstance(t, str) or not QUERY_TYPE_RE.match(t) for t in query_types):
-        _config_error(index, "queryTypes must be a list of simple entity type names")
+            not isinstance(t, str) or (t != "*" and not QUERY_TYPE_RE.match(t))
+            for t in query_types):
+        _config_error(index, "queryTypes must be a list of simple entity type names or *")
     query_types = list(dict.fromkeys(query_types))
     if "query" in operations and not query_types:
         _config_error(index, "query requires at least one permitted queryTypes entry")
@@ -190,7 +191,10 @@ def check_query(binding, query_type, location=None):
         raise GrapheError("GRAPHE_FORBIDDEN",
                           "operation query is not permitted for this binding",
                           location=location)
-    if query_type not in (binding.get("queryTypes") or []):
+    allowed = binding.get("queryTypes") or []
+    if "*" in allowed:
+        return
+    if query_type is None or query_type not in allowed:
         raise GrapheError("GRAPHE_FORBIDDEN",
                           "query type %s is not in this binding's allowlist" % query_type,
                           location=location)

@@ -180,3 +180,13 @@ regex), `count` (array length, non-array `GRAPHE_TYPE`) and `now` (runtime-suppl
 invocation-start timestamp, constant for the whole invocation). Grammar/evaluator/runtime tests
 added (24 unit tests; 159 total suite). No Radar-specific code in the Morpheus core. RADAR-01
 experiment report: `docs/RADAR-01.md`.
+
+### CH-012 · 2026-12-18 · finding · RADAR-01 refinement: query all local objects; Title Radar covers every type
+
+**Generic Graphe change, not Radar-specific.** `query` now accepts an omitted type:
+`{"query": {}}` returns the visible local entity space across all types; a binding may put
+`"*"` in `queryTypes` as the all-types wildcard (specific type names still work). Policy,
+grammar, evaluator, local query and unit tests updated; 159 tests pass. The Radar scan behaviour
+was rebound to `queryTypes: ["*"]` and now indexes every visible object with a `title`
+(Note, Document and so on), not just Notes; a Document fixture and all-objects assertions were
+added to `tests/test_radar.py` and `examples/radar_demo.py`; `docs/RADAR-01.md` updated.

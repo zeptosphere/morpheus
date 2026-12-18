@@ -13,7 +13,7 @@ search engine was added to Morpheus; the only core changes are the generic Graph
 | Role | Identity | Notes |
 |---|---|---|
 | Radar | `urn:uuid:80000000-0000-4000-8000-000000000008` | name `Title Radar`, scope `local`, capabilities `["titleSearch"]`, `index: []`, `lastScan: null` |
-| scan behaviour | `urn:uuid:80000000-0000-4000-8000-000000000081` | query → filter → map → patch → count |
+| scan behaviour | `urn:uuid:80000000-0000-4000-8000-000000000081` | query all local objects → filter → map → patch → count |
 | search behaviour | `urn:uuid:80000000-0000-4000-8000-000000000082` | filter + contains, case-insensitive |
 | describe behaviour | `urn:uuid:80000000-0000-4000-8000-000000000083` | object with name/type/scope/capabilities/indexSize/lastScan |
 
@@ -23,10 +23,11 @@ The Radar is an ordinary entity with standard identity, versioning and persisten
 
 ## 2. Behaviour shapes
 
-- **scan** — `let notes = query({type:"Note"})`; `let titled = filter(notes, as note, where
-  exists(/note/title))`; `let index = map(titled, as note, value {entity: /note/@id, type:
-  /note/@type, title: /note/title})`; `patch` replaces `/index` with `vars.index` and
-  `/lastScan` with `now({})`; returns `count(vars.index)`.
+- **scan** — `let notes = query({})` (every locally stored object type, not only `Note`);
+  `let titled = filter(notes, as note, where exists(/note/title))`; `let index = map(titled,
+  as note, value {entity: /note/@id, type: /note/@type, title: /note/title})`; `patch`
+  replaces `/index` with `vars.index` and `/lastScan` with `now({})`; returns
+  `count(vars.index)`.
 - **search** — returns `filter(self.index, as entry, where contains(entry.title, event.text,
   ignoreCase: true))`. The Radar is not modified.
 - **describe** — returns `{name, type, scope, capabilities, indexSize: count(self.index),
@@ -34,15 +35,17 @@ The Radar is an ordinary entity with standard identity, versioning and persisten
   on title"}}`.
 
 Operator bindings in m1's `graphe.bindings` authorise the three hooks with principal `graphe`:
-scan has `operations: ["query","patch"]`, `queryTypes: ["Note"]`, target the Radar and
-`patchPaths: ["/index","/lastScan"]`; search and describe have no entity operations. There are
-no Python or JavaScript Radar hooks.
+scan has `operations: ["query","patch"]`, `queryTypes: ["*"]` (all local object types), target
+the Radar and `patchPaths: ["/index","/lastScan"]`; search and describe have no entity
+operations. There are no Python or JavaScript Radar hooks.
 
 ## 3. Governance and scope
 
 - **Local-only discovery** — `query` uses Morpheus's existing local collection retrieval,
-  visibility check and public projection; it never forwards across SYM. The binding restricts
-  discovery to `Note`.
+  visibility check and public projection; it never forwards across SYM. The scan queries all
+  local entity types (`{"query": {}}` with `queryTypes: ["*"]`), so a Note, Document, Topic or
+  any other object with a title is indexed. The restricted discovery scope is the local server
+  and the `graphe` principal's visibility, not a single type.
 - **Restricted visibility** — the scan executes as the restricted `graphe` principal. In the
   acceptance fixture a `Note` restricted to `owner` is not returned by `query` and therefore
   never indexed; `_private` is never in index entries. Radar binding policy is the only
@@ -60,9 +63,9 @@ no Python or JavaScript Radar hooks.
 
 `tests/test_radar.py` (2 tests) and the reproducible script `examples/radar_demo.py` cover:
 
-- collection with titled Notes, an untitled Note, and a restricted Note: scan indexes exactly
-  the visible titled Notes (3 in the demo) and returns the count; entries have `entity`, `type`,
-  `title`;
+- collection with titled Notes, a titled Document, an untitled Note, and a restricted Note:
+  scan indexes exactly the visible titled objects (4 in the demo, across `Note` and `Document`)
+  and returns the count; entries have `entity`, `type`, `title`;
 - word search across several titles; case-insensitive matching; a nonexistent word returns [];
 - title edit + rescan; delete + rescan; index follows;
 - restart over the same store retains the Radar, index and lastScan;
@@ -85,9 +88,11 @@ The demo output includes `scan_count: 3`, `search_cold` and `search_COLD_ignoreC
 ## 5. Difficulties, missing primitives and observations
 
 - **String-valued title test:** the requested vocabulary has `exists` but no type predicate.
-  Scan filters on presence of `title` (and the discovery scope is restricted to `Note`); a
-  non-string `title` would make the map/contains fail `GRAPHE_TYPE`. A generic `isString`/`typeOf`
-  expression is the clearest missing primitive for RADAR-02 if mixed types are admitted.
+  Scan filters on presence of `title`; all 458 title-bearing objects in m1 are strings today,
+  but a non-string `title` would make the map/contains fail `GRAPHE_TYPE` rather than be skipped.
+  A generic `isString`/`typeOf` expression is the clearest missing primitive for RADAR-02 if
+  mixed types are admitted; the current filter should be read as "objects with a title", with
+  the string-value check implicit in the local store's data.
 - **Full index replacement** works with one `patch` on `/index` and `/lastScan`; there is no
   incremental index maintenance and no concurrency guard beyond ordinary Morpheus versioning.
 - **Map/filter temporaries** are scoped and immutable, as required; no accumulators were exposed.

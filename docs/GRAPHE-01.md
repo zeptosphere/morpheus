@@ -138,9 +138,11 @@ Expressions:
   after the first experiment when the Notes application's `GET /objects?type=Note` could not be
   expressed. It uses Morpheus's existing collection retrieval and visibility rules, returns an
   array of authorized public entity projections, and is **local-only**: it never forwards
-  across SYM or consults `sym.routes`. The type is a simple literal string; only `type` is
-  supported (conditions such as `status` are future work). The binding must allow operation
-  `query` and name the type in `queryTypes`; results are capped by `maxQueryResults`.
+  across SYM or consults `sym.routes`. The type is a simple literal string; `type` is optional
+  since 18 December 2026 (RADAR-01 all-objects refinement): `{"query": {}}` returns every
+  locally stored entity type. No other conditions are supported yet. The binding must allow
+  operation `query` and name the type — or `"*"` for all types — in `queryTypes`; results are
+  capped by `maxQueryResults`.
 - `{"map": {"items": expr, "as": "name", "value": expr}}` collection transformation — the
   fourteenth primitive. `items` must evaluate to an array; `as` binds a temporary immutable
   variable for each element in a child lexical scope and `value` is evaluated once per element.
@@ -250,9 +252,10 @@ Policy rules enforced per binding:
   fixture peers are restricted to the single `invoke` operation and `receiveDelay` hook, so no
   stronger receiver-side claim is made for Graphe-generated remote writes.
 - **Query:** local-only collection discovery. The binding must include `query` in `operations`
-  and the requested type in `queryTypes`; without either the error is `GRAPHE_FORBIDDEN` before
-  any collection is read. Results use the same storage list, `access.visible(actor)` filtering
-  and public projection as `GET /objects?type=…`, never include `_private`, and are truncated to
+  and the requested type in `queryTypes` (or `"*"` for any type, including the untyped
+  `{"query": {}}`); without either the error is `GRAPHE_FORBIDDEN` before any collection is
+  read. Results use the same storage list, `access.visible(actor)` filtering and public
+  projection as `GET /objects`, never include `_private`, and are truncated to
   `maxQueryResults`. No remote discovery is attempted; distributed queries are future work.
 - **Create:** additive local-only governed operation. Binding policy names `type`, allowed
   `fields`/types, `required`, optional `acl` (`read`/`write`/`private`) and `context`. The script
@@ -462,7 +465,7 @@ collection without mutable accumulators, and is used to extract the Notes' slugs
   `GET /objects?type=Note` requirement; `get` only retrieves a known identity, while discovery
   needs a distinct operation. `map` followed from extracting slugs from the query result; it is
   an expression over arrays, preserving order/duplicates/null, with missing projections raising
-  `GRAPHE_MISSING`. `query` remains deliberately narrow: `{"query": {"type": "…"}}`, local only,
-  existing visibility/public-projection rules, binding `queryTypes` allowlist and
-  `maxQueryResults` cap. Conditions and distributed discovery remain open questions for a later
-  revision.
+  `GRAPHE_MISSING`. `query` remains deliberately narrow: optional `type` (or `{"query": {}}`
+  for all local objects), local only, existing visibility/public-projection rules, binding
+  `queryTypes` allowlist (with `"*"` wildcard) and `maxQueryResults` cap. Conditions and
+  distributed discovery remain open questions for a later revision.
