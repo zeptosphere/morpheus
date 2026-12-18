@@ -272,3 +272,24 @@ unauthorised Radars are filtered out; delegation to self is prevented; provenanc
 previous registry. Tests: **176 passed** (31 unit, 2 RADAR-03); report `docs/RADAR-03.md`, demo
 `examples/radar03_demo.py`; Radar Explorer now has a Space Radar tab. Live: phase 1 3 Radars/5
 capabilities; phase 2 4 Radars/6 capabilities; Space scan behaviour unchanged v1.
+
+### CH-019 · 2026-12-18 · finding · OBSERVATION-01 entity observation and statistics layer
+
+Added an opt-in, configurable observation layer (`app/observation/`) with an independent
+statistics store keyed by canonical entity identity, separate from entity documents and
+versions. The common operation pipeline records reads, updates, creates, deletes, queries,
+hook invocations, recognised events and SYM inbound/outbound interactions once per operation,
+with declared/runtime-established/unknown actor attribution (X-Actor remains informational and
+never changes ACL decisions). Statistics cover lifecycle, interactions, actors and
+counterparts (bounded, overflow aggregated), deterministic structural evolution (content,
+properties, types, references, hooks; hooks inspected without exposing contents), behaviour
+utilisation on subjects and behaviour entities (shared reuse), daily UTC activity aggregates
+with retention, and federation direction/trace ids. `GET /objects/{id}/stats` is governed by
+the write credential and optional per-entity `_private.acl.stats`, never observes itself, and
+returns an explicit unobserved state. Disabled by default: no records created, existing
+records preserved, re-enable resumes without reconstructing history. Buffered writes default
+to 5 s with documented loss window. Tests: 6 new observation tests (including legacy/Graphe
+attribution, shared behaviour reuse, scope/category/source exclusions, disabled/re-enable,
+requireActor, buffering/restart persistence, stats ACL, deleted entities, events, SYM
+federation); full suite **182 passed**. Report `docs/OBSERVATION-01.md`; benchmark
+`examples/observation_benchmark.py` (buffered overhead ~5–9% in the measured benchmark).

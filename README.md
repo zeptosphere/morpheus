@@ -150,6 +150,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Discover entity-to-entity relationships from reference fields | [RELATIONSHIP-RADAR-01](docs/RELATIONSHIP-RADAR-01.md) · `examples/relationship_radar_demo.py` |
 | RADAR-02 Relationship Radar: recursive reference discovery, incoming/outgoing/unresolved | [RADAR-02](docs/RADAR-02.md) · `examples/radar02_demo.py` |
 | RADAR-03 Space Radar: registry of specialist Radars, delegated discover/research, Type Radar extension | [RADAR-03](docs/RADAR-03.md) · `examples/radar03_demo.py` |
+| Observe entity activity, interactions, evolution and behaviour utilisation (disabled by default) | [OBSERVATION-01](docs/OBSERVATION-01.md) · `examples/observation_benchmark.py` |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
 **Known PUT exception.** Omit `_private` to preserve existing private data. Sending an empty section clears it. See [SPEC-5 errata](docs/ERRATA.md).

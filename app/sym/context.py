@@ -23,6 +23,10 @@ class OpContext:
     hook: bool = False
     depth: int = 0
     admin: bool = False
+    # OBSERVATION-01: where the operation originated and how its actor was established.
+    source: str = "api"
+    actor_attribution: Optional[str] = None
+    observation_actor: Optional[str] = None
 
 
 _current: ContextVar[Optional[OpContext]] = ContextVar("morpheus_op_context", default=None)
@@ -54,4 +58,7 @@ def make_context(principal="operator", actor=None, **kw) -> OpContext:
         hook=bool(kw.pop("hook", False)),
         depth=int(kw.pop("depth", 0)),
         admin=bool(kw.pop("admin", False)),
+        source=kw.pop("source", "api"),
+        actor_attribution=kw.pop("actor_attribution", None),
+        observation_actor=kw.pop("observation_actor", None),
     )

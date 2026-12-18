@@ -11,7 +11,7 @@ from .errors import SymError
 
 class Dispatcher:
     def __init__(self, sym, storage, resolve_local, local_get, local_patch, local_invoke,
-                 local_create=None, local_query=None):
+                 local_create=None, local_query=None, observation=None):
         self.sym = sym
         self.storage = storage
         self.resolve_local = resolve_local
@@ -20,6 +20,15 @@ class Dispatcher:
         self.local_invoke = local_invoke
         self.local_create = local_create
         self.local_query = local_query
+        self.observation = observation
+
+    def _observe_federation(self, target, operation, ctx, success, trace_id, peer_id):
+        if self.observation is None:
+            return
+        op_name = {"get": "read", "patch": "update", "invoke": "invoke"}.get(operation, operation)
+        self.observation.record_federation(target, op_name, "outbound", ctx,
+                                           success=success, trace_id=trace_id,
+                                           peer=peer_id, source="sym")
 
     # ------------------------------------------------------------------ conflicts
 
@@ -129,4 +138,11 @@ class Dispatcher:
                            "principal %s may not use the peer mapping for %s on %s"
                            % (ctx.principal, operation, target))
         envelope = self.sym.build_envelope(authority, target, operation, args, ctx.trace_id)
-        return self.sym.exchange(peer, envelope)
+        try:
+            status, body = self.sym.exchange(peer, envelope)
+        except SymError:
+            self._observe_federation(target, operation, ctx, False, envelope.get("traceId"), peer.id)
+            raise
+        self._observe_federation(target, operation, ctx, 200 <= int(status) < 300,
+                                 envelope.get("traceId"), peer.id)
+        return status, body

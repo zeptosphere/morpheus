@@ -12,8 +12,9 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 
-from ..sym.context import OpContext, bind, get_context, new_uuid
+from ..sym.context import OpContext, bind, get_context, make_context, new_uuid
 
 
 class HookError(Exception):
@@ -120,13 +121,14 @@ def check_hooks(obj):
 
 class HookEngine:
     def __init__(self, timeout_ms=2000, max_memory=10 * 1024 * 1024, injected_globals=None,
-                 hook_principal="hook", max_hook_depth=8, graphe_runtime=None):
+                 hook_principal="hook", max_hook_depth=8, graphe_runtime=None, observer=None):
         self.timeout_ms = timeout_ms
         self.max_memory = max_memory
         self.injected_globals = injected_globals or {}
         self.hook_principal = hook_principal
         self.max_hook_depth = max_hook_depth
         self.graphe_runtime = graphe_runtime
+        self.observer = observer
 
     # ------------------------------------------------------------------ resolve
     def resolve(self, obj, hook_name, load_func):
@@ -148,33 +150,92 @@ class HookEngine:
             return hook
         raise HookError("Hook '%s' has no code" % hook_name)
 
+    # ------------------------------------------------------------------ observation wrappers
+    def _observe_legacy_funcs(self, obj, ctx, save_func, load_func, delete_func):
+        """Wrap a legacy hook's save/load/delete so its entity operations are observable."""
+        observer = self.observer
+        if observer is None or not observer.enabled:
+            return save_func, load_func, delete_func
+
+        def wrapped_load(entity_id):
+            value = load_func(entity_id)
+            if value is not None:
+                observer.record_operation("read", entity_id, ctx, success=True, entity=value)
+            return value
+
+        def wrapped_save(value):
+            old = load_func(value.get("@id")) if isinstance(value, dict) else None
+            success = False
+            try:
+                save_func(value)
+                success = True
+            finally:
+                if isinstance(value, dict) and value.get("@id"):
+                    observer.record_operation("update" if old is not None else "create",
+                                              value["@id"], ctx, success=success,
+                                              old=old, new=value, entity=value)
+            return None
+
+        def wrapped_delete(entity_id):
+            old = load_func(entity_id)
+            success = False
+            try:
+                delete_func(entity_id)
+                success = True
+            finally:
+                observer.record_operation("delete", entity_id, ctx, success=success,
+                                          old=old, entity=old)
+            return None
+
+        return wrapped_save, wrapped_load, wrapped_delete
+
     # ------------------------------------------------------------------ execute
     def execute_hook(self, obj, hook_name, params, save_func, load_func, delete_func):
-        hook = self.resolve(obj, hook_name, load_func)
+        started = time.monotonic()
         parent = get_context()
-        depth = (parent.depth if parent else 0) + 1
-        if depth > self.max_hook_depth:
-            raise HookError("maximum hook execution depth exceeded")
-        if isinstance(hook, dict) and hook.get("runtime") == "graphe":
-            if self.graphe_runtime is None:
-                raise HookError("Graphe runtime is not configured")
-            return self.graphe_runtime.execute(obj, hook_name, hook, params, parent, depth)
-        language = (hook.get("language") or "python").lower()
-        code = hook["code"]
-        ctx = OpContext(
-            principal=self.hook_principal,
-            actor=self.hook_principal,
-            trace_id=parent.trace_id if parent and parent.trace_id else new_uuid(),
-            inbound=bool(parent and parent.inbound),
-            hook=True,
-            depth=depth,
-        )
-        with bind(ctx):
-            if language == "python":
-                return self._run_python(obj, code, params, save_func, load_func, delete_func)
-            if language in ("js", "javascript"):
-                return self._run_javascript(obj, code, params, save_func)
-            raise HookError("Unsupported hook language: %s" % language)
+        hook = None
+        success = False
+        try:
+            hook = self.resolve(obj, hook_name, load_func)
+            depth = (parent.depth if parent else 0) + 1
+            if depth > self.max_hook_depth:
+                raise HookError("maximum hook execution depth exceeded")
+            if isinstance(hook, dict) and hook.get("runtime") == "graphe":
+                if self.graphe_runtime is None:
+                    raise HookError("Graphe runtime is not configured")
+                result = self.graphe_runtime.execute(obj, hook_name, hook, params, parent, depth)
+                success = True
+                return result
+            language = (hook.get("language") or "python").lower()
+            code = hook["code"]
+            ctx = OpContext(
+                principal=self.hook_principal,
+                actor=self.hook_principal,
+                trace_id=parent.trace_id if parent and parent.trace_id else new_uuid(),
+                inbound=bool(parent and parent.inbound),
+                hook=True,
+                depth=depth,
+                source="legacyHooks",
+                actor_attribution="runtime-established",
+                observation_actor=obj.get("@id") if isinstance(obj, dict) else None,
+            )
+            with bind(ctx):
+                if language == "python":
+                    ws, wl, wd = self._observe_legacy_funcs(obj, ctx, save_func, load_func, delete_func)
+                    result = self._run_python(obj, code, params, ws, wl, wd)
+                    success = True
+                    return result
+                if language in ("js", "javascript"):
+                    ws, wl, wd = self._observe_legacy_funcs(obj, ctx, save_func, load_func, delete_func)
+                    result = self._run_javascript(obj, code, params, ws)
+                    success = True
+                    return result
+                raise HookError("Unsupported hook language: %s" % language)
+        finally:
+            if self.observer is not None:
+                duration_ms = int((time.monotonic() - started) * 1000)
+                self.observer.record_invocation(obj, hook_name, hook, parent, success,
+                                                duration_ms)
 
     # ------------------------------------------------------------------ python
     def _run_python(self, obj, code, params, save_func, load_func, delete_func):

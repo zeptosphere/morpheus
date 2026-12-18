@@ -114,6 +114,9 @@ class GrapheRuntime:
             hook=True,
             depth=depth,
             admin=False,
+            source="graphe",
+            actor_attribution="runtime-established",
+            observation_actor=subject_obj.get("@id") if isinstance(subject_obj, dict) else None,
         )
         stats = {"nodes": 0, "operations": 0, "local_ops": 0, "remote_ops": 0}
         outcome = "ok"
@@ -234,8 +237,20 @@ class GrapheRuntime:
         if local is None:
             raise GrapheError("GRAPHE_FORBIDDEN", "behaviour entity is not available locally",
                               status=403)
+        internal_ctx = OpContext(
+            principal=ctx.principal,
+            actor=ctx.actor,
+            trace_id=ctx.trace_id,
+            inbound=ctx.inbound,
+            hook=True,
+            depth=ctx.depth,
+            admin=False,
+            source="internal",
+            actor_attribution="runtime-established",
+            observation_actor="internal",
+        )
         try:
-            status, body = self.dispatcher.dispatch_get(behaviour_id, ctx)
+            status, body = self.dispatcher.dispatch_get(behaviour_id, internal_ctx)
         except SymError as exc:
             raise operation_error(exc.status, exc.body(), "hook") from None
         if status != 200:

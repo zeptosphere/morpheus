@@ -67,6 +67,10 @@ class Config:
     # Independent of sym.enabled: single-server Graphe experiments work with SYM off.
     graphe: dict = field(default_factory=dict)
 
+    # --- OBSERVATION-01 experimental entity observation and statistics; disabled unless
+    # observation.enabled is true. Existing servers keep it off until the operator enables it.
+    observation: dict = field(default_factory=dict)
+
     # ------------------------------------------------------------------ loading
     @classmethod
     def load(cls, path: str = None) -> "Config":

@@ -1,6 +1,8 @@
 import json
 import logging
 
+from ..sym.context import get_context, make_context
+
 logger = logging.getLogger(__name__)
 
 class EventEngine:
@@ -8,9 +10,20 @@ class EventEngine:
     # hook that always emits the same event stops instead of looping for ever.
     MAX_CASCADE = 4
 
-    def __init__(self, storage, hook_engine):
+    def __init__(self, storage, hook_engine, observer=None):
         self.storage = storage
         self.hook_engine = hook_engine
+        self.observer = observer
+
+    def _observe_event(self, subscriber, obj):
+        if self.observer is None:
+            return
+        ctx = get_context()
+        if ctx is None:
+            ctx = make_context(principal="operator", source="internal",
+                               observation_actor="internal",
+                               actor_attribution="runtime-established")
+        self.observer.record_operation("event", subscriber, ctx, success=True, entity=obj)
 
     def start(self):
         logger.info("Event engine started")
@@ -49,6 +62,7 @@ class EventEngine:
                     continue
 
                 logger.info(f"[EVENT] Triggering onEvent for {obj_id}")
+                self._observe_event(obj_id, obj)
                 try:
                     result = self.hook_engine.execute_hook(
                         obj,
@@ -120,6 +134,7 @@ class EventEngine:
                     continue
 
                 logger.info(f"[PROCESS] Triggering onEvent for {obj_id}")
+                self._observe_event(obj_id, obj)
                 try:
                     result = self.hook_engine.execute_hook(
                         obj,

@@ -43,6 +43,7 @@ from .sym.service import SymService
 from .graphe.errors import GrapheConfigError, GrapheError
 from .graphe.policy import validate_create_payload
 from .graphe.runtime import GrapheRuntime
+from .observation.engine import ObservationEngine, normalise_actor
 
 logger = logging.getLogger(__name__)
 
@@ -189,10 +190,13 @@ def create_app(config: Config = None) -> Flask:
             if config.dev_api_key and config.dev_api_key in (_peer.inbound_secret, _peer.outbound_secret):
                 raise SymConfigError("peer secrets must not reuse the developer API key")
     graphe_runtime = GrapheRuntime(getattr(config, "graphe", None) or {}, storage=storage, sym=sym)
+    observation = ObservationEngine(getattr(config, "observation", None) or {}, storage=storage,
+                                    start_background=config.start_background)
+    app.extensions["observation"] = observation
     write_lock = threading.RLock()
 
     entity_helper = EntityHelper()
-    event_engine = EventEngine(storage, hook_engine=None)
+    event_engine = EventEngine(storage, hook_engine=None, observer=observation)
     hook_engine = HookEngine(
         timeout_ms=config.hook_timeout,
         max_memory=config.max_hook_memory,
@@ -210,6 +214,7 @@ def create_app(config: Config = None) -> Flask:
         hook_principal=sym.hook_principal,
         max_hook_depth=sym.max_hook_depth,
         graphe_runtime=graphe_runtime,
+        observer=observation,
     )
     event_engine.hook_engine = hook_engine
     scheduler = Scheduler(storage, hook_engine, event_engine)
@@ -222,13 +227,20 @@ def create_app(config: Config = None) -> Flask:
     def _request_context():
         # A local client authenticated by the dev key or owner session is the space's
         # administrator and may change private state; X-Actor alone is only an ACL actor.
+        # OBSERVATION-01 keeps a separate, bounded observation actor: X-Actor is declared,
+        # informational, and never used for authority.
+        obs_actor = normalise_actor(request.headers.get("X-Actor"))
         return make_context(principal="operator", actor=access.actor_of(request, auth_mode),
-                            admin=bool(_session_ok() or _authorised()))
+                            admin=bool(_session_ok() or _authorised()),
+                            source="api", observation_actor=obs_actor,
+                            actor_attribution="declared" if obs_actor else "unknown")
 
     def _local_get(obj, ctx):
         refusal = access.check_read(obj, ctx.actor)
         if refusal:
+            observation.record_operation("read", obj["@id"], ctx, success=False, entity=obj)
             return refusal[0], {"msg": refusal[1], "@id": obj["@id"]}
+        observation.record_operation("read", obj["@id"], ctx, success=True, entity=obj)
         return 200, _public(obj)
 
     def _local_patch(oid, patch_document, ctx):
@@ -239,30 +251,40 @@ def create_app(config: Config = None) -> Flask:
                 return 404, {"msg": "Not Found", "@id": oid}
             refusal = access.check_write(existing, actor)
             if refusal:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return refusal[0], {"msg": refusal[1], "@id": oid}
             allow_private = bool(ctx.admin or access.private_authority(existing, actor))
             try:
                 working, mutated = apply_json_patch(existing, patch_document,
                                                     allow_private=allow_private)
             except PatchError as exc:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return exc.status, exc.body()
             if not mutated:
+                observation.record_operation("update", oid, ctx, success=True,
+                                             old=existing, new=existing, entity=existing)
                 return 200, _public(existing)
             if working.get("@id") != oid:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return 403, {"msg": "identity is controlled by the server", "code": "PATCH_PROTECTED"}
             problem = check_hooks(working)
             if problem:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return 422, problem
             problem, code = _check_slug(storage, working, oid)
             if problem:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return code, problem
             try:
                 validator.validate(working)
             except Exception as exc:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return 422, {"msg": "Invalid object: %s" % exc}
             working["version"] = int(existing.get("version") or 0) + 1
             working["lastModified"] = _now()
             storage.save(working)
+            observation.record_operation("update", oid, ctx, success=True,
+                                         old=existing, new=working, entity=working)
         hooks = (working.get("_private") or {}).get("hooks", {}) or {}
         if "onUpdate" in hooks:
             try:
@@ -274,6 +296,7 @@ def create_app(config: Config = None) -> Flask:
     def _local_invoke(obj, hook, params, ctx):
         refusal = access.check_write(obj, ctx.actor)
         if refusal:
+            observation.record_operation("invoke", obj["@id"], ctx, success=False, entity=obj)
             return refusal[0], {"msg": refusal[1], "@id": obj["@id"]}
         try:
             result = hook_engine.execute_hook(obj, hook, params,
@@ -323,6 +346,7 @@ def create_app(config: Config = None) -> Flask:
             if storage.load(oid) is not None or (sym.enabled and sym.authority_of(oid)):
                 return 409, {"msg": "created id collided", "code": "GRAPHE_LIMIT"}
             storage.save(obj)
+            observation.record_operation("create", oid, ctx, success=True, new=obj, entity=obj)
         return 201, _public(obj)
 
     def _local_query(query_type, ctx):
@@ -333,11 +357,14 @@ def create_app(config: Config = None) -> Flask:
             limit = 100
         objs = storage.list({"@type": query_type} if query_type else None)
         visible = [_public(o) for o in objs if access.visible(o, ctx.actor)]
+        actor_id = ctx.observation_actor if getattr(ctx, "observation_actor", None) is not None else ctx.actor
+        observation.record_query(actor_id, ctx)
         return 200, {"@graph": visible[:limit]}
 
     dispatcher = Dispatcher(sym, storage, lambda ref: _resolve(storage, ref),
                             _local_get, _local_patch, _local_invoke,
-                            local_create=_local_create, local_query=_local_query)
+                            local_create=_local_create, local_query=_local_query,
+                            observation=observation)
     entity_helper.bind(dispatcher)
     graphe_runtime.bind(dispatcher)
 
@@ -445,6 +472,19 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if request.method == "GET" and request.accept_mimetypes.accept_html:
             return redirect("/login?next=" + quote(path, safe="/"))
         return jsonify({"msg": "authentication required", "login": "/login"}), 401
+
+    @app.before_request
+    def _require_observation_actor():
+        """OBSERVATION-01: when configured, external API requests must declare X-Actor."""
+        if not (observation.enabled and observation.config["requireActor"]):
+            return None
+        path = request.path
+        if path in OPEN_PATHS or path.startswith("/static/") or path == "/sym/v1/operations":
+            return None
+        if normalise_actor(request.headers.get("X-Actor")):
+            return None
+        return jsonify({"msg": "X-Actor header is required by observation.requireActor",
+                        "code": "OBSERVATION_ACTOR_REQUIRED"}), 400
 
     # ---------------------------------------------------------------- Graphe approvals
     def _graphe_admin_ok():
@@ -598,7 +638,29 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if full:
             return {"@graph": objs}
         actor = access.actor_of(request, auth_mode)
+        ctx = _request_context()
+        obs_actor = ctx.observation_actor if ctx.observation_actor is not None else ctx.actor
+        observation.record_query(obs_actor, ctx)
         return {"@graph": [_public(o) for o in objs if access.visible(o, actor)]}
+
+    @app.route("/objects/<path:oid>/stats", methods=["GET"])
+    @writes
+    def object_stats(oid):
+        """OBSERVATION-01 governed statistics retrieval; never observed itself."""
+        obj = _resolve(storage, oid)
+        if obj is None:
+            if not observation.has_stats(oid):
+                return jsonify({"msg": "Not Found", "@id": oid,
+                                "observation": {"status": "unobserved"}}), 404
+            return jsonify(observation.stats_response(oid, False)), 200
+        canonical = obj["@id"]
+        stats_acl = ((obj.get("_private") or {}).get("acl") or {}).get("stats")
+        if isinstance(stats_acl, list):
+            actor = access.actor_of(request, auth_mode)
+            if actor not in stats_acl and not _session_ok():
+                return jsonify({"msg": "statistics access is restricted", "@id": canonical,
+                                "code": "OBSERVATION_FORBIDDEN"}), 403
+        return jsonify(observation.stats_response(canonical, True)), 200
 
     @app.route("/objects/<path:oid>", methods=["GET"])
     def get_object(oid):
@@ -616,6 +678,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
                                             % obj["@id"], "code": "SYM_ROUTE_CONFLICT"}), 409
                 if not _authorised():
                     return jsonify({"msg": "full view requires the same credential as a write"}), 401
+                observation.record_operation("read", obj["@id"], ctx, success=True, entity=obj)
                 return obj
             try:
                 status, body = dispatcher.dispatch_get(oid, ctx)
@@ -628,6 +691,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     def put_object(oid):
         data = request.get_json(force=True, silent=True) or {}
         data["@id"] = oid
+        ctx = _request_context()
 
         # Refuse to store a hook that cannot compile. A formatter once rewrote a
         # Python hook in the editor and the damage only surfaced when it was run;
@@ -655,6 +719,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if existing is not None:
             refusal = access.check_write(existing, access.actor_of(request, auth_mode))
             if refusal:
+                observation.record_operation("update", oid, ctx, success=False, entity=existing)
                 return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
         is_create = existing is None
         # PUT replaces the object, and most clients never see _private: a note editor writes the
@@ -668,13 +733,16 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         data["version"] = 1 if is_create else int(existing.get("version", 0)) + 1
         data["lastModified"] = _now()
         storage.save(data)
+        observation.record_operation("create" if is_create else "update", oid, ctx,
+                                     success=True, old=existing, new=data, entity=data)
 
         hook_name = "onCreate" if is_create else "onUpdate"
         if request.headers.get("X-Suppress-Hooks") == "1":
             hook_name = None
         if hook_name and hook_name in data.get("_private", {}).get("hooks", {}):
             try:
-                hook_engine.execute_hook(data, hook_name, {}, storage.save, storage.load, storage.delete)
+                with bind_sym_context(ctx):
+                    hook_engine.execute_hook(data, hook_name, {}, storage.save, storage.load, storage.delete)
             except Exception as exc:
                 logger.warning("%s hook for %s failed: %s", hook_name, oid, exc)
 
@@ -708,6 +776,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     @writes
     def delete_object(oid):
         existing = storage.load(oid)
+        ctx = _request_context()
         if existing is None:
             if sym.enabled and ":" in oid and sym.authority_of(oid):
                 return jsonify({"msg": "DELETE of an entity routed to a peer is not supported",
@@ -718,8 +787,10 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
                             "code": "SYM_ROUTE_CONFLICT"}), 409
         refusal = access.check_write(existing, access.actor_of(request, auth_mode))
         if refusal:
+            observation.record_operation("delete", oid, ctx, success=False, entity=existing)
             return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
         storage.delete(oid)
+        observation.record_operation("delete", oid, ctx, success=True, old=existing, entity=existing)
         return {"status": "deleted", "@id": oid}
 
     # ---------------------------------------------------------------- rendering
@@ -1143,7 +1214,9 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
                                           % (peer.id, operation, target), "code": "SYM_FORBIDDEN"}
         else:
             ctx = make_context(principal=peer.principal, actor=peer.principal,
-                               trace_id=envelope["traceId"], inbound=True, depth=1)
+                               trace_id=envelope["traceId"], inbound=True, depth=1,
+                               source="sym", actor_attribution="runtime-established",
+                               observation_actor=peer.principal)
             with bind_sym_context(ctx):
                 try:
                     status, body = dispatcher.dispatch_inbound(operation, target, args, ctx)
@@ -1152,6 +1225,10 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
                 except Exception:
                     logger.exception("inbound SYM operation failed")
                     status, body = 500, {"msg": "internal server error"}
+            op_name = {"get": "read", "patch": "update", "invoke": "invoke"}.get(operation, operation)
+            observation.record_federation(target, op_name, "inbound", ctx,
+                                          success=200 <= int(status) < 300,
+                                          trace_id=envelope["traceId"], peer=peer.id)
         duration_ms = int((time.monotonic() - started) * 1000)
         sym.log.info("sym inbound trace=%s request=%s from=%s to=%s target=%s "
                      "operation=%s route=inbound status=%s duration_ms=%d",
@@ -1160,7 +1237,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         return reply(status, body)
 
     # ---------------------------------------------------------------- events + metrics
-    app.register_blueprint(create_events_api(event_engine, writes))
+    app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
 
     try:

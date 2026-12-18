@@ -10,5 +10,37 @@
   "hook_timeout": 2000,
   "cors_enabled": true,
   "debug": false,
-  "shell_private": false
+  "shell_private": false,
+  "observation": {
+    "enabled": false,
+    "requireActor": false,
+    "collect": {
+      "lifecycle": true,
+      "interactions": true,
+      "actors": true,
+      "evolution": true,
+      "behaviours": true,
+      "activity": true
+    },
+    "sources": {
+      "api": true,
+      "graphe": true,
+      "legacyHooks": true,
+      "sym": true,
+      "internal": false
+    },
+    "scope": {
+      "includeTypes": [],
+      "excludeTypes": [],
+      "excludeEntities": []
+    },
+    "retention": {
+      "dailyAggregatesDays": 365,
+      "maxActorsPerEntity": 1000
+    },
+    "storage": {
+      "backend": "auto",
+      "flushIntervalSeconds": 5
+    }
+  }
 }
