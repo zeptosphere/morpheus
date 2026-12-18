@@ -16,10 +16,13 @@ session, no key in the page):
 - **Relationship Radar** — describe, scan, incoming/outgoing for an entity, unresolved list;
   results show direction, source, JSON Pointer path, target and resolved flag; clicking an
   entity id in a row loads both directions.
+- **Space Radar** — status card, scan/capabilities/describe, a capability selector with sample
+  parameters and Discover, and Run research.
 - **Combined question** — “Find my notes about Sri Lanka and identify a capability that can
-  translate them into French.” It composes Title Radar search (`Sri Lanka`), Capability Radar
-  search (`translate` → `Translator.translate` with `text`/`language`) and Relationship Radar
-  outgoing edges of `radar-demo/trip`, without a combined Space Radar entity.
+  translate them into French.” It now runs through the Space Radar's `research` hook with three
+  independent requests (`titleSearch` Sri Lanka, `capabilitySearch` translate,
+  `outgoingRelationships` radar-demo/trip), falling back to the specialist Radars directly if
+  Space is unavailable. Live test returned information 4, operation 1, connections 5.
 
 The **Space Radar** tab shows the registry overview, scan/capabilities/describe, a capability
 selector (titleSearch, capabilitySearch, typeSearch, incomingRelationships, …) with sample
@@ -58,4 +61,5 @@ unresolved (the sample trip contributes 5 outgoing edges, one unresolved).
 - Launch pad gained an **Experiments → Radar Explorer** button.
 - Application entity `apps/radar-explorer` (`@type: Application`, kind served, route `/radars/`).
 - Checked with the m1 session: `/radars/`, `/radars/style.css`, `/radars/app.js`,
-  `/launchpad/` all return 200; `node --check app.js` passes.
+  `/launchpad/` all return 200; `node --check app.js` passes. Assets use `?v=20261218d`
+  cache-busting so browsers pick up the Space Radar update.
