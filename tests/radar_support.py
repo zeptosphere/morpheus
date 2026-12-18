@@ -5,6 +5,7 @@ RADAR_ID = "urn:uuid:80000000-0000-4000-8000-000000000008"
 SCAN_ID = "urn:uuid:80000000-0000-4000-8000-000000000081"
 SEARCH_ID = "urn:uuid:80000000-0000-4000-8000-000000000082"
 DESCRIBE_ID = "urn:uuid:80000000-0000-4000-8000-000000000083"
+DISCOVER_ID = "urn:uuid:80000000-0000-4000-8000-000000000093"
 
 CONTEXT = "urn:example:radar:1"
 
@@ -73,12 +74,14 @@ def describe_payload():
         "language": "graphe/0.1",
         "instructions": [
             {"return": {"object": {
+                "radar": {"ref": {"root": "self", "path": "/@id"}},
                 "name": {"ref": {"root": "self", "path": "/name"}},
                 "type": {"ref": {"root": "self", "path": "/@type"}},
                 "scope": {"ref": {"root": "self", "path": "/scope"}},
                 "capabilities": {"ref": {"root": "self", "path": "/capabilities"}},
                 "indexSize": {"count": {"ref": {"root": "self", "path": "/index"}}},
                 "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                "discoveryCapabilities": {"literal": ["titleSearch"]},
                 "search": {"literal": {
                     "hook": "search",
                     "parameter": "text",
@@ -113,6 +116,20 @@ def _radar_subject():
 
 
 RADAR_INTERFACES = {
+    DISCOVER_ID: {
+        "description": "Executes a structured titleSearch discovery request through the Title Radar's existing search hook.",
+        "interface": {
+            "version": "1.0",
+            "subject": {"index": {"type": "array", "required": True},
+                        "lastScan": {"type": "any", "required": False}},
+            "parameters": {"capability": {"type": "string", "required": True,
+                                           "description": "Discovery capability, here titleSearch."},
+                           "parameters": {"type": "object", "required": True,
+                                          "description": "Capability parameters: text."}},
+            "returns": {"type": "object", "description": "Discovery response with provenance."},
+            "effects": ["invoke"],
+        },
+    },
     SCAN_ID: {
         "description": "Rebuilds the Title Radar index from all visible local objects carrying a title and records the scan time.",
         "interface": {
@@ -174,6 +191,39 @@ RADAR_INTERFACES = {
         },
     },
 }
+
+
+def discover_payload():
+    return {
+        "language": "graphe/0.1",
+        "instructions": [
+            {"if": {"equal": [{"ref": {"root": "event", "path": "/capability"}},
+                              {"literal": "titleSearch"}]},
+             "then": [
+                 {"let": {"name": "results", "value": {"invoke": {
+                     "target": {"ref": {"root": "self", "path": "/@id"}},
+                     "hook": "search",
+                     "params": {"object": {"text": {"ref": {"root": "event",
+                                                            "path": "/parameters/text"}}}},
+                 }}}},
+                 {"return": {"object": {
+                     "capability": {"ref": {"root": "event", "path": "/capability"}},
+                     "radar": {"ref": {"root": "self", "path": "/@id"}},
+                     "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                     "results": {"ref": {"root": "vars", "path": "/results"}},
+                 }}},
+             ],
+             "else": [
+                 {"return": {"object": {
+                     "capability": {"ref": {"root": "event", "path": "/capability"}},
+                     "radar": {"ref": {"root": "self", "path": "/@id"}},
+                     "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                     "results": {"array": []},
+                     "error": {"literal": "unsupported capability"},
+                 }}},
+             ]},
+        ],
+    }
 
 
 def behaviour_object(oid, name, payload):

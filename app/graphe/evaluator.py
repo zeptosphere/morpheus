@@ -314,6 +314,8 @@ class Evaluator:
                 base = self.session.caller
             elif root == "vars":
                 base = self._visible()
+            elif root == "binding":
+                base = self.session.binding_view
             else:
                 raise GrapheError("GRAPHE_INVALID", "unknown ref root", location=loc)
             found, selected = resolve_pointer(base, tokens)
@@ -332,7 +334,14 @@ class Evaluator:
                 return copy.deepcopy(selected)
             return copy.deepcopy(result)
         if op == "query":
-            result = self.session.delegate_query(value.get("type"), loc)
+            qtype = value.get("type")
+            if isinstance(qtype, dict):
+                qtype = self._need(self._eval_expr(qtype, loc + ".type"), loc + ".type",
+                                   "query type")
+                if not isinstance(qtype, str):
+                    raise GrapheError("GRAPHE_TYPE", "query type must evaluate to a string",
+                                      location=loc + ".type")
+            result = self.session.delegate_query(qtype, loc)
             return copy.deepcopy(result)
         if op == "flatMap":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),
@@ -421,6 +430,13 @@ class Evaluator:
         if op == "isReference":
             item = self._need(self._eval_expr(value, loc), loc, "isReference value")
             return is_entity_reference(item)
+        if op == "invoke":
+            target = self._need(self._eval_expr(value["target"], loc + ".target"),
+                                loc + ".target", "invoke target")
+            params = self._need(self._eval_expr(value["params"], loc + ".params"),
+                                loc + ".params", "invoke params")
+            result = self.session.delegate_invoke(target, value["hook"], params, loc)
+            return copy.deepcopy(result)
         if op == "filter":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),
                                loc + ".items", "filter items")

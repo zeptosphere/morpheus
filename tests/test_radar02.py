@@ -82,7 +82,9 @@ def test_radar02_scan_acceptance_queries_update_delete_restart(tmp_path):
     assert radar["statistics"] == {"entitiesScanned": 0, "relationshipsFound": 0,
                                   "unresolvedRelationships": 0}
     d = _invoke(client, "describe").get_json()
-    assert d == {"name": "Relationship Radar", "capabilities": rs.CAPABILITIES,
+    assert d == {"radar": rs.RADAR_ID, "name": "Relationship Radar",
+                 "capabilities": rs.CAPABILITIES,
+                 "discoveryCapabilities": rs.CAPABILITIES,
                  "scope": "local", "lastScan": None,
                  "statistics": {"entitiesScanned": 0, "relationshipsFound": 0,
                                 "unresolvedRelationships": 0}}

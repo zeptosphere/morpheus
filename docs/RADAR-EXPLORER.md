@@ -21,8 +21,13 @@ session, no key in the page):
   search (`translate` → `Translator.translate` with `text`/`language`) and Relationship Radar
   outgoing edges of `radar-demo/trip`, without a combined Space Radar entity.
 
-An overview strip shows each Radar's current `describe` summary; every action is logged in a
-console panel.
+The **Space Radar** tab shows the registry overview, scan/capabilities/describe, a capability
+selector (titleSearch, capabilitySearch, typeSearch, incomingRelationships, …) with sample
+parameters and a **Discover** button delegating through `discover`, and **Run research** issuing
+two independent discovery requests through the Space Radar.
+
+An overview strip shows each Radar's current `describe` summary (now including the Space Radar);
+every action is logged in a console panel.
 
 ## Sample space
 

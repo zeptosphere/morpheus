@@ -256,3 +256,19 @@ inspect, relationship incoming/outgoing/unresolved, and a combined “Sri Lanka 
 capability” question. Seeded eight `radar-demo/…` sample objects; rescanned live Radars
 (Title 466; Capability 11 across 6 entities; Relationship 508 entities / 1,593 relationships /
 90 unresolved). Report: `docs/RADAR-EXPLORER.md`.
+
+### CH-018 · 2026-12-18 · finding · RADAR-03 Space Radar, common Radar interface, Type Radar, binding ref and invoke expression
+
+Added Space Radar `…0011` with five Graphe behaviours (`scan`, `capabilities`, `discover`,
+`research`, `describe`) managing only a registry of specialist Radars. Title, Capability and
+Relationship Radars gained `discover` hooks and `describe` fields `radar` +
+`discoveryCapabilities`; Type Radar `…0012` (`describe` + `discover`, dynamic `query.type`)
+was added and authorised after the Space Radar was running, extending capabilities with
+`typeSearch` without changing Space behaviour. Generic extensions: `binding` ref root exposing
+the behaviour's own allowlist, `invoke` as an expression (map collects results without mutable
+variables), and dynamic query type expression. Governance keeps explicit operator targets/hooks;
+unauthorised Radars are filtered out; delegation to self is prevented; provenance fields
+`discoveredAt`/`providerLastScan`/`requestedAt`/`registryScannedAt` preserved; failed scan keeps
+previous registry. Tests: **176 passed** (31 unit, 2 RADAR-03); report `docs/RADAR-03.md`, demo
+`examples/radar03_demo.py`; Radar Explorer now has a Space Radar tab. Live: phase 1 3 Radars/5
+capabilities; phase 2 4 Radars/6 capabilities; Space scan behaviour unchanged v1.

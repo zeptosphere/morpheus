@@ -18,9 +18,9 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **173 passed** — 104 baseline + 30 Graphe unit (`tests/test_graphe_unit.py`)
+- **Final suite:** **176 passed** — 104 baseline + 31 Graphe unit (`tests/test_graphe_unit.py`)
   + 29 Graphe integration (`tests/test_graphe.py`) + 4 RADAR-01 acceptance tests (`tests/test_radar.py`, including two
-  behaviour-interface tests) + 2 CAPABILITY-RADAR-01 tests (`tests/test_capability_radar.py`) + 2 RELATIONSHIP-RADAR-01 tests (`tests/test_relationship_radar.py`) + 2 RADAR-02 tests (`tests/test_radar02.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
+  behaviour-interface tests) + 2 CAPABILITY-RADAR-01 tests (`tests/test_capability_radar.py`) + 2 RELATIONSHIP-RADAR-01 tests (`tests/test_relationship_radar.py`) + 2 RADAR-02 tests (`tests/test_radar02.py`) + 2 RADAR-03 tests (`tests/test_radar03.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
   `count`/`now` extensions and the operator reapproval endpoint (originally 148 at the first
   report; see CH-008–CH-011).
 
@@ -131,7 +131,10 @@ Expressions:
 - `{"ref": {"root": "self|caller|event|vars", "path": "/pointer"}}` selects via RFC 6901;
   `self` is the subject's public projection captured at invocation (never `_private`), `event` is
   the invocation params, `caller` is `{"principal": ..., "inbound": ...}` (server-attested,
-  minimal; no X-Actor claim), `vars` is the current lexical bindings.
+  minimal; no X-Actor claim), `vars` is the current lexical bindings, and `binding` exposes the
+executing behaviour's own binding allowlist (principal, operations, targets, hooks, queryTypes,
+revision) read-only. The `binding` root was added for RADAR-03 so a coordinating behaviour can
+filter dynamically discovered targets without bypassing policy enforcement.
 - `{"get": {"target": expr, "path": pointer?}}` governed public GET with optional pointer
   selection; a missing pointer yields the missing sentinel, distinct from JSON `null`.
 - `{"query": {"type": "Note"}}` local collection discovery — the thirteenth primitive, added
@@ -142,7 +145,9 @@ Expressions:
   since 18 December 2026 (RADAR-01 all-objects refinement): `{"query": {}}` returns every
   locally stored entity type. No other conditions are supported yet. The binding must allow
   operation `query` and name the type — or `"*"` for all types — in `queryTypes`; results are
-  capped by `maxQueryResults`.
+  capped by `maxQueryResults`. Since RADAR-03 the `type` value may also be an expression
+  evaluating to a string (for example Type Radar's `typeSearch`); `check_query` checks the
+  resolved type at execution time.
 - `{"map": {"items": expr, "as": "name", "value": expr}}` collection transformation — the
   fourteenth primitive. `items` must evaluate to an array; `as` binds a temporary immutable
   variable for each element in a child lexical scope and `value` is evaluated once per element.
@@ -208,6 +213,12 @@ Expressions:
   strict-boolean `where` is true, otherwise `false` (including empty arrays); child lexical
   scope, no-shadowing, loop/node/binding/time limits; non-array input or non-boolean predicate
   raises `GRAPHE_TYPE`.
+- `{"invoke": {"target": expr, "hook": "name", "params": expr}}` governed invocation as an
+  expression — the twenty-ninth primitive, added for RADAR-03 as the minimal generic
+  result-collection mechanism. Returns the hook result as a value, using the same binding
+  policy, depth, budget and value checks as the invoke statement. Because variables are
+  immutable, `map`/`flatMap` over providers with an `invoke` value collects ordered results
+  without a mutable accumulator; no Space-specific primitive was introduced.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -295,6 +306,9 @@ Policy rules enforced per binding:
   entities, combining hook-name and description matches, and removing entries matched by both.
   Each is a pure expression with no authority or API change; details are in
   `docs/CAPABILITY-RADAR-01.md`.
+- **RADAR-03 additions:** `invoke` as an expression (collected via `map`), the `binding` ref
+  root and dynamic `query.type` were introduced for Space Radar/Type Radar. Details are in
+  `docs/RADAR-03.md`.
 - **RADAR-02 additions:** `walk`, `isReference` and `any` were introduced for recursive
   reference discovery and target-resolution checks; `flatMap` and `not` were already present.
   Details are in `docs/RADAR-02.md`.
@@ -405,13 +419,14 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 173 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 30 passed
+.venv/bin/python -m pytest -q                            # 176 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 31 passed
 .venv/bin/python -m pytest -q tests/test_graphe.py       # 29 passed
 .venv/bin/python -m pytest -q tests/test_radar.py        # 4 passed
 .venv/bin/python -m pytest -q tests/test_capability_radar.py  # 2 passed
 .venv/bin/python -m pytest -q tests/test_relationship_radar.py  # 2 passed
 .venv/bin/python -m pytest -q tests/test_radar02.py      # 2 passed
+.venv/bin/python -m pytest -q tests/test_radar03.py      # 2 passed
 ```
 
 Acceptance mapping:
@@ -433,7 +448,7 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all twenty-eight used/verified; walk/isReference/any by RADAR-02, filter/contains/count/now by RADAR-01, flatMap/concat/distinct by CAPABILITY-RADAR-01, entries/typeOf/member/not by RELATIONSHIP-RADAR-01):
+Primitive coverage (all twenty-nine used/verified; invoke-expression and binding root by RADAR-03, walk/isReference/any by RADAR-02, filter/contains/count/now by RADAR-01, flatMap/concat/distinct by CAPABILITY-RADAR-01, entries/typeOf/member/not by RELATIONSHIP-RADAR-01):
 
 | Primitive | Coverage |
 |---|---|
@@ -454,6 +469,9 @@ Primitive coverage (all twenty-eight used/verified; walk/isReference/any by RADA
 | walk | unit nested objects/arrays/order/RFC6901 escaping/null/root scalar/depth/loop limits; RADAR-02 scan |
 | isReference | unit URNs, slug paths, URL/plain/scalar/non-string rejections; RADAR-02 scan |
 | any | unit true/false/empty/short-circuit/type/missing/scope/budget; RADAR-02 resolved detection |
+| invoke expression | unit result collection through map; RADAR-03 scan, discover, research and Type Radar |
+| binding ref | unit targets/hooks/member; RADAR-03 authorised-target filtering and governance tests |
+| dynamic query type | unit literal and expression types/error; RADAR-03 Type Radar typeSearch |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |

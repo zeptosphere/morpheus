@@ -33,6 +33,9 @@ class FakeSession:
         self.query_result = query_result if query_result is not None else []
         self.query_error = query_error
         self.now_iso = "2026-12-18T16:00:00Z"
+        self.binding_view = {"principal": "graphe", "operations": ["invoke"],
+                             "targets": ["urn:uuid:t1", "urn:uuid:t2"],
+                             "hooks": ["describe"], "queryTypes": ["*"], "revision": 1}
         self.calls = []
 
     def check_value(self, value, location=None, max_bytes=None):
@@ -723,4 +726,44 @@ def test_any_short_circuits_and_enforces_types_and_scope():
     assert exc.value.code == "GRAPHE_INVALID"
     with pytest.raises(GrapheError) as exc:
         _validate([{"return": {"any": {"items": {"literal": []}, "as": "x"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_binding_ref_dynamic_query_and_invoke_expression_collection():
+    assert _expr({"ref": {"root": "binding", "path": "/targets"}})[0] == ["urn:uuid:t1", "urn:uuid:t2"]
+    assert _expr({"ref": {"root": "binding", "path": "/hooks"}})[0] == ["describe"]
+    assert _expr({"member": {"value": {"literal": "urn:uuid:t1"},
+                             "items": {"ref": {"root": "binding", "path": "/targets"}}}})[0] is True
+
+    result, session = _expr(
+        {"query": {"type": {"ref": {"root": "event", "path": "/kind"}}}},
+        event={"kind": "Note"}, query_result=[{"@id": "urn:uuid:n1"}])
+    assert result == [{"@id": "urn:uuid:n1"}]
+    assert ("query", "Note") in session.calls
+    with pytest.raises(GrapheError) as exc:
+        _expr({"query": {"type": {"ref": {"root": "event", "path": "/kind"}}}},
+              event={"kind": 1})
+    assert exc.value.code == "GRAPHE_TYPE"
+
+    # invoke as an expression lets map collect results without mutable variables
+    collected, session = _expr({"map": {
+        "items": {"literal": ["urn:uuid:t1", "urn:uuid:t2"]},
+        "as": "target",
+        "value": {"invoke": {
+            "target": {"ref": {"root": "vars", "path": "/target"}},
+            "hook": "describe",
+            "params": {"object": {}},
+        }},
+    }})
+    assert collected == [{"ok": True}, {"ok": True}]
+    assert [c for c in session.calls if c[0] == "invoke"] == [
+        ("invoke", "urn:uuid:t1", "describe", {}),
+        ("invoke", "urn:uuid:t2", "describe", {}),
+    ]
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"invoke": {"target": {"literal": "x"}, "hook": "describe"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"invoke": {
+            "target": {"literal": "x"}, "hook": "bad hook", "params": {"object": {}}}}}])
     assert exc.value.code == "GRAPHE_INVALID"

@@ -7,6 +7,7 @@ INCOMING_ID = "urn:uuid:80000000-0000-4000-8000-000000000089"
 OUTGOING_ID = "urn:uuid:80000000-0000-4000-8000-000000000090"
 UNRESOLVED_ID = "urn:uuid:80000000-0000-4000-8000-000000000091"
 DESCRIBE_ID = "urn:uuid:80000000-0000-4000-8000-000000000092"
+DISCOVER_ID = "urn:uuid:80000000-0000-4000-8000-000000000095"
 
 CONTEXT = "urn:example:radar02:1"
 
@@ -135,8 +136,10 @@ def unresolved_payload():
 def describe_payload():
     return {"language": "graphe/0.1", "instructions": [
         {"return": {"object": {
+            "radar": _ref("self", "/@id"),
             "name": _ref("self", "/name"),
             "capabilities": _ref("self", "/capabilities"),
+            "discoveryCapabilities": _ref("self", "/capabilities"),
             "scope": _ref("self", "/scope"),
             "lastScan": _ref("self", "/lastScan"),
             "statistics": _ref("self", "/statistics"),
@@ -163,7 +166,80 @@ def _subject():
     }
 
 
+def discover_payload():
+    return {
+        "language": "graphe/0.1",
+        "instructions": [
+            {"if": {"equal": [_ref("event", "/capability"), {"literal": "incomingRelationships"}]},
+             "then": [
+                 {"let": {"name": "results", "value": {"invoke": {
+                     "target": _ref("self", "/@id"), "hook": "incoming",
+                     "params": {"object": {"entity": _ref("event", "/parameters/entity")}},
+                 }}}},
+                 {"return": {"object": {
+                     "capability": _ref("event", "/capability"),
+                     "radar": _ref("self", "/@id"),
+                     "lastScan": _ref("self", "/lastScan"),
+                     "results": _ref("vars", "/results"),
+                 }}},
+             ],
+             "else": [
+                 {"if": {"equal": [_ref("event", "/capability"),
+                                    {"literal": "outgoingRelationships"}]},
+                  "then": [
+                      {"let": {"name": "results", "value": {"invoke": {
+                          "target": _ref("self", "/@id"), "hook": "outgoing",
+                          "params": {"object": {"entity": _ref("event", "/parameters/entity")}},
+                      }}}},
+                      {"return": {"object": {
+                          "capability": _ref("event", "/capability"),
+                          "radar": _ref("self", "/@id"),
+                          "lastScan": _ref("self", "/lastScan"),
+                          "results": _ref("vars", "/results"),
+                      }}},
+                  ],
+                  "else": [
+                      {"if": {"equal": [_ref("event", "/capability"),
+                                         {"literal": "unresolvedRelationships"}]},
+                       "then": [
+                           {"let": {"name": "results", "value": {"invoke": {
+                               "target": _ref("self", "/@id"), "hook": "unresolved",
+                               "params": {"object": {}},
+                           }}}},
+                           {"return": {"object": {
+                               "capability": _ref("event", "/capability"),
+                               "radar": _ref("self", "/@id"),
+                               "lastScan": _ref("self", "/lastScan"),
+                               "results": _ref("vars", "/results"),
+                           }}},
+                       ],
+                       "else": [
+                           {"return": {"object": {
+                               "capability": _ref("event", "/capability"),
+                               "radar": _ref("self", "/@id"),
+                               "lastScan": _ref("self", "/lastScan"),
+                               "results": {"array": []},
+                               "error": {"literal": "unsupported capability"},
+                           }}},
+                       ]},
+                  ]},
+             ]},
+        ],
+    }
+
+
 INTERFACES = {
+    DISCOVER_ID: {
+        "description": "Executes incomingRelationships, outgoingRelationships or unresolvedRelationships through the Relationship Radar's existing hooks.",
+        "interface": {
+            "version": "1.0",
+            "subject": _subject(),
+            "parameters": {"capability": {"type": "string", "required": True},
+                           "parameters": {"type": "object", "required": True}},
+            "returns": {"type": "object", "description": "Discovery response with provenance."},
+            "effects": ["invoke"],
+        },
+    },
     SCAN_ID: {
         "description": "Rebuilds the Relationship Radar index by recursively walking public entity properties for canonical entity references.",
         "interface": {

@@ -273,6 +273,14 @@ class _Session:
         self.public_self = public_self
         self.event = event
         self.caller = caller
+        self.binding_view = {
+            "principal": binding.get("principal"),
+            "operations": list(binding.get("operations") or []),
+            "targets": list(binding.get("targets") or []),
+            "hooks": list(binding.get("hooks") or []),
+            "queryTypes": list(binding.get("queryTypes") or []),
+            "revision": binding.get("revision"),
+        }
 
     # ------------------------------------------------------------------ value checks
     def check_value(self, value, location=None, max_bytes=None):

@@ -16,10 +16,10 @@ from .errors import GrapheError
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
 EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "flatMap",
-                  "filter", "any", "walk", "isReference", "contains", "count", "now", "concat",
-                  "distinct", "entries", "typeOf", "member", "not", "equal", "greaterThan",
-                  "lessThan", "exists")
-REF_ROOTS = ("self", "caller", "event", "vars")
+                  "filter", "any", "walk", "isReference", "invoke", "contains", "count", "now",
+                  "concat", "distinct", "entries", "typeOf", "member", "not", "equal",
+                  "greaterThan", "lessThan", "exists")
+REF_ROOTS = ("self", "caller", "event", "vars", "binding")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 HOOK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
@@ -320,10 +320,17 @@ class GrammarValidator:
             if not isinstance(value, dict) or set(value) - {"type"}:
                 raise GrapheError("GRAPHE_INVALID",
                                   "query takes an optional type only", location=loc)
-            if "type" in value and (not isinstance(value["type"], str)
-                                    or not QUERY_TYPE_RE.match(value["type"])):
-                raise GrapheError("GRAPHE_INVALID", "query type must be a simple type name",
-                                  location=loc + ".type")
+            if "type" in value:
+                qtype = value["type"]
+                if isinstance(qtype, str):
+                    if not QUERY_TYPE_RE.match(qtype):
+                        raise GrapheError("GRAPHE_INVALID", "query type must be a simple type name",
+                                          location=loc + ".type")
+                elif isinstance(qtype, dict):
+                    self._expr(qtype, depth + 1, loc + ".type")
+                else:
+                    raise GrapheError("GRAPHE_INVALID", "query type must be a string or expression",
+                                      location=loc + ".type")
         elif op == "map":
             if not isinstance(value, dict) or set(value) != {"items", "as", "value"}:
                 raise GrapheError("GRAPHE_INVALID", "map requires exactly items, as and value",
@@ -364,6 +371,17 @@ class GrammarValidator:
             self._expr(value, depth + 1, loc)
         elif op == "isReference":
             self._expr(value, depth + 1, loc)
+        elif op == "invoke":
+            if not isinstance(value, dict) or set(value) != {"target", "hook", "params"}:
+                raise GrapheError("GRAPHE_INVALID",
+                                  "invoke expression requires exactly target, hook and params",
+                                  location=loc)
+            self._expr(value["target"], depth + 1, loc + ".target")
+            hook = value["hook"]
+            if not isinstance(hook, str) or not HOOK_RE.match(hook):
+                raise GrapheError("GRAPHE_INVALID", "invoke hook must be a simple hook name",
+                                  location=loc + ".hook")
+            self._expr(value["params"], depth + 1, loc + ".params")
         elif op == "member":
             if not isinstance(value, dict) or set(value) != {"value", "items"}:
                 raise GrapheError("GRAPHE_INVALID", "member requires exactly value and items",

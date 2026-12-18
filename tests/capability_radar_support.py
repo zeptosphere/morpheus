@@ -6,6 +6,7 @@ CAP_SCAN_ID = "urn:uuid:80000000-0000-4000-8000-000000000084"
 CAP_SEARCH_ID = "urn:uuid:80000000-0000-4000-8000-000000000085"
 CAP_INSPECT_ID = "urn:uuid:80000000-0000-4000-8000-000000000086"
 CAP_DESCRIBE_ID = "urn:uuid:80000000-0000-4000-8000-000000000087"
+CAP_DISCOVER_ID = "urn:uuid:80000000-0000-4000-8000-000000000094"
 
 CONTEXT = "urn:example:capability-radar:1"
 
@@ -139,6 +140,7 @@ def describe_payload():
         "language": "graphe/0.1",
         "instructions": [
             {"return": {"object": {
+                "radar": {"ref": {"root": "self", "path": "/@id"}},
                 "name": {"ref": {"root": "self", "path": "/name"}},
                 "type": {"ref": {"root": "self", "path": "/@type"}},
                 "scope": {"ref": {"root": "self", "path": "/scope"}},
@@ -150,6 +152,7 @@ def describe_payload():
                     "value": {"ref": {"root": "vars", "path": "/cap/entity"}},
                 }}}},
                 "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                "discoveryCapabilities": {"literal": ["capabilitySearch"]},
             }}},
         ],
     }
@@ -180,7 +183,52 @@ def _radar_subject():
     }
 
 
+def discover_payload():
+    return {
+        "language": "graphe/0.1",
+        "instructions": [
+            {"if": {"equal": [{"ref": {"root": "event", "path": "/capability"}},
+                              {"literal": "capabilitySearch"}]},
+             "then": [
+                 {"let": {"name": "results", "value": {"invoke": {
+                     "target": {"ref": {"root": "self", "path": "/@id"}},
+                     "hook": "search",
+                     "params": {"object": {"text": {"ref": {"root": "event",
+                                                            "path": "/parameters/text"}}}},
+                 }}}},
+                 {"return": {"object": {
+                     "capability": {"ref": {"root": "event", "path": "/capability"}},
+                     "radar": {"ref": {"root": "self", "path": "/@id"}},
+                     "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                     "results": {"ref": {"root": "vars", "path": "/results"}},
+                 }}},
+             ],
+             "else": [
+                 {"return": {"object": {
+                     "capability": {"ref": {"root": "event", "path": "/capability"}},
+                     "radar": {"ref": {"root": "self", "path": "/@id"}},
+                     "lastScan": {"ref": {"root": "self", "path": "/lastScan"}},
+                     "results": {"array": []},
+                     "error": {"literal": "unsupported capability"},
+                 }}},
+             ]},
+        ],
+    }
+
+
 CAPABILITY_INTERFACES = {
+    CAP_DISCOVER_ID: {
+        "description": "Executes a structured capabilitySearch discovery request through the Capability Radar's existing search hook.",
+        "interface": {
+            "version": "1.0",
+            "subject": {"index": {"type": "array", "required": True},
+                        "lastScan": {"type": "any", "required": False}},
+            "parameters": {"capability": {"type": "string", "required": True},
+                           "parameters": {"type": "object", "required": True}},
+            "returns": {"type": "object", "description": "Discovery response with provenance."},
+            "effects": ["invoke"],
+        },
+    },
     CAP_SCAN_ID: {
         "description": "Discovers entities declaring capabilities and rebuilds the Capability Radar index.",
         "interface": {
