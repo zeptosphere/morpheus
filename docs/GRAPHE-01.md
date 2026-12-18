@@ -1,0 +1,406 @@
+# GRAPHE-01 — Executable behaviour in entity space: implementation report
+
+**18 December 2026 · experimental laboratory · stable contract unchanged (SPEC-5)**
+
+This report records the GRAPHE-01 experiment: a behaviour is an ordinary persistent entity
+carrying structured JSON instructions, and Morpheus interprets it through the ordinary hook
+path using the governed operations already shared by client, hook and SYM. It is a laboratory
+for discovering Graphe, not a language specification or a production deployment.
+
+## 1. Baseline and working method
+
+- **Baseline inspected before coding:** the SYM-01 review follow-up on `zs1` branch `sym-01`,
+  commit `b82a4c0` (same Morpheus tree as public `zeptosphere/morpheus` branch `sym-01`
+  `6aa539e`), reconciled to upstream `main` `f0c93e31` (SPEC-5 + erratum E01). Baseline suite:
+  **104 passed** (78 upstream baseline + 14 PATCH + 9 SYM unit + 3 two-server integration).
+- **Dirty state at start:** only two unrelated files under `examples/apps/notes/`
+  (`app.js`, `index.html`) were modified in the working tree before this work; they were left
+  untouched and are not part of the Graphe change.
+- **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
+  no stable SPEC change, no deployment.
+- **Final suite:** **148 passed** — 104 baseline + 18 Graphe unit (`tests/test_graphe_unit.py`)
+  + 26 Graphe integration (`tests/test_graphe.py`), including the two-server script.
+
+## 2. What is in the repository
+
+New experimental package `app/graphe/`:
+
+| File | Role |
+|---|---|
+| `errors.py` | `GrapheError` with safe structured codes, status map and effect propagation; `GrapheConfigError`; `operation_error()` mapping |
+| `grammar.py` | native JSON grammar validator (static over the whole tree), RFC 6901 pointers, safe numeric/JSON checks, behaviour payload validation, limits |
+| `policy.py` | operator binding allowlist and operation/target/hook/patch-path/create-payload policy |
+| `evaluator.py` | bounded evaluator, lexical scopes, budget, expression/statement semantics, missing-value distinction |
+| `runtime.py` | hook entry, behaviour resolution through the governed read path, revision pin, future verification stage, shared local budget, logging, operation delegation |
+
+Changed:
+
+- `app/hooks/engine.py` — additive descriptor `runtime: "graphe"`; Graphe branch in
+  `execute_hook`; static compile check skips/validates Graphe descriptors; legacy Python/JS hooks
+  unchanged.
+- `app/sym/dispatcher.py` — additive **local-only** `dispatch_create(payload, policy, ctx)`; not
+  a SYM wire operation and no route/authority selection.
+- `app/api.py` — `GrapheRuntime` wiring, `_local_create` governed local creation, Graphe error
+  envelope/trace/location in `_local_invoke`; stable PUT/GET/PATCH/DELETE semantics unchanged.
+- `app/config.py` — `graphe: dict = {}`, independent of `sym.enabled`.
+- `tests/graphe_support.py`, `tests/test_graphe_unit.py`, `tests/test_graphe.py` — fixtures and
+  G01–G14 coverage; `tests/sym_support.py` gained optional `extra_alpha`/`extra_beta` config for
+  the two-server helper.
+- `examples/graphe_two_server.py` — repeatable single-command local/remote trials L and R.
+- `docs/GRAPHE-01.md` (this page), `docs/CHANGELOG.md` CH-007, `README.md` documentation link.
+
+## 3. Behaviour as an ordinary entity
+
+A behaviour is a normal Morpheus object with a public `graphe` payload:
+
+```json
+{
+  "@context": "urn:example:graphe:1",
+  "@type": "Behaviour",
+  "@id": "urn:uuid:9a9a9a9a-9a9a-49a9-89a9-9a9a9a9a9a9a",
+  "name": "Forward flight delay",
+  "graphe": {
+    "language": "graphe/0.1",
+    "instructions": [
+      {"invoke": {
+        "target": {"ref": {"root": "self", "path": "/packaging"}},
+        "hook": "receiveDelay",
+        "params": {"object": {"minutes": {"ref": {"root": "event", "path": "/minutes"}}}}},
+       "as": "result"},
+      {"return": {"ref": {"root": "vars", "path": "/result"}}}
+    ]
+  },
+  "_private": {"acl": {"read": ["owner", "graphe"], "write": ["owner", "graphe"]}}
+}
+```
+
+The subject keeps an ordinary hook entry in its existing hook location, additively mapped to the
+concrete persisted shape:
+
+```json
+"_private": {
+  "acl": {"read": ["owner", "graphe"], "write": ["owner", "graphe"]},
+  "hooks": {
+    "flightDelay": {
+      "runtime": "graphe",
+      "behaviour": "urn:uuid:9a9a9a9a-9a9a-49a9-89a9-9a9a9a9a9a9a",
+      "revision": 1
+    }
+  }
+}
+```
+
+- The behaviour keeps its own identity, ACL, `_private`, version and lifecycle; the descriptor's
+  revision must equal the behaviour's actual `version` and the binding's approved revision.
+  Morpheus has no historical revision store here, so a mismatch **fails** instead of executing the
+  latest revision (G03/G14). Explicit reapproval means updating descriptor **and** operator
+  binding revision.
+- Multiple subjects may reference the same behaviour; changing a subject does not alter the
+  behaviour or another subject (G02). Neither the subject nor results embed the behaviour's
+  `graphe` payload or `_private` merely because of the reference.
+- A behaviour read permission is not permission to execute it: execution requires an
+  operator-managed binding entry naming subject, hook, behaviour id, exact revision and the
+  restricted execution principal. Without it the error is `GRAPHE_FORBIDDEN`.
+
+## 4. Actual syntax (native JSON, `graphe/0.1`)
+
+No textual syntax, parser or compiler exists. A payload is
+`{"language": "graphe/0.1", "instructions": [statement, ...]}`. Static validation runs over the
+whole tree — including unchosen branches — before any instruction executes.
+
+Statements (exactly one operator each, optional `as` where shown):
+
+| Statement | Form | Meaning |
+|---|---|---|
+| let | `{"let": {"name": "x", "value": expr}}` | immutable lexical binding; no shadowing/reassignment |
+| if | `{"if": expr, "then": [stmt...], "else": [stmt...]?}` | strict boolean condition; selected branch in a child scope |
+| forEach | `{"forEach": {"items": expr, "as": "item", "do": [stmt...]}}` | array iteration in order, child scope per iteration, max 100 items per loop |
+| patch | `{"patch": {"target": expr, "document": expr}, "as": "r"?}` | governed SPEC-6 draft 3 JSON Patch |
+| invoke | `{"invoke": {"target": expr, "hook": "name", "params": expr}, "as": "r"?}` | governed explicit hook invocation |
+| create | `{"create": {"object": expr}, "as": "r"?}` | governed local-only creation |
+| return | `{"return": expr}` | terminate the whole invocation with a JSON result |
+
+Expressions:
+
+- JSON strings, booleans, finite numbers, null are literals; unsafe integers (`|n| > 2^53−1`),
+  NaN and infinity are rejected. `{"literal": JSON}` quotes any JSON value.
+- `{"object": {key: expr, ...}}`, `{"array": [expr, ...]}` are value constructors.
+- `{"ref": {"root": "self|caller|event|vars", "path": "/pointer"}}` selects via RFC 6901;
+  `self` is the subject's public projection captured at invocation (never `_private`), `event` is
+  the invocation params, `caller` is `{"principal": ..., "inbound": ...}` (server-attested,
+  minimal; no X-Actor claim), `vars` is the current lexical bindings.
+- `{"get": {"target": expr, "path": pointer?}}` governed public GET with optional pointer
+  selection; a missing pointer yields the missing sentinel, distinct from JSON `null`.
+- `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
+  compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
+  `{"exists": expr}` true for any present value including null, false only for missing; denied
+  GETs still raise inside `exists`.
+- Raw arrays/objects in expression positions are errors; unknown keys, wrong arity, malformed
+  pointers and unknown operators fail validation before side effects.
+
+Evaluation is left-to-right; statements are sequential; branches and each loop iteration get a
+child scope; bindings are immutable; early `return` propagates out of nested blocks. If no
+`return` executes, the hook result is `None`, which the existing hook path maps to
+`{"status": "ok"}` (documented, tested in G06).
+
+## 5. Configuration and policy mapping
+
+Graphe is disabled by default (`config.graphe` empty/false), independent of `sym.enabled`. The
+configuration keys are validated at startup:
+
+```json
+{
+  "graphe": {
+    "enabled": true,
+    "principal": "graphe",
+    "maxBehaviourBytes": 131072,
+    "maxDepth": 32,
+    "maxNodes": 1000,
+    "maxLoopItems": 100,
+    "maxOperations": 32,
+    "maxResultBytes": 65536,
+    "timeoutSeconds": 5.0,
+    "maxBindings": 256,
+    "maxEventBytes": 65536,
+    "maxOperationBytes": 65536,
+    "maxValueBytes": 65536,
+    "bindings": [
+      {
+        "subject": "urn:uuid:11111111-1111-4111-8111-111111111111",
+        "hook": "flightDelay",
+        "behaviour": "urn:uuid:9a9a9a9a-9a9a-49a9-89a9-9a9a9a9a9a9a",
+        "revision": 1,
+        "principal": "graphe",
+        "operations": ["invoke"],
+        "targets": ["urn:uuid:22222222-2222-4222-8222-222222222222"],
+        "hooks": ["receiveDelay"]
+      },
+      {
+        "subject": "urn:uuid:22222222-2222-4222-8222-222222222222",
+        "hook": "receiveDelay",
+        "behaviour": "urn:uuid:66666666-6666-4666-8666-666666666666",
+        "revision": 1,
+        "principal": "graphe",
+        "operations": ["get", "patch"],
+        "targets": ["urn:uuid:22222222-2222-4222-8222-222222222222"],
+        "patchPaths": ["/lastDelayMinutes", "/handlingRequested"]
+      }
+    ]
+  }
+}
+```
+
+Policy rules enforced per binding:
+
+- **Principal:** `graphe.principal` is a configured restricted principal (not `operator` or
+  `hook`); each binding must carry it. Every Graphe operation runs with that principal and
+  `admin=False`. The caller's key/session and the behaviour owner's authority are not inherited;
+  ordinary ACL checks on targets still apply (G08).
+- **Exact targets:** `targets` are exact canonical IDs; URLs, aliases, slugs, endpoint bundles and
+  caller-issued route updates are rejected. `operations` limits get/patch/invoke/create; `hooks`
+  limits invoke hook names.
+- **PATCH:** only public `add`/`replace`/`remove`/`test` instructions on the binding's listed
+  `patchPaths`, compared as decoded RFC 6901 token tuples (not string prefixes). `move`/`copy`
+  are rejected in Graphe even though ordinary PATCH supports them. Root, `@`-prefixed fields,
+  `_private` (including ACLs and hooks), `graphe`, `slug`, `hooks` and `acl` are forbidden; a
+  configured `patchPaths` entry naming them is rejected at startup. Ordinary PATCH protection,
+  private-authority rules, versioning and validation still run in the handler.
+- **Invoke:** legacy raw Python/JavaScript hooks are refused for Graphe bindings unless
+  `allowLegacyHooks: true` is explicitly configured for an authorized trusted test; the pure
+  Graphe fixture uses only Graphe descriptors. Local hook descriptors are classified by an
+  internal read; for a remote target the receiver's own scope still applies. In the two-server
+  fixture peers are restricted to the single `invoke` operation and `receiveDelay` hook, so no
+  stronger receiver-side claim is made for Graphe-generated remote writes.
+- **Create:** additive local-only governed operation. Binding policy names `type`, allowed
+  `fields`/types, `required`, optional `acl` (`read`/`write`/`private`) and `context`. The script
+  supplies only plain public data (no `@`, `_`, `graphe`, hooks, ACL, hooks or ID); Morpheus
+  assigns `@id = urn:uuid:<uuid4>` (collision- and route-checked, create-only, never overwrite),
+  `version: 1`, `lastModified`, `@type`, `@context` and `_private.acl`, validates and stores.
+  Remote create is unsupported: SYM's wire operation set is unchanged, and an inbound `create`
+  envelope is rejected with 405 `SYM_UNSUPPORTED` (G10). No `onCreate` hook is applicable because
+  created data cannot contain hooks. The executing principal may subsequently access the created
+  entity through the configured ACL (fixture: `read`/`write` for `owner` and `graphe`).
+- **Section 3.2 verification stage:** `UnsignedOperatorApprovedVerifier.verify(behaviour, binding,
+  ctx)` runs after resolution/validation and before interpretation, returning
+  `{"approved": true, "mode": "operator-approved", "signature": "unsigned",
+  "cryptographic": false}`. `GrapheRuntime.set_verifier()` is the reserved interface for a future
+  signature verifier. GRAPHE-01 makes no cryptographic claim.
+- **Failure mapping:** Graphe errors use codes `GRAPHE_DISABLED`, `GRAPHE_INVALID`,
+  `GRAPHE_UNSUPPORTED`, `GRAPHE_BEHAVIOUR_REVISION`, `GRAPHE_FORBIDDEN`, `GRAPHE_TYPE`,
+  `GRAPHE_MISSING`, `GRAPHE_LIMIT`; downstream operation failures preserve their HTTP status,
+  code and `effect` (for example a SYM timeout 504 `SYM_TIMEOUT` with `effect: "unknown"`), and
+  responses include safe `traceId` and `location`, never private values, credentials or stack
+  traces.
+
+## 6. Limits, budgets and failure semantics
+
+- Defaults as above: 128 KiB behaviour payload, AST depth 32, 1000 evaluated nodes, 100 loop items
+  per loop, 32 dispatched operations, 64 KiB result/value/operation/event caps, 5 s wall time,
+  256 bindings. All are experiment defaults, not permanent protocol limits.
+- One monotonic deadline per local execution; checked before every node/operation and before
+  external calls. A local nested Graphe call (for example Alpha forwards to local P) shares the
+  same local budget; hook depth is inherited from the existing guard; SYM's one-hop guard still
+  refuses nested remote forwarding. Across servers each enforces its own budget and SYM timeout;
+  remaining deadline is not propagated (reported limitation).
+- Exhaustion stops new work. Already committed operations stay committed (no distributed or
+  whole-behaviour transaction); no automatic retry, compensation or exactly-once claim. In-flight
+  commits are not cancelled.
+- Logging: `morpheus.graphe` INFO line per invocation with trace, subject, hook, behaviour,
+  revision, principal, outcome, duration, node/operation counts, local/remote operation counts
+  and verification mode (`operator-approved`). Event payloads, variables, instructions, private
+  fields, secrets and credentials are never logged (G13).
+
+## 7. Two-server experiment and evidence
+
+Fixture (`tests/graphe_support.py`, `examples/graphe_two_server.py`):
+
+- **S** (`urn:uuid:11111111-…`) Shipment on Alpha, `packaging` = P, hook `flightDelay` =
+  `{"runtime":"graphe","behaviour":FWD,"revision":1}`.
+- **FWD** behaviour on Alpha forwards `event.minutes` to `self.packaging` hook `receiveDelay`
+  via `invoke`, then returns the result.
+- **HANDLE** behaviour: reads `thresholdMinutes` via governed `get`, patches P
+  (`lastDelayMinutes` and `handlingRequested` true iff minutes **strictly greater than** the
+  threshold; else false) via governed `patch`, returns the new flag via governed `get`. It is
+  stored locally on the server hosting P: Alpha in trial L, Beta in trial R. FWD and HANDLE are
+  independent entities.
+- **P** Packaging: threshold 60, initial `lastDelayMinutes` 0, `handlingRequested` false, ACL
+  read/write including `owner`, `hook`, `graphe` and `sym:alpha`; hook `receiveDelay` runtime
+  graphe reference to HANDLE revision 1.
+- Alpha peer policy for this experiment allows only Graphe principal `graphe`, target P,
+  operation `invoke`, hook `receiveDelay`; Beta inbound policy allows only target P, operation
+  `invoke`, hook `receiveDelay`; Beta routes nothing onward.
+
+Command and observed result (18 Dec 2026, ~1.2 s for both trials):
+
+```bash
+.venv/bin/python examples/graphe_two_server.py
+```
+
+```json
+{
+  "identical_normalized_results": true,
+  "results": [false, false, true],
+  "local":  {"placement": {"P_on_alpha": true, "P_on_beta": false},
+             "sym_exchanges_outbound": 0, "sym_inbound": 0},
+  "remote": {"placement": {"P_on_alpha": false, "P_on_beta": true},
+             "sym_exchanges_outbound": 3, "sym_inbound": 3},
+  "final_packaging": {"@id": "urn:uuid:22222222-…", "handlingRequested": true,
+                      "lastDelayMinutes": 90, "thresholdMinutes": 60, "version": 4},
+  "final_shipment": {"@id": "urn:uuid:11111111-…", "packaging": "urn:uuid:22222222-…",
+                     "version": 1}
+}
+```
+
+- Normalized results and state match in both arms; 0 SYM exchanges locally, 3 Alpha→Beta
+  `invoke` exchanges remotely (one per input, excluding verification reads); no shadow P on
+  Alpha in R; P version 4 after three patches; S untouched; both trial objects are plain data
+  and the only executable descriptors are Graphe descriptors (no Python/JS code).
+- Example correlated trace (remote arm; same trace id on Alpha outbound and Beta inbound):
+  - Alpha: `graphe subject=S hook=flightDelay behaviour=FWD revision=1 principal=graphe
+    trace=397a19ad-… outcome=ok nodes=8 operations=1 local_ops=0 remote_ops=1
+    verification=operator-approved`
+  - Beta: `graphe subject=P hook=receiveDelay behaviour=HANDLE revision=1 principal=graphe
+    trace=397a19ad-… outcome=ok nodes=18 operations=3 local_ops=3 remote_ops=0
+    verification=operator-approved`
+  - SYM: `sym outbound … operation=invoke status=200 duration_ms=10` and Beta
+    `sym inbound … operation=invoke status=200 duration_ms=7`.
+
+## 8. Test coverage and primitive coverage
+
+```bash
+.venv/bin/python -m pytest -q                            # 148 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 18 passed
+.venv/bin/python -m pytest -q tests/test_graphe.py       # 26 passed
+```
+
+Acceptance mapping:
+
+| ID | Result | Evidence |
+|---|---|---|
+| G01 | passed | disabled default returns 403 `GRAPHE_DISABLED`; legacy Python hook still works; all 104 prior tests still pass |
+| G02 | passed | two subjects share one behaviour, one changes without the other; restart retains both and behaviour version 1 |
+| G03 | passed | unknown behaviour, routed/remote reference, local+routed conflict, unapproved binding, ACL denial, revision mismatch all fail before target ops |
+| G04 | passed | invalid unchosen branch after a would-be patch fails `GRAPHE_INVALID` with location and no change; unit grammar negatives |
+| G05 | passed | unit primitives, strict equality/types, null vs missing, existence; integration thresholds and private inaccessible |
+| G06 | passed | unit let/forEach/if/return scope/ordering; integration early return stops later patch and no-return maps to `{"status":"ok"}` |
+| G07 | passed | authorized patch fields/version/private preserved; root/protected/private/move/copy/outside-allowlist/forbidden target rejected before change |
+| G08 | passed | real result returned through dispatcher; forbidden hook rejected; restricted principal cannot patch write-only-owner P despite operator invocation |
+| G09 | passed | two-server script: identical normalized results [false, false, true], P version 4, 0/3 SYM exchanges, no shadow, no Python/JS descriptors |
+| G10 | passed | governed create assigns UUID/version/ACL, blocks injection/unauthorized create, collision retried without overwrite; remote create rejected 405 `SYM_UNSUPPORTED` |
+| G11 | passed | result-size and node/loop budget limits, hook-depth recursion guard stops cleanly; denied remote hop and early return stop remaining statements |
+| G12 | passed | first patch commits, forbidden invoke fails, later patch not run; SYM timeout 504 `SYM_TIMEOUT` preserves `effect: unknown` with one attempt |
+| G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
+| G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
+
+Primitive coverage (all twelve used/verified):
+
+| Primitive | Coverage |
+|---|---|
+| get | HANDLE threshold and final flag; G05; unit path/missing/denied |
+| equal | unit strict equality, G06 loop branch; G05 |
+| greaterThan | HANDLE threshold boundary 60; G05/unit |
+| lessThan | G05 integration and unit |
+| exists | G05 null/missing; G13 private; unit denied |
+| let | unit and G06 binding/scope |
+| if | HANDLE then/else; G06/G11/G13 |
+| forEach | G06 early return; G11 budget; unit ordering/scoping |
+| patch | HANDLE two-field patches; G07/G09/G12; unit policy |
+| invoke | FWD → P.receiveDelay; G08/G09/G12; unit forbidden hook |
+| create | G10 create/injection/collision; unit payload policy |
+| return | all behaviours; G06 early return; unit no-return mapping |
+
+## 9. Deviations, blockers and honest limits
+
+- **Duplicate JSON keys at parsing boundaries are not detected.** Morpheus's existing JSON
+  boundary (`Flask`/`json.load`) collapses duplicate keys before Graphe sees the tree, so GRAPHE-01
+  validates the parsed tree and cannot reject a duplicate that was already lost. This is a
+  documented deviation from §5.1; no behaviour semantics depend on it.
+- **Signature verification is a reserved interface only** (`UnsignedOperatorApprovedVerifier`,
+  `set_verifier`); operator-approved is not cryptographic verification and no signature is
+  invented or claimed.
+- **Remote limits are not a shared budget.** Local nested Graphe shares the local monotonic
+  budget; across SYM each server enforces its own limits and the existing SYM timeout/size policy.
+  Remaining deadline is not propagated to the peer. In-flight commits are not cancelled.
+- **Receiver-side Graphe PATCH policy claim is narrow:** in the experiment peer scope permits
+  `invoke` only, and P's patches run locally on the authority hosting P under that server's
+  binding policy. If an operator widens peer policy to `patch`, ordinary SYM/ACL/private rules
+  apply; no stronger receiver-side Graphe path policy is claimed for remote Graphe-profile
+  writes.
+- **Legacy raw-code hook exclusion for remote targets:** local target descriptors are inspected
+  and legacy code hooks are refused unless `allowLegacyHooks`; for a remote target the source
+  cannot inspect the receiver's descriptor and relies on the receiver's peer scope and the
+  receiver's own execution rules. The acceptance fixture uses only Graphe descriptors.
+- **`caller` is minimal** (`principal`, `inbound`) and server-attested; `X-Actor` is not treated
+  as proof and no end-to-end user delegation is claimed. `self` is a public snapshot captured at
+  invocation; fresh state must be read with `get` (no silent snapshot mutation).
+- **No `onCreate` hook** fires for a created object because create policy forbids hooks in the
+  payload; created entities are plain data. Creation is local-only; no SYM wire change.
+- **Error statuses:** Graphe policy/disabled errors use 400/403/409 as mapped above; downstream
+  operations preserve their own status. A failed later instruction keeps earlier commits; no
+  rollback/compensation is attempted.
+- Not in this phase: textual syntax, compiler, standalone execution service, arbitrary
+  computation/arithmetic, LLM calls, cryptography, automatic federation, remote code loading,
+  global budgets, production deployment, stable SPEC edits.
+
+**Assessment:** the success criterion is met. The twelve primitives were sufficient for the
+shipment fixture and the two-server comparison worked unchanged with both local and remote
+placement; the explicit policy and limits are enforced before side effects; create works; the
+remaining items above are recorded limitations, not passed-off claims.
+
+## 10. Observations for a possible GRAPHE-02
+
+- **Genuinely needed:** `ref`, `get`, `invoke`, `patch`, `return`, `if`, `greaterThan`,
+  `object`/`array`/`literal`, and `exists` (null vs missing and private absence were both real
+  questions in the fixture). `let` was useful for intermediate results and `as` bindings.
+- **Verbose / awkward:** building a JSON Patch document inside Graphe requires mixing `array`,
+  `object` and `literal` per field; the two-branch if/else duplicates the patch skeleton just to
+  flip one boolean. A future convenience (literal templates with holes, or a patch-specific
+  constructor) would shorten behaviours without changing semantics.
+- **Redundant in the fixture:** `equal`, `lessThan`, `forEach` were not required by the shipment
+  behaviour itself (they were exercised by tests and are natural building blocks); no primitive
+  proved harmful, but the minimum needed for this experiment was smaller than twelve.
+- **Missing / next questions:** boolean `and`/`or`/`not` (not needed yet), arithmetic (deliberately
+  absent; would be needed for counters), a `pick`/path helper to avoid repeated
+  `{"root":"self","path":"/@id"}` expressions, and whether `forEach` iteration scope should allow
+  an accumulator without mutation (immutability makes reduction awkward). Creation worked, but
+  the payload constructor could be simpler; signature verification remains a future stage.

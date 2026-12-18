@@ -1,0 +1,315 @@
+"""GRAPHE-01 unit tests: grammar validation, evaluator semantics and policy checks."""
+import copy
+import math
+
+import pytest
+
+from app.graphe.errors import GrapheError
+from app.graphe.evaluator import Budget, Evaluator, MISSING, json_equal
+from app.graphe.grammar import (DEFAULT_LIMITS, GrammarValidator, json_size,
+                                validate_behaviour_payload)
+from app.graphe.policy import check_patch_document, check_operation, validate_create_payload
+from app.graphe.runtime import GrapheRuntime, UnsignedOperatorApprovedVerifier
+
+LIMITS = dict(DEFAULT_LIMITS)
+
+
+def _validate(instructions, limits=None):
+    validate_behaviour_payload({"language": "graphe/0.1", "instructions": instructions},
+                               dict(limits or LIMITS))
+
+
+class FakeSession:
+    def __init__(self, limits=None, public_self=None, event=None, caller=None,
+                 get_result=None, get_error=None):
+        self.limits = dict(limits or LIMITS)
+        self.budget = Budget(self.limits)
+        self.public_self = public_self or {}
+        self.event = event or {}
+        self.caller = caller or {"principal": "operator", "inbound": False}
+        self.get_result = get_result
+        self.get_error = get_error
+        self.calls = []
+
+    def check_value(self, value, location=None, max_bytes=None):
+        cap = max_bytes or self.limits["maxValueBytes"]
+        if json_size(value) > cap:
+            raise GrapheError("GRAPHE_LIMIT", "value too large", location=location)
+
+    def check_result(self, value, location=None):
+        self.check_value(value, location, max_bytes=self.limits["maxResultBytes"])
+
+    def delegate_get(self, target, location):
+        self.calls.append(("get", target))
+        if self.get_error:
+            raise self.get_error
+        self.budget.tick_operation(location)
+        return copy.deepcopy(self.get_result if self.get_result is not None else {})
+
+    def delegate_patch(self, target, document, location):
+        self.calls.append(("patch", target, document))
+        self.budget.tick_operation(location)
+        return {"@id": target, "version": 2}
+
+    def delegate_invoke(self, target, hook, params, location):
+        self.calls.append(("invoke", target, hook, params))
+        self.budget.tick_operation(location)
+        return {"ok": True}
+
+    def delegate_create(self, payload, location):
+        self.calls.append(("create", payload))
+        self.budget.tick_operation(location)
+        return {"@id": "urn:uuid:new", "version": 1}
+
+
+def _run(instructions, **session_kw):
+    _validate(instructions)
+    session = FakeSession(**session_kw)
+    return Evaluator(session, instructions).run(), session
+
+
+def _expr(expr, **session_kw):
+    result, session = _run([{"return": expr}], **session_kw)
+    return result, session
+
+
+# ---------------------------------------------------------------------- grammar
+def test_grammar_accepts_full_language_shape():
+    instructions = [
+        {"let": {"name": "x", "value": {"literal": {"a": [1, 2, None]}}}},
+        {"if": {"equal": [{"ref": {"root": "vars", "path": "/x"}}, {"ref": {"root": "vars", "path": "/x"}}]},
+         "then": [{"return": {"array": [True, False, "s", 1, 1.5]}}]},
+    ]
+    _validate(instructions)
+
+
+@pytest.mark.parametrize("instructions, code", [
+    ([{"bogus": 1}], "GRAPHE_INVALID"),
+    ([{"let": {"name": "x", "value": {"nope": 1}}}], "GRAPHE_INVALID"),
+    ([{"return": [1, 2]}], "GRAPHE_INVALID"),
+    ([{"return": {"just": "raw object"}}], "GRAPHE_INVALID"),
+    ([{"invoke": {"target": {"literal": "a"}, "hook": "h"}}], "GRAPHE_INVALID"),
+    ([{"if": {"equal": [1, 2]}, "then": [{"return": {"bad": "branch"}}]}], "GRAPHE_INVALID"),
+])
+def test_grammar_rejects_invalid_even_unchosen_branch(instructions, code):
+    with pytest.raises(GrapheError) as exc:
+        _validate(instructions)
+    assert exc.value.code == code
+
+
+def test_grammar_rejects_arity_ref_pointer_and_depth():
+    cases = [
+        [{"return": {"equal": [1]}}],
+        [{"return": {"greaterThan": [1, 2, 3]}}],
+        [{"return": {"ref": {"root": "self", "path": "no-slash"}}}],
+        [{"return": {"ref": {"root": "elsewhere", "path": ""}}}],
+        [{"return": {"ref": {"root": "self", "path": "/~2"}}}],
+    ]
+    for instructions in cases:
+        with pytest.raises(GrapheError) as exc:
+            _validate(instructions)
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"literal": 1}}], limits={**LIMITS, "maxDepth": 2})
+    assert exc.value.code == "GRAPHE_LIMIT"
+
+
+def test_grammar_numeric_and_size_limits():
+    for bad in (math.inf, -math.inf, float("nan"), 2 ** 53):
+        with pytest.raises(GrapheError) as exc:
+            _validate([{"return": {"literal": bad}}])
+        assert exc.value.code in ("GRAPHE_INVALID", "GRAPHE_TYPE")
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"literal": "x" * 100}}], limits={**LIMITS, "maxBehaviourBytes": 30})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError):
+        _validate([{"return": {"literal": {str(i): i for i in range(20)}}},
+                   {"return": {"literal": 1}}], limits={**LIMITS, "maxNodes": 3})
+
+
+# ---------------------------------------------------------------------- evaluator
+def test_literals_constructors_refs_and_equality():
+    result, _ = _expr({"object": {
+        "a": 1, "b": True, "c": None,
+        "obj": {"literal": {"raw": [1, 2]}},
+        "arr": {"array": [1, {"ref": {"root": "event", "path": "/minutes"}}]},
+        "self": {"ref": {"root": "self", "path": "/packaging"}},
+    }}, event={"minutes": 90}, public_self={"packaging": "urn:uuid:p"})
+    assert result == {"a": 1, "b": True, "c": None, "obj": {"raw": [1, 2]},
+                      "arr": [1, 90], "self": "urn:uuid:p"}
+
+    assert json_equal(True, 1) is False
+    assert json_equal(1, 1.0) is True
+    assert json_equal([1, {"a": True}], [1, {"a": True}]) is True
+    assert json_equal(None, None) is True
+    assert json_equal("1", 1) is False
+
+    result, _ = _expr({"equal": [True, 1]})
+    assert result is False
+    result, _ = _expr({"equal": [1, 1.0]})
+    assert result is True
+
+
+def test_comparisons_and_exists_null_vs_missing():
+    assert _expr({"greaterThan": [3, 2]})[0] is True
+    assert _expr({"lessThan": [2, 2]})[0] is False
+    for expr in ({"greaterThan": [True, 1]}, {"lessThan": ["2", 1]},
+                 {"greaterThan": [{"literal": math.inf}, 1]}):
+        with pytest.raises(GrapheError) as exc:
+            _expr(expr)
+        assert exc.value.code == "GRAPHE_TYPE"
+
+    result, _ = _expr({"exists": {"ref": {"root": "event", "path": "/present"}}},
+                      event={"present": None})
+    assert result is True
+    result, _ = _expr({"exists": {"ref": {"root": "event", "path": "/missing"}}}, event={})
+    assert result is False
+    with pytest.raises(GrapheError) as exc:
+        _expr({"ref": {"root": "event", "path": "/missing"}}, event={})
+    assert exc.value.code == "GRAPHE_MISSING"
+
+
+def test_get_path_selection_and_denied_get_inside_exists():
+    payload = {"@id": "urn:uuid:p", "thresholdMinutes": 60, "flag": False}
+    assert _expr({"get": {"target": "urn:uuid:p", "path": "/thresholdMinutes"}},
+                 get_result=payload)[0] == 60
+    assert _expr({"exists": {"get": {"target": "urn:uuid:p", "path": "/nope"}}},
+                 get_result=payload)[0] is False
+    denied = GrapheError("GRAPHE_FORBIDDEN", "denied")
+    with pytest.raises(GrapheError) as exc:
+        _expr({"exists": {"get": {"target": "urn:uuid:p", "path": "/nope"}}},
+              get_error=denied)
+    assert exc.value.code == "GRAPHE_FORBIDDEN"
+
+
+def test_let_foreach_if_return_and_lexical_scoping():
+    instructions = [
+        {"let": {"name": "x", "value": 1}},
+        {"if": True, "then": [
+            {"let": {"name": "y", "value": {"ref": {"root": "vars", "path": "/x"}}}},
+            {"return": {"object": {"x": {"ref": {"root": "vars", "path": "/x"}},
+                                    "y": {"ref": {"root": "vars", "path": "/y"}}}}},
+        ]},
+        {"return": "unreachable"},
+    ]
+    result, _ = _run(instructions)
+    assert result == {"x": 1, "y": 1}
+
+    # Branch bindings disappear, and shadowing is not allowed.
+    instructions = [
+        {"let": {"name": "x", "value": 1}},
+        {"if": True, "then": [{"let": {"name": "inner", "value": 2}}]},
+        {"return": {"exists": {"get": {"target": "urn:uuid:p", "path": "/x"}}}},
+    ]
+    result, _ = _run(instructions, get_result={"x": 9})
+    assert result is True
+    with pytest.raises(GrapheError) as exc:
+        _run([{"let": {"name": "x", "value": 1}}, {"let": {"name": "x", "value": 2}},
+              {"return": 1}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+    # forEach order, early return, and a fresh child scope per iteration.
+    instructions = [
+        {"forEach": {"items": {"array": [1, 2, 3]}, "as": "item", "do": [
+            {"if": {"equal": [{"ref": {"root": "vars", "path": "/item"}}, 2]},
+             "then": [{"return": {"ref": {"root": "vars", "path": "/item"}}}]},
+        ]}},
+        {"return": 0},
+    ]
+    assert _run(instructions)[0] == 2
+
+    with pytest.raises(GrapheError) as exc:
+        _run([{"forEach": {"items": {"literal": [1] * 101}, "as": "i", "do": []}},
+              {"return": 1}], limits={**LIMITS, "maxLoopItems": 100})[0]
+    assert exc.value.code == "GRAPHE_LIMIT"
+
+
+def test_no_return_maps_to_none_and_budget_limits():
+    assert _run([{"let": {"name": "x", "value": 1}}])[0] is None
+    with pytest.raises(GrapheError) as exc:
+        _run([{"return": 1}, {"return": 2}], limits={**LIMITS, "maxNodes": 1})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _expr("x" * 100, limits={**LIMITS, "maxResultBytes": 20})
+    assert exc.value.code == "GRAPHE_LIMIT"
+
+
+def test_ops_are_only_statements_and_order_and_results_bind():
+    result, session = _run([
+        {"invoke": {"target": "urn:uuid:t", "hook": "h", "params": {"object": {"a": 1}}}, "as": "r"},
+        {"patch": {"target": "urn:uuid:t", "document": {"literal": [
+            {"op": "replace", "path": "/flag", "value": True}]}}, "as": "p"},
+        {"return": {"object": {"r": {"ref": {"root": "vars", "path": "/r"}},
+                               "p": {"ref": {"root": "vars", "path": "/p"}}}}},
+    ])
+    assert result["r"] == {"ok": True}
+    assert result["p"]["@id"] == "urn:uuid:t"
+    assert [c[0] for c in session.calls] == ["invoke", "patch"]
+
+
+def test_signature_stage_is_explicitly_unsigned_operator_approved():
+    runtime = GrapheRuntime({"enabled": False})
+    report = runtime.verifier.verify({}, {}, {})
+    assert report == {"approved": True, "mode": "operator-approved",
+                      "signature": "unsigned", "cryptographic": False}
+    with pytest.raises(Exception):
+        runtime.set_verifier(object())
+
+
+# ---------------------------------------------------------------------- policy
+BINDING = {
+    "operations": ["get", "patch", "invoke", "create"],
+    "targets": ["urn:uuid:t"],
+    "hooks": ["receiveDelay"],
+    "patchPaths": ["/lastDelayMinutes", "/handlingRequested"],
+    "_patch_path_tokens": [("lastDelayMinutes",), ("handlingRequested",)],
+    "create": {"type": "HandlingRequest", "fields": {"minutes": "integer"},
+               "required": ["minutes"], "acl": {}, "context": "urn:graphe:0.1"},
+}
+
+
+def test_policy_checks_targets_hooks_and_patch_paths():
+    check_operation(BINDING, "get", target="urn:uuid:t")
+    for kwargs in ({"operation": "get", "target": "urn:uuid:other"},
+                   {"operation": "get", "target": "t"},
+                   {"operation": "invoke", "target": "urn:uuid:t", "hook": "other"},
+                   {"operation": "delete", "target": "urn:uuid:t"}):
+        op = kwargs.pop("operation")
+        with pytest.raises(GrapheError) as exc:
+            check_operation(BINDING, op, **kwargs)
+        assert exc.value.code == "GRAPHE_FORBIDDEN" or exc.value.code == "GRAPHE_TYPE"
+    check_patch_document([
+        {"op": "replace", "path": "/lastDelayMinutes", "value": 90},
+        {"op": "test", "path": "/handlingRequested", "value": False},
+    ], BINDING)
+    for document in (
+        [{"op": "move", "from": "/lastDelayMinutes", "path": "/handlingRequested"}],
+        [{"op": "copy", "from": "/lastDelayMinutes", "path": "/handlingRequested"}],
+        [{"op": "replace", "path": "/_private/acl/write", "value": ["x"]}],
+        [{"op": "replace", "path": "/@id", "value": "urn:uuid:evil"}],
+        [{"op": "replace", "path": "/graphe", "value": "{}"}],
+        [{"op": "replace", "path": "", "value": {}}],
+        [{"op": "replace", "path": "/thresholdMinutes", "value": 1}],
+        [{"op": "replace", "path": "/lastDelayMinutes/x", "value": 1}],
+    ):
+        with pytest.raises(GrapheError) as exc:
+            check_patch_document(document, BINDING)
+        assert exc.value.code in ("GRAPHE_FORBIDDEN", "GRAPHE_UNSUPPORTED", "GRAPHE_INVALID")
+
+
+def test_create_payload_policy_blocks_control_and_wrong_types():
+    policy = BINDING["create"]
+    assert validate_create_payload({"minutes": 90}, policy, LIMITS) == {"minutes": 90}
+    for payload, code in (
+        ({"minutes": "90"}, "GRAPHE_TYPE"),
+        ({"minutes": True}, "GRAPHE_TYPE"),
+        ({"other": 1}, "GRAPHE_FORBIDDEN"),
+        ({"@id": "urn:uuid:x", "minutes": 1}, "GRAPHE_FORBIDDEN"),
+        ({"_private": {}, "minutes": 1}, "GRAPHE_FORBIDDEN"),
+        ({"graphe": {}, "minutes": 1}, "GRAPHE_FORBIDDEN"),
+    ):
+        with pytest.raises(GrapheError) as exc:
+            validate_create_payload(payload, policy, LIMITS)
+        assert exc.value.code == code
+    with pytest.raises(GrapheError) as exc:
+        validate_create_payload({}, policy, LIMITS)
+    assert exc.value.code == "GRAPHE_MISSING"

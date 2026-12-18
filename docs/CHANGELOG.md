@@ -96,3 +96,39 @@ entry, 19 `Requirement` objects, 57 `Clause` objects, and the hook sets `hooks/r
 The exceptions are archive paths and notes that merely use the word: nothing else was touched.
 `docs/evidence.md` survives the register it was seeded from, because its content is the mapping,
 not the objects.
+### CH-006 · 2026-12-18 · finding · experimental PATCH and SYM-01 layer (no stable SPEC amendment)
+
+**Experimental additions on the `sym-01` line, disabled by default; `docs/SPEC.md` is not amended.**
+The branch is reconciled to the latest Morpheus baseline (`zeptosphere/morpheus` `main`
+`f0c93e31`, including SPEC-5 errata E01 — omitted populated `_private` survives PUT — and the
+17 December docs/proposal set). It then adds `PATCH /objects/{id}` implementing the owner-confirmed
+**SPEC-6 draft 3** contract (JSON Patch, atomic apply/test, protected identity/server/structural
+fields, one revision and one `onUpdate` per committed change, status map 400/403/404/409/415/422,
+`Accept-Patch` on OPTIONS) and the optional SYM-01 multi-server layer (`app/sym/`,
+`POST /sym/v1/operations`, configured peers/routes, governed `entity.get/patch/invoke` for Python
+hooks). Private-state governance is enforced by explicit `_private.acl.private` authority (the
+local owner credential is administrator; peers/hooks need an explicit grant), and inbound SYM
+rejects a locally present entity that is also routed to another authority (409
+`SYM_ROUTE_CONFLICT`). Both remain experimental and are not represented as stable contracts.
+Tests: **104 passed** (78 reconciled baseline + `tests/test_patch.py` 14 +
+`tests/test_sym_unit.py` 9 + `tests/test_sym.py` 3). Implementation, baseline reconciliation,
+acceptance coverage and limits: `docs/SYM-01.md`.
+
+### CH-007 · 2026-12-18 · finding · experimental GRAPHE-01 structured-behaviour adapter (no stable SPEC amendment)
+
+**Experimental addition on the `graphe-01` line, disabled by default and independent of
+`sym.enabled`; `docs/SPEC.md` is not amended.** A behaviour is an ordinary persistent entity
+carrying a public `graphe` payload (`language: graphe/0.1`, JSON expression/statement tree); a
+subject hook may reference it additively with
+`{"runtime":"graphe","behaviour":"<exact id>","revision":N}` in its existing `_private.hooks`
+location. Morpheus validates the whole tree before execution, resolves the approved exact local
+behaviour revision through the governed read path, runs a bounded interpreter with operator-
+managed binding allowlists (exact targets, operations, hook names, public PATCH paths,
+local-only create fields) under a restricted principal, and delegates every get/patch/invoke/
+create through the existing dispatcher (SYM included). Twelve initial primitives, no textual
+syntax, no raw code/load/save bypass, no remote code loading, no cryptography (the verification
+stage reports operator-approved / unsigned). Tests: **148 passed** (104 reconciled baseline +
+`tests/test_graphe_unit.py` 18 + `tests/test_graphe.py` 26), including the single-command
+two-server trial (`examples/graphe_two_server.py`) with identical normalized results and 0/3
+SYM exchanges for local/remote placement. Report, syntax, policy, coverage and deviations:
+`docs/GRAPHE-01.md`.

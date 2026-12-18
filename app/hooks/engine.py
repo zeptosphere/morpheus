@@ -13,6 +13,8 @@ import os
 import subprocess
 import tempfile
 
+from ..sym.context import OpContext, bind, get_context, new_uuid
+
 
 class HookError(Exception):
     pass
@@ -98,6 +100,15 @@ def check_hooks(obj):
             # resolved and checked when the hook is called. Compiling it here is what
             # made hooks by reference unstorable.
             continue
+        if isinstance(hook, dict) and hook.get("runtime") == "graphe":
+            # GRAPHE-01 additive descriptor: {"runtime":"graphe","behaviour":id,"revision":n}
+            if not isinstance(hook.get("behaviour"), str) or not hook.get("behaviour"):
+                return {"msg": "Hook %r: graphe descriptor needs a behaviour id" % name, "hook": name}
+            rev = hook.get("revision")
+            if not isinstance(rev, int) or isinstance(rev, bool) or rev < 1:
+                return {"msg": "Hook %r: graphe descriptor needs a positive revision" % name,
+                        "hook": name}
+            continue
         language = (hook.get("language") or "python").lower()
         if language != "python":
             continue
@@ -108,10 +119,14 @@ def check_hooks(obj):
 
 
 class HookEngine:
-    def __init__(self, timeout_ms=2000, max_memory=10 * 1024 * 1024, injected_globals=None):
+    def __init__(self, timeout_ms=2000, max_memory=10 * 1024 * 1024, injected_globals=None,
+                 hook_principal="hook", max_hook_depth=8, graphe_runtime=None):
         self.timeout_ms = timeout_ms
         self.max_memory = max_memory
         self.injected_globals = injected_globals or {}
+        self.hook_principal = hook_principal
+        self.max_hook_depth = max_hook_depth
+        self.graphe_runtime = graphe_runtime
 
     # ------------------------------------------------------------------ resolve
     def resolve(self, obj, hook_name, load_func):
@@ -129,20 +144,37 @@ class HookEngine:
             hook = ref_obj.get("_private", {}).get("hooks", {}).get(ref_hook)
             if hook is None:
                 raise HookError("$ref target '%s#%s' not found" % (ref_obj_id, ref_hook))
-        if isinstance(hook, dict) and "code" in hook:
+        if isinstance(hook, dict) and (hook.get("runtime") == "graphe" or "code" in hook):
             return hook
         raise HookError("Hook '%s' has no code" % hook_name)
 
     # ------------------------------------------------------------------ execute
     def execute_hook(self, obj, hook_name, params, save_func, load_func, delete_func):
         hook = self.resolve(obj, hook_name, load_func)
+        parent = get_context()
+        depth = (parent.depth if parent else 0) + 1
+        if depth > self.max_hook_depth:
+            raise HookError("maximum hook execution depth exceeded")
+        if isinstance(hook, dict) and hook.get("runtime") == "graphe":
+            if self.graphe_runtime is None:
+                raise HookError("Graphe runtime is not configured")
+            return self.graphe_runtime.execute(obj, hook_name, hook, params, parent, depth)
         language = (hook.get("language") or "python").lower()
         code = hook["code"]
-        if language == "python":
-            return self._run_python(obj, code, params, save_func, load_func, delete_func)
-        if language in ("js", "javascript"):
-            return self._run_javascript(obj, code, params, save_func)
-        raise HookError("Unsupported hook language: %s" % language)
+        ctx = OpContext(
+            principal=self.hook_principal,
+            actor=self.hook_principal,
+            trace_id=parent.trace_id if parent and parent.trace_id else new_uuid(),
+            inbound=bool(parent and parent.inbound),
+            hook=True,
+            depth=depth,
+        )
+        with bind(ctx):
+            if language == "python":
+                return self._run_python(obj, code, params, save_func, load_func, delete_func)
+            if language in ("js", "javascript"):
+                return self._run_javascript(obj, code, params, save_func)
+            raise HookError("Unsupported hook language: %s" % language)
 
     # ------------------------------------------------------------------ python
     def _run_python(self, obj, code, params, save_func, load_func, delete_func):

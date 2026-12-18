@@ -1,0 +1,120 @@
+"""One dispatcher for client, hook-originated and inbound SYM operations (SYM-01).
+
+Resolution, authorization, execution and transport are separate stages.  Local
+operations reuse the server's existing handlers; remote operations cross the SYM
+transport only through an operator-configured route and peer.
+"""
+from __future__ import annotations
+
+from .errors import SymError
+
+
+class Dispatcher:
+    def __init__(self, sym, storage, resolve_local, local_get, local_patch, local_invoke,
+                 local_create=None):
+        self.sym = sym
+        self.storage = storage
+        self.resolve_local = resolve_local
+        self.local_get = local_get
+        self.local_patch = local_patch
+        self.local_invoke = local_invoke
+        self.local_create = local_create
+
+    # ------------------------------------------------------------------ conflicts
+
+    def _check_conflict(self, oid):
+        if self.sym.enabled and self.sym.authority_of(oid):
+            raise SymError(409, "SYM_ROUTE_CONFLICT",
+                           "entity %s exists locally and is also routed to a peer" % oid)
+
+    def _route(self, ref):
+        if not self.sym.enabled or not isinstance(ref, str) or ":" not in ref:
+            return None
+        return self.sym.authority_of(ref)
+
+    # ------------------------------------------------------------------ client / hook operations
+
+    def dispatch_get(self, ref, ctx):
+        if not isinstance(ref, str) or not ref:
+            return 404, {"msg": "Not Found", "@id": ref}
+        obj = self.resolve_local(ref)
+        if obj is not None:
+            self._check_conflict(obj.get("@id"))
+            return self.local_get(obj, ctx)
+        authority = self._route(ref)
+        if authority:
+            return self._remote(authority, ref, "get", {}, ctx)
+        return 404, {"msg": "Not Found", "@id": ref}
+
+    def dispatch_patch(self, oid, patch, ctx):
+        if not isinstance(oid, str) or not oid:
+            return 404, {"msg": "Not Found", "@id": oid}
+        existing = self.storage.load(oid)
+        if existing is not None:
+            self._check_conflict(oid)
+            return self.local_patch(oid, patch, ctx)
+        authority = self._route(oid)
+        if authority:
+            return self._remote(authority, oid, "patch", {"patch": patch}, ctx)
+        return 404, {"msg": "Not Found", "@id": oid}
+
+    def dispatch_invoke(self, ref, hook, params, ctx):
+        if not isinstance(ref, str) or not ref:
+            return 404, {"msg": "Not Found", "@id": ref}
+        obj = self.resolve_local(ref)
+        if obj is not None:
+            self._check_conflict(obj.get("@id"))
+            return self.local_invoke(obj, hook, params, ctx)
+        authority = self._route(ref)
+        if authority:
+            return self._remote(authority, ref, "invoke", {"hook": hook, "params": params}, ctx)
+        return 404, {"msg": "Not Found", "@id": ref}
+
+    def dispatch_create(self, payload, policy, ctx):
+        """Additive local-only governed creation (GRAPHE-01); not a SYM wire opcode.
+
+        There is no target, route lookup, authority selection or remote forwarding
+        here.  The local handler owns ID assignment, validation and persistence.
+        """
+        if self.local_create is None:
+            return 501, {"msg": "governed local create is not implemented",
+                         "code": "GRAPHE_UNSUPPORTED"}
+        return self.local_create(payload, policy, ctx)
+
+    # ------------------------------------------------------------------ inbound SYM operations
+
+    def dispatch_inbound(self, operation, target, args, ctx):
+        """Execute an authenticated inbound SYM operation on an exact local target only."""
+        obj = self.storage.load(target)
+        if obj is None:
+            return 404, {"msg": "Not Found", "@id": target}
+        # A local object that is also registered as belonging to another authority is a
+        # routing conflict even for an inbound peer call; fail closed rather than pick a copy.
+        if self.sym.enabled and self.sym.authority_of(target):
+            raise SymError(409, "SYM_ROUTE_CONFLICT",
+                           "entity %s exists locally and is also routed to a peer" % target)
+        if operation == "get":
+            return self.local_get(obj, ctx)
+        if operation == "patch":
+            return self.local_patch(target, args.get("patch"), ctx)
+        if operation == "invoke":
+            return self.local_invoke(obj, args.get("hook"), args.get("params") or {}, ctx)
+        raise SymError(405, "SYM_UNSUPPORTED", "unsupported operation")
+
+    # ------------------------------------------------------------------ remote exchange
+
+    def _remote(self, authority, target, operation, args, ctx):
+        if ctx.inbound:
+            raise SymError(400, "SYM_UNSUPPORTED",
+                           "nested remote forwarding is not supported in SYM-01")
+        peer = self.sym.peer(authority)
+        if peer is None:
+            raise SymError(503, "SYM_UNAVAILABLE",
+                           "no configured peer for authority %s" % authority)
+        hook = args.get("hook") if operation == "invoke" else None
+        if not peer.allows_outbound(ctx.principal, target, operation, hook):
+            raise SymError(403, "SYM_FORBIDDEN",
+                           "principal %s may not use the peer mapping for %s on %s"
+                           % (ctx.principal, operation, target))
+        envelope = self.sym.build_envelope(authority, target, operation, args, ctx.trace_id)
+        return self.sym.exchange(peer, envelope)
