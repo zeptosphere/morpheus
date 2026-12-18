@@ -57,7 +57,7 @@ operations. There are no Python or JavaScript Radar hooks.
   principals allowed to see the complete index.
 - **Budgets** — existing node, loop-item, binding, operation, time and value-size limits apply.
   A deliberately small node budget makes scan fail `GRAPHE_LIMIT` before touching the Radar.
-  The full-size m1 experiment raised limits for the 340-note collection.
+  The full-size m1 experiment raised limits for the 490-object local store (458 title-bearing objects indexed).
 
 ## 4. Acceptance evidence
 
@@ -96,7 +96,7 @@ The demo output includes `scan_count: 3`, `search_cold` and `search_COLD_ignoreC
 - **Full index replacement** works with one `patch` on `/index` and `/lastScan`; there is no
   incremental index maintenance and no concurrency guard beyond ordinary Morpheus versioning.
 - **Map/filter temporaries** are scoped and immutable, as required; no accumulators were exposed.
-  The 340-note scan needed larger `maxNodes`/`maxBindings`/`maxLoopItems` because each map and
+  The 490-object scan (458 indexed) needed larger `maxNodes`/`maxBindings`/`maxLoopItems` because each map and
   filter element charges nodes and bindings.
 - **Searchable text** assumes the invocation passes `event.text`; a missing text raises
   `GRAPHE_MISSING` rather than returning no matches. The behaviour stays a pure filter and does
