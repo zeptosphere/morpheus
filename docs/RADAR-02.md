@@ -20,7 +20,7 @@ Live m1 entity:
   "scope": "local",
   "capabilities": ["incomingRelationships", "outgoingRelationships", "unresolvedRelationships"],
   "lastScan": "2026-12-18T19:23:51Z",
-  "statistics": {"entitiesScanned": 508, "relationshipsFound": 1593, "unresolvedRelationships": 90},
+  "statistics": {"entitiesScanned": 509, "relationshipsFound": 1593, "unresolvedRelationships": 90},
   "index": [{"source": "…", "target": "…", "path": "/…", "resolved": true}]
 }
 ```
@@ -86,10 +86,10 @@ The live space contains real objects, the other Radars, and eight `radar-demo/�
 (Topic, Notes, Translator, Text tools, Travel planner, Trip, old map) created for the Radar
 Explorer application. `scan` indexed:
 
-- **508 entities scanned**
+- **509 entities scanned**
 - **1,593 relationships found**
 - **90 unresolved relationships**
-- elapsed **1.98 s**; `lastScan: 2026-12-18T19:23:51Z`
+- elapsed **2.33 s**; `lastScan: 2026-12-18T19:23:51Z`
 
 The high count includes references stored in other Radars' public indices and in public
 behaviour descriptions/instructions; the sample objects alone contribute 11 edges, for

@@ -43,7 +43,7 @@ Eight objects were seeded under `radar-demo/…` (source:
 - `radar-demo/old-map` — Note, title “Old map of Sri Lanka”, `supersededBy` the trip
 
 After seeding, the live Radars were rescanned: Title Radar 466 titles; Capability Radar 11
-capabilities across 6 entities; Relationship Radar 508 entities, 1,593 relationships, 90
+capabilities across 6 entities; Relationship Radar 509 entities (after the Application entity was added; 508 before it), 1,593 relationships, 90
 unresolved (the sample trip contributes 5 outgoing edges, one unresolved).
 
 ## Deployment
