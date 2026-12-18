@@ -190,3 +190,16 @@ grammar, evaluator, local query and unit tests updated; 159 tests pass. The Rada
 was rebound to `queryTypes: ["*"]` and now indexes every visible object with a `title`
 (Note, Document and so on), not just Notes; a Document fixture and all-objects assertions were
 added to `tests/test_radar.py` and `examples/radar_demo.py`; `docs/RADAR-01.md` updated.
+
+### CH-013 · 2026-12-18 · finding · BEHAVIOUR-INTERFACE-01: declarative interface on Graphe behaviour entities
+
+Added the declarative `description` + `interface` convention for Graphe behaviour entities
+(format version `1.0`; subject/parameters/returns value descriptors; effects vocabulary
+`get`, `query`, `patch`, `create`, `invoke`; optional preconditions/examples). No Morpheus API,
+Graphe expression, runtime type-enforcement or authority change; legacy JS/Python hooks are
+untouched. Live m1 Graphe behaviours (Hello fetcher, Query notes, Title Radar scan/search/
+describe) and test/demo fixtures now carry accurate declarations; each live edit was a normal
+entity revision followed by owner approval under the existing governance mechanism. Two tests
+added: interface discovery via ordinary Graphe `query` of `Behaviour`, and interface edit →
+revision bump → approval required. Full suite **161 passed**. Convention and examples:
+`docs/BEHAVIOUR-INTERFACE-01.md`.

@@ -145,6 +145,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Explore the experimental SYM-01 multi-server layer (disabled by default) | [SYM-01 implementation report](docs/SYM-01.md) |
 | Explore the experimental GRAPHE-01 structured-behaviour adapter (disabled by default) | [GRAPHE-01 implementation report](docs/GRAPHE-01.md) |
 | Run the RADAR-01 Title Radar experiment (Radar entity + Graphe behaviours) | [RADAR-01 report](docs/RADAR-01.md) · `examples/radar_demo.py` |
+| Declare Graphe behaviour interfaces for discovery and reuse | [BEHAVIOUR-INTERFACE-01](docs/BEHAVIOUR-INTERFACE-01.md) |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
 **Known PUT exception.** Omit `_private` to preserve existing private data. Sending an empty section clears it. See [SPEC-5 errata](docs/ERRATA.md).

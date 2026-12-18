@@ -89,12 +89,102 @@ def describe_payload():
     }
 
 
+
+
+def _entry_descriptor():
+    return {
+        "type": "object",
+        "description": "Index entry.",
+        "properties": {
+            "entity": {"type": "entityReference", "description": "Canonical identity of the indexed entity."},
+            "type": {"type": "string", "description": "Entity @type."},
+            "title": {"type": "string", "description": "Indexed title."},
+        },
+    }
+
+
+def _radar_subject():
+    return {
+        "index": {"type": "array", "description": "Current searchable index.", "required": True,
+                  "items": _entry_descriptor()},
+        "lastScan": {"type": "any", "required": False,
+                     "description": "UTC ISO 8601 time of the last completed scan, or null before the first scan."},
+    }
+
+
+RADAR_INTERFACES = {
+    SCAN_ID: {
+        "description": "Rebuilds the Title Radar index from all visible local objects carrying a title and records the scan time.",
+        "interface": {
+            "version": "1.0",
+            "subject": _radar_subject(),
+            "parameters": {},
+            "returns": {"type": "integer", "description": "Number of indexed entities."},
+            "effects": ["query", "patch"],
+            "preconditions": ["The Graphe principal must be able to see local objects carrying a title."],
+            "examples": [{"description": "Rebuild the index from the local object space.",
+                          "parameters": {}, "result": 3}],
+        },
+    },
+    SEARCH_ID: {
+        "description": "Returns Title Radar index entries whose title contains the supplied text, ignoring case.",
+        "interface": {
+            "version": "1.0",
+            "subject": _radar_subject(),
+            "parameters": {"text": {"type": "string", "description": "Search text.", "required": True}},
+            "returns": {"type": "array", "description": "Matching index entries.",
+                        "items": _entry_descriptor()},
+            "effects": [],
+            "examples": [{"description": "Find entries about cold climates.",
+                          "parameters": {"text": "COLD"},
+                          "result": [{"entity": "urn:uuid:example", "type": "Note",
+                                     "title": "Travelling in cold climates"}]}],
+        },
+    },
+    DESCRIBE_ID: {
+        "description": "Returns a structured description of the Title Radar, its capabilities and the current index state.",
+        "interface": {
+            "version": "1.0",
+            "subject": _radar_subject(),
+            "parameters": {},
+            "returns": {
+                "type": "object",
+                "description": "Structured description of the Radar.",
+                "properties": {
+                    "name": {"type": "string", "description": "Radar name."},
+                    "type": {"type": "string", "description": "Entity type."},
+                    "scope": {"type": "string", "description": "Discovery scope."},
+                    "capabilities": {"type": "array", "description": "Supported search capabilities.",
+                                     "items": {"type": "string"}},
+                    "indexSize": {"type": "integer", "description": "Number of entries in the index."},
+                    "lastScan": {"type": "any", "description": "UTC ISO 8601 time of the last completed scan, or null."},
+                    "search": {"type": "object", "description": "Search hook description.",
+                               "properties": {"hook": {"type": "string"}, "parameter": {"type": "string"},
+                                              "matching": {"type": "string"}}},
+                },
+            },
+            "effects": [],
+            "examples": [{"description": "Describe an indexed Radar.",
+                          "parameters": {},
+                          "result": {"name": "Title Radar", "type": "Radar", "scope": "local",
+                                     "capabilities": ["titleSearch"], "indexSize": 3,
+                                     "lastScan": "2026-12-18T17:06:47Z",
+                                     "search": {"hook": "search", "parameter": "text",
+                                                "matching": "case-insensitive substring on title"}}}],
+        },
+    },
+}
+
+
 def behaviour_object(oid, name, payload):
+    meta = RADAR_INTERFACES[oid]
     return {
         "@context": CONTEXT,
         "@type": "Behaviour",
         "@id": oid,
         "name": name,
+        "description": meta["description"],
+        "interface": copy.deepcopy(meta["interface"]),
         "graphe": copy.deepcopy(payload),
     }
 

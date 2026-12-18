@@ -18,9 +18,9 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **159 passed** — 104 baseline + 24 Graphe unit (`tests/test_graphe_unit.py`)
-  + 29 Graphe integration (`tests/test_graphe.py`) + 2 RADAR-01 acceptance tests
-  (`tests/test_radar.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
+- **Final suite:** **161 passed** — 104 baseline + 24 Graphe unit (`tests/test_graphe_unit.py`)
+  + 29 Graphe integration (`tests/test_graphe.py`) + 4 RADAR-01 acceptance tests
+  (`tests/test_radar.py`, including two behaviour-interface tests), including the two-server script, the `query`/`map`/`filter`/`contains`/
   `count`/`now` extensions and the operator reapproval endpoint (originally 148 at the first
   report; see CH-008–CH-011).
 
@@ -354,7 +354,7 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 159 passed
+.venv/bin/python -m pytest -q                            # 161 passed
 .venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 24 passed
 .venv/bin/python -m pytest -q tests/test_graphe.py       # 29 passed
 .venv/bin/python -m pytest -q tests/test_radar.py        # 2 passed

@@ -159,3 +159,74 @@ def test_radar_governance_and_limits(tmp_path):
     assert r.status_code in (401, 302)
     r = c3.post("/objects/%s/hooks/scan" % rs.RADAR_ID, json={})
     assert r.status_code in (401, 302)
+
+
+def test_behaviour_interfaces_are_discoverable_via_graphe_query(tmp_path):
+    catalog_subject = "urn:uuid:80000000-0000-4000-8000-000000000090"
+    catalog_behaviour = "urn:uuid:80000000-0000-4000-8000-000000000091"
+    cfg = rs.graphe_config()
+    cfg["bindings"].append({
+        "subject": catalog_subject, "hook": "listBehaviours", "behaviour": catalog_behaviour,
+        "revision": 1, "principal": "graphe", "operations": ["query"],
+        "queryTypes": ["Behaviour"],
+    })
+    client = _app(tmp_path, cfg)
+    _provision(client)
+    _put(client, catalog_behaviour, {
+        "@context": rs.CONTEXT, "@type": "Behaviour", "@id": catalog_behaviour,
+        "name": "Behaviour catalogue",
+        "description": "Lists Graphe behaviour entities with their interface declarations.",
+        "interface": {
+            "version": "1.0", "subject": {}, "parameters": {},
+            "returns": {"type": "array", "description": "Behaviour entities.",
+                        "items": {"type": "entityReference"}},
+            "effects": ["query"],
+        },
+        "graphe": {"language": "graphe/0.1",
+                   "instructions": [{"return": {"query": {"type": "Behaviour"}}}]},
+    })
+    _put(client, catalog_subject, {
+        "@context": rs.CONTEXT, "@type": "Subject", "@id": catalog_subject,
+        "name": "Behaviour catalogue subject",
+        "_private": {"hooks": {"listBehaviours": {
+            "runtime": "graphe", "behaviour": catalog_behaviour, "revision": 1}}},
+    })
+    r = client.post("/objects/%s/hooks/listBehaviours" % catalog_subject,
+                    json={}, headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    found = {b["@id"]: b for b in r.get_json()}
+    assert {rs.SCAN_ID, rs.SEARCH_ID, rs.DESCRIBE_ID, catalog_behaviour} <= set(found)
+    for bid in (rs.SCAN_ID, rs.SEARCH_ID, rs.DESCRIBE_ID, catalog_behaviour):
+        b = found[bid]
+        assert b["description"]
+        iface = b["interface"]
+        assert iface["version"] == "1.0"
+        assert isinstance(iface["subject"], dict)
+        assert isinstance(iface["parameters"], dict)
+        assert isinstance(iface["returns"], dict)
+        assert isinstance(iface["effects"], list)
+    scan = found[rs.SCAN_ID]["interface"]
+    assert scan["effects"] == ["query", "patch"]
+    assert scan["subject"]["index"]["required"] is True
+    search = found[rs.SEARCH_ID]["interface"]
+    assert search["parameters"]["text"]["required"] is True
+    assert search["returns"]["items"]["type"] == "object"
+
+
+def test_interface_update_is_a_new_revision_subject_to_approval(tmp_path):
+    client = _app(tmp_path, rs.graphe_config())
+    _provision(client)
+    changed = rs.behaviour_object(rs.SCAN_ID, "Title Radar — scan", rs.scan_payload())
+    changed["interface"]["description"] = "Rebuilds the Title Radar index from all visible titled objects."
+    _put(client, rs.SCAN_ID, changed)
+    assert _get(client, rs.SCAN_ID)["version"] == 2
+    r = _invoke(client, "scan")
+    assert r.status_code == 409 and r.get_json()["code"] == "GRAPHE_BEHAVIOUR_REVISION"
+    r = client.post("/graphe/admin/approve", json={
+        "subject": rs.RADAR_ID, "hook": "scan", "behaviour": rs.SCAN_ID, "revision": 2,
+    }, headers=HDR)
+    assert r.status_code == 200 and r.get_json()["approved_revision"] == 2
+    assert _invoke(client, "scan").get_json() == 4
+    radar_full = client.get("/objects/%s?full=1" % rs.RADAR_ID, headers=HDR).get_json()
+    assert radar_full["_private"]["hooks"]["scan"]["revision"] == 2
+    assert _get(client, rs.SCAN_ID)["interface"]["description"] == changed["interface"]["description"]

@@ -65,12 +65,65 @@ def handle_payload():
     }
 
 
-def behaviour_object(oid, name, payload, owner="owner", graphe_principal="graphe"):
+def fwd_interface():
+    return {
+        "version": "1.0",
+        "subject": {"packaging": {"type": "entityReference",
+                                  "description": "Associated packaging entity.",
+                                  "required": True}},
+        "parameters": {"minutes": {"type": "number",
+                                    "description": "Flight delay in minutes.",
+                                    "required": True}},
+        "returns": {"type": "boolean", "description": "Whether handling was requested."},
+        "effects": ["invoke"],
+        "preconditions": ["The referenced packaging entity must be accessible.",
+                          "The delay must be non-negative."],
+        "examples": [{"description": "Notify packaging of a flight delay.",
+                      "parameters": {"minutes": 90}, "result": True}],
+    }
+
+
+def handle_interface():
+    return {
+        "version": "1.0",
+        "subject": {
+            "thresholdMinutes": {"type": "number", "required": True,
+                                 "description": "Delay threshold above which handling is requested."},
+            "lastDelayMinutes": {"type": "number", "required": True,
+                                 "description": "Most recent delay recorded on the packaging entity."},
+            "handlingRequested": {"type": "boolean", "required": True,
+                                  "description": "Whether handling is requested after the latest delay."},
+        },
+        "parameters": {"minutes": {"type": "number",
+                                    "description": "Flight delay in minutes.",
+                                    "required": True}},
+        "returns": {"type": "boolean", "description": "Whether handling is requested."},
+        "effects": ["get", "patch"],
+        "preconditions": ["The delay must be non-negative."],
+        "examples": [{"description": "Record a delay above the threshold.",
+                      "parameters": {"minutes": 90}, "result": True}],
+    }
+
+
+def default_interface():
+    return {
+        "version": "1.0",
+        "subject": {},
+        "parameters": {},
+        "returns": {"type": "any", "description": "Behaviour-specific result."},
+        "effects": [],
+    }
+
+
+def behaviour_object(oid, name, payload, owner="owner", graphe_principal="graphe",
+                     description=None, interface=None):
     return {
         "@context": CONTEXT,
         "@type": "Behaviour",
         "@id": oid,
         "name": name,
+        "description": description if description is not None else "Graphe behaviour: %s." % name,
+        "interface": copy.deepcopy(interface if interface is not None else default_interface()),
         "graphe": copy.deepcopy(payload),
         "_private": {"acl": {"read": [owner, graphe_principal],
                              "write": [owner, graphe_principal]}},
@@ -157,6 +210,10 @@ def write_objects(api_put, objects):
 
 
 def std_behaviours(alpha=True, beta=True, include_p=True):
-    """Return (fwd_obj, handle_obj) with fixed identities."""
-    return (behaviour_object(FWD_ID, "Forward flight delay", fwd_payload()),
-            behaviour_object(HANDLE_ID, "Handle delay", handle_payload()))
+    """Return (fwd_obj, handle_obj) with fixed identities and interface declarations."""
+    return (behaviour_object(FWD_ID, "Forward flight delay", fwd_payload(),
+                             description="Forwards a flight delay notification to the packaging entity.",
+                             interface=fwd_interface()),
+            behaviour_object(HANDLE_ID, "Handle delay", handle_payload(),
+                             description="Records a delay on the packaging entity and decides whether handling is requested.",
+                             interface=handle_interface()))
