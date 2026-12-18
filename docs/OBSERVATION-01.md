@@ -239,3 +239,19 @@ buffered loss window is documented.
   observations/responses.
 - With `observation.enabled: false`, `GET /objects/{id}/stats` remains governed and returns the
   preserved statistics with a limitation that collection is currently disabled.
+
+## 9. Live state (m1)
+
+Deployed to m1/m2/m3 with the shared application code on 18 December 2026. m1 was enabled
+explicitly with `observation.enabled: true` and the other defaults (`requireActor: false`,
+buffered 5 s, daily aggregates 365 days, maxActorsPerEntity 1000); m2 and m3 remain disabled
+by default. Config backup: `/srv/morpheus/m1/backups/config-20261218-observation.json`; app
+backup: `/srv/morpheus/m1/backups/app-20261218-observation.tar.gz`. Statistics are stored
+separately under `/srv/morpheus/m1/data/statistics/`.
+
+Live verification: existing Note `notes/the-end-of-cnc-49b6c5` was read with
+`X-Actor: urn:actor:oxy-live-check`; `GET /objects/{id}/stats` returned `observed: true`,
+`interactions.incoming.read = {"success": 1, "failed": 0}`, `actors` containing the declared
+actor, lifecycle `createdAt` from the pre-observation version-1 document and
+`observationStartedAt` from the read, and the entity version remained 1.
+
