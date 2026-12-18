@@ -157,3 +157,15 @@ silently omitted or converted to null). Expression-only, side-effect-free, neste
 existing no-shadowing/node/loop/time/value-size limits apply; no language-visible accumulators.
 Used with `query` to extract Note slugs from the m1 Notes collection. Tests: **154 passed**
 (104 baseline + 22 unit + 28 integration); docs updated `docs/GRAPHE-01.md` §4, §8–§10.
+
+### CH-010 · 2026-12-18 · finding · self-service Graphe revision approval
+
+**Experimental operator tooling for GRAPHE-01; `docs/SPEC.md` remains SPEC-5.** Editing a
+behaviour in Iris bumps its version and requires explicit operator reapproval of the binding.
+Added authenticated endpoints `GET /graphe/admin/revisions` and `POST /graphe/admin/approve`
+(owner session or API key): approve verifies the requested revision equals the local behaviour
+version, updates the subject hook descriptor if needed (with ordinary version bump/validation)
+and persists the operator binding revision in the running config file; `server.py` records the
+config path for that purpose. The VPS dashboard gained a **Graphe approvals** panel showing
+approved vs behaviour version with an **Approve rev N** button. Test: **155 passed**. Details:
+`docs/GRAPHE-01.md` §3/§8.

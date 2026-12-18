@@ -796,3 +796,43 @@ def test_graphe_query_map_extracts_note_slugs(tmp_path):
         hooks={"noteSlugs": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
     r = _invoke(c2, gs.S_ID, "noteSlugs", {})
     assert r.status_code == 400 and r.get_json()["code"] == "GRAPHE_MISSING"
+
+
+def test_graphe_admin_reapproval_endpoint(tmp_path):
+    binding = {"subject": gs.S_ID, "hook": "queryNotes", "behaviour": gs.FWD_ID,
+               "revision": 1, "principal": "graphe", "operations": ["query"],
+               "queryTypes": ["Note"], "targets": [], "hooks": []}
+    client = _app(tmp_path, gs.graphe_config([binding]))
+    n1 = "urn:uuid:aaaaaaaa-2222-4000-8000-000000000001"
+    _put(client, gs.FWD_ID, gs.simple_behaviour_object(
+        gs.FWD_ID, [{"return": {"query": {"type": "Note"}}}]))
+    _put(client, n1, {"@context": gs.CONTEXT, "@type": "Note", "@id": n1, "title": "One"})
+    _put(client, gs.S_ID, gs.shipment_object(
+        hooks={"queryNotes": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(client, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 200
+
+    # edit the behaviour via PUT -> version 2; existing binding still approves 1
+    _put(client, gs.FWD_ID, gs.simple_behaviour_object(
+        gs.FWD_ID, [{"return": {"literal": "v2"}}]))
+    r = _invoke(client, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 409 and r.get_json()["code"] == "GRAPHE_BEHAVIOUR_REVISION"
+
+    r = client.get("/graphe/admin/revisions", headers=_headers())
+    assert r.status_code == 200
+    rows = r.get_json()["bindings"]
+    row = [x for x in rows if x["subject"] == gs.S_ID and x["hook"] == "queryNotes"][0]
+    assert row["approved_revision"] == 1 and row["behaviour_version"] == 2
+
+    r = client.post("/graphe/admin/approve", json={
+        "subject": gs.S_ID, "hook": "queryNotes", "behaviour": gs.FWD_ID, "revision": 2,
+    }, headers=_headers())
+    assert r.status_code == 200 and r.get_json()["approved_revision"] == 2
+    r = _invoke(client, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 200 and r.get_json() == "v2"
+
+    # approving a revision that does not match the behaviour version is refused
+    r = client.post("/graphe/admin/approve", json={
+        "subject": gs.S_ID, "hook": "queryNotes", "behaviour": gs.FWD_ID, "revision": 9,
+    }, headers=_headers())
+    assert r.status_code == 409

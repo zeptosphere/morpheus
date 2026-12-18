@@ -28,6 +28,8 @@ def main():
         config = Config.load(args.config) if args.config else Config.load()
     except Exception as exc:
         sys.exit("Configuration error: %s" % exc)
+    if args.config:
+        config._config_path = os.path.abspath(args.config)
 
     if args.debug:
         config.debug = True

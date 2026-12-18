@@ -446,6 +446,113 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
             return redirect("/login?next=" + quote(path, safe="/"))
         return jsonify({"msg": "authentication required", "login": "/login"}), 401
 
+    # ---------------------------------------------------------------- Graphe approvals
+    def _graphe_admin_ok():
+        return _session_ok() or _authorised()
+
+    @app.route("/graphe/admin/revisions", methods=["GET"])
+    def graphe_admin_revisions():
+        if not _graphe_admin_ok():
+            return jsonify({"msg": "authentication required"}), 401
+        rows = []
+        for binding in graphe_runtime.bindings:
+            behaviour = storage.load(binding["behaviour"])
+            subject = storage.load(binding["subject"])
+            desc = None
+            if isinstance(subject, dict):
+                desc = ((subject.get("_private") or {}).get("hooks") or {}).get(binding["hook"])
+            rows.append({
+                "subject": binding["subject"],
+                "subject_name": subject.get("name") if isinstance(subject, dict) else None,
+                "hook": binding["hook"],
+                "behaviour": binding["behaviour"],
+                "behaviour_name": behaviour.get("name") if isinstance(behaviour, dict) else None,
+                "approved_revision": binding["revision"],
+                "behaviour_version": behaviour.get("version") if isinstance(behaviour, dict) else None,
+                "descriptor_revision": desc.get("revision") if isinstance(desc, dict) else None,
+                "descriptor_behaviour": desc.get("behaviour") if isinstance(desc, dict) else None,
+                "descriptor_runtime": desc.get("runtime") if isinstance(desc, dict) else None,
+            })
+        return jsonify({"bindings": rows})
+
+    @app.route("/graphe/admin/approve", methods=["POST"])
+    @writes
+    def graphe_admin_approve():
+        data = request.get_json(silent=True) or {}
+        subject = data.get("subject")
+        hook = data.get("hook")
+        behaviour = data.get("behaviour")
+        revision = data.get("revision")
+        if (not isinstance(subject, str) or not isinstance(hook, str)
+                or not isinstance(behaviour, str) or not isinstance(revision, int)
+                or isinstance(revision, bool) or revision < 1):
+            return jsonify({"msg": "subject, hook, behaviour and a positive revision are required"}), 400
+        binding = None
+        for candidate in graphe_runtime.bindings:
+            if (candidate["subject"] == subject and candidate["hook"] == hook
+                    and candidate["behaviour"] == behaviour):
+                binding = candidate
+                break
+        if binding is None:
+            return jsonify({"msg": "no configured Graphe binding for that subject, hook and behaviour"}), 404
+        behaviour_obj = storage.load(behaviour)
+        if not isinstance(behaviour_obj, dict):
+            return jsonify({"msg": "behaviour entity is not available locally"}), 404
+        actual = behaviour_obj.get("version")
+        if not isinstance(actual, int) or isinstance(actual, bool) or actual != revision:
+            return jsonify({"msg": "behaviour version does not match the requested revision",
+                            "code": "GRAPHE_BEHAVIOUR_REVISION",
+                            "behaviour_version": actual}), 409
+        subject_obj = storage.load(subject)
+        if not isinstance(subject_obj, dict):
+            return jsonify({"msg": "subject entity is not available locally"}), 404
+        hooks = ((subject_obj.get("_private") or {}).get("hooks") or {})
+        desc = hooks.get(hook)
+        if (not isinstance(desc, dict) or desc.get("runtime") != "graphe"
+                or desc.get("behaviour") != behaviour):
+            return jsonify({"msg": "subject hook descriptor does not reference this behaviour",
+                            "code": "GRAPHE_FORBIDDEN"}), 409
+        descriptor_updated = False
+        if desc.get("revision") != revision:
+            desc["revision"] = revision
+            subject_obj["version"] = int(subject_obj.get("version", 1)) + 1
+            subject_obj["lastModified"] = _now()
+            problem = check_hooks(subject_obj)
+            if problem:
+                return jsonify({"msg": problem.get("msg", "hook check failed"), "hook": hook}), 422
+            try:
+                validator.validate(subject_obj)
+            except Exception as exc:
+                return jsonify({"msg": "Invalid subject update: %s" % exc}), 422
+            storage.save(subject_obj)
+            descriptor_updated = True
+        path = getattr(config, "_config_path", None)
+        if path:
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    raw = json.load(fh)
+                for entry in ((raw.get("graphe") or {}).get("bindings") or []):
+                    if (entry.get("subject") == subject and entry.get("hook") == hook
+                            and entry.get("behaviour") == behaviour):
+                        entry["revision"] = revision
+                st = os.stat(path)
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    json.dump(raw, fh, indent=2)
+                    fh.write("\n")
+                os.chmod(tmp, st.st_mode & 0o777)
+                try:
+                    os.chown(tmp, st.st_uid, st.st_gid)
+                except OSError:
+                    pass
+                os.replace(tmp, path)
+            except OSError as exc:
+                return jsonify({"msg": "could not persist the binding revision: %s" % exc}), 500
+        binding["revision"] = revision
+        return jsonify({"subject": subject, "hook": hook, "behaviour": behaviour,
+                        "approved_revision": revision, "behaviour_version": actual,
+                        "descriptor_updated": descriptor_updated})
+
     # ---------------------------------------------------------------- basics
     @app.route("/")
     def index():
