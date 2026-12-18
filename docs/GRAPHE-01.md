@@ -18,9 +18,9 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **161 passed** — 104 baseline + 24 Graphe unit (`tests/test_graphe_unit.py`)
-  + 29 Graphe integration (`tests/test_graphe.py`) + 4 RADAR-01 acceptance tests
-  (`tests/test_radar.py`, including two behaviour-interface tests), including the two-server script, the `query`/`map`/`filter`/`contains`/
+- **Final suite:** **165 passed** — 104 baseline + 26 Graphe unit (`tests/test_graphe_unit.py`)
+  + 29 Graphe integration (`tests/test_graphe.py`) + 4 RADAR-01 acceptance tests (`tests/test_radar.py`, including two
+  behaviour-interface tests) + 2 CAPABILITY-RADAR-01 tests (`tests/test_capability_radar.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
   `count`/`now` extensions and the operator reapproval endpoint (originally 148 at the first
   report; see CH-008–CH-011).
 
@@ -169,6 +169,20 @@ Expressions:
   returns the runtime-supplied UTC ISO 8601 timestamp (for example `2026-12-18T17:05:23Z`);
   every `now` in one invocation returns the same invocation-start value, never a caller value.
   Added for RADAR-01.
+- `{"flatMap": {"items": expr, "as": "name", "value": expr}}` flattening collection
+  transformation — the nineteenth primitive, added for CAPABILITY-RADAR-01. `items` must be an
+  array; `as` binds an immutable child-scope variable per element; `value` must evaluate to an
+  array; the result concatenates mapped arrays in input order, preserving duplicates and empty
+  results; non-array input or mapped value raises `GRAPHE_TYPE`; missing inputs raise
+  `GRAPHE_MISSING`; existing loop, binding, node, time and value-size limits apply; no side
+  effects and no language-visible accumulator.
+- `{"concat": [expr, expr, ...]}` array concatenation — the twentieth primitive, added for
+  CAPABILITY-RADAR-01. Requires at least two array expressions; preserves operand order and
+  duplicates; non-array operand raises `GRAPHE_TYPE`; loop-item and value limits apply.
+- `{"distinct": expr}` collection deduplication — the twenty-first primitive, added for
+  CAPABILITY-RADAR-01. Requires an array; returns a new array preserving the first occurrence
+  order, removing later structurally equal values (JSON equality without bool/number coercion);
+  non-array raises `GRAPHE_TYPE`; input is unchanged.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -251,6 +265,11 @@ Policy rules enforced per binding:
   internal read; for a remote target the receiver's own scope still applies. In the two-server
   fixture peers are restricted to the single `invoke` operation and `receiveDelay` hook, so no
   stronger receiver-side claim is made for Graphe-generated remote writes.
+- **Capability Radar additions:** `flatMap`, `concat` and `distinct` were introduced only when
+  CAPABILITY-RADAR-01 genuinely required them: flattening capability declarations across
+  entities, combining hook-name and description matches, and removing entries matched by both.
+  Each is a pure expression with no authority or API change; details are in
+  `docs/CAPABILITY-RADAR-01.md`.
 - **Query:** local-only collection discovery. The binding must include `query` in `operations`
   and the requested type in `queryTypes` (or `"*"` for any type, including the untyped
   `{"query": {}}`); without either the error is `GRAPHE_FORBIDDEN` before any collection is
@@ -354,10 +373,11 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 161 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 24 passed
+.venv/bin/python -m pytest -q                            # 165 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 26 passed
 .venv/bin/python -m pytest -q tests/test_graphe.py       # 29 passed
-.venv/bin/python -m pytest -q tests/test_radar.py        # 2 passed
+.venv/bin/python -m pytest -q tests/test_radar.py        # 4 passed
+.venv/bin/python -m pytest -q tests/test_capability_radar.py  # 2 passed
 ```
 
 Acceptance mapping:
@@ -379,7 +399,7 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all eighteen used/verified; filter/contains/count/now are covered by RADAR-01 tests):
+Primitive coverage (all twenty-one used/verified; filter/contains/count/now by RADAR-01 and flatMap/concat/distinct by CAPABILITY-RADAR-01):
 
 | Primitive | Coverage |
 |---|---|
@@ -390,6 +410,9 @@ Primitive coverage (all eighteen used/verified; filter/contains/count/now are co
 | contains | unit case-sensitive, ignoreCase incl. Unicode casefold, empty needle, non-string; RADAR-01 search |
 | count | unit arrays/empty/non-array; RADAR-01 describe/scan |
 | now | unit constant per invocation and grammar; RADAR-01 scan lastScan |
+| flatMap | unit flatten/order/empty/nested/type/missing/scope/budget; CAPABILITY-RADAR-01 scan |
+| concat | unit order/duplicates/empty/type/grammar; CAPABILITY-RADAR-01 search |
+| distinct | unit order/structural equality/bool-vs-number/empty/type/budget; CAPABILITY-RADAR-01 search and describe coverage |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |

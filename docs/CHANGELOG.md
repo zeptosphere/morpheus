@@ -203,3 +203,16 @@ entity revision followed by owner approval under the existing governance mechani
 added: interface discovery via ordinary Graphe `query` of `Behaviour`, and interface edit →
 revision bump → approval required. Full suite **161 passed**. Convention and examples:
 `docs/BEHAVIOUR-INTERFACE-01.md`.
+
+### CH-014 · 2026-12-18 · finding · CAPABILITY-RADAR-01: capability discovery and three generic expressions
+
+Added a Capability Radar as an ordinary `Radar` entity with four Graphe behaviours `scan`,
+`search`, `inspect`, `describe`, indexing public capability declarations
+(`capabilities: [{hook, description, parameters, returns, sideEffects}]`) from entities visible
+to the local `graphe` principal. Generic Graphe expressions `flatMap`, `concat` and `distinct`
+were added because the implementation required flattening declarations across entities,
+combining hook-name and description matches, and deduplicating results; no Morpheus API,
+authority or SYM change. Capability Radar and its four behaviours carry BEHAVIOUR-INTERFACE-01
+interface declarations. Tests: 26 unit Graphe tests, 4 Title Radar tests, 2 Capability Radar
+tests; full suite **165 passed**. Report: `docs/CAPABILITY-RADAR-01.md`; demo:
+`examples/capability_radar_demo.py`.

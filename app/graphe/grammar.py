@@ -15,8 +15,9 @@ from .errors import GrapheError
 
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
-EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "filter",
-                  "contains", "count", "now", "equal", "greaterThan", "lessThan", "exists")
+EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "flatMap",
+                  "filter", "contains", "count", "now", "concat", "distinct", "equal",
+                  "greaterThan", "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
@@ -318,6 +319,21 @@ class GrammarValidator:
             self._expr(value["items"], depth + 1, loc + ".items")
             self._identifier(value["as"], loc + ".as")
             self._expr(value["value"], depth + 1, loc + ".value")
+        elif op == "flatMap":
+            if not isinstance(value, dict) or set(value) != {"items", "as", "value"}:
+                raise GrapheError("GRAPHE_INVALID", "flatMap requires exactly items, as and value",
+                                  location=loc)
+            self._expr(value["items"], depth + 1, loc + ".items")
+            self._identifier(value["as"], loc + ".as")
+            self._expr(value["value"], depth + 1, loc + ".value")
+        elif op == "concat":
+            if not isinstance(value, list) or len(value) < 2:
+                raise GrapheError("GRAPHE_INVALID", "concat requires at least two array expressions",
+                                  location=loc)
+            for i, item in enumerate(value):
+                self._expr(item, depth + 1, "%s[%d]" % (loc, i))
+        elif op == "distinct":
+            self._expr(value, depth + 1, loc)
         elif op == "filter":
             if not isinstance(value, dict) or set(value) != {"items", "as", "where"}:
                 raise GrapheError("GRAPHE_INVALID", "filter requires exactly items, as and where",

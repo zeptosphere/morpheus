@@ -495,3 +495,85 @@ def test_contains_count_and_now_semantics():
         with pytest.raises(GrapheError) as exc:
             _validate([{"return": bad}])
         assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_flatmap_flattens_arrays_and_enforces_types_and_scope():
+    items = {"literal": [
+        {"name": "a", "caps": [{"h": "one"}, {"h": "two"}]},
+        {"name": "b", "caps": []},
+        {"name": "c", "caps": [{"h": "two"}, {"h": "three"}]},
+    ]}
+    expr = {"flatMap": {"items": items, "as": "row",
+                        "value": {"map": {"items": {"ref": {"root": "vars", "path": "/row/caps"}},
+                                          "as": "cap",
+                                          "value": {"object": {
+                                              "row": {"ref": {"root": "vars", "path": "/row/name"}},
+                                              "h": {"ref": {"root": "vars", "path": "/cap/h"}}}}}}}}
+    got = _expr(expr)[0]
+    assert got == [
+        {"row": "a", "h": "one"}, {"row": "a", "h": "two"},
+        {"row": "c", "h": "two"}, {"row": "c", "h": "three"},
+    ]
+    assert _expr({"flatMap": {"items": {"literal": []}, "as": "x",
+                              "value": {"literal": []}}})[0] == []
+    with pytest.raises(GrapheError) as exc:
+        _expr({"flatMap": {"items": {"literal": "no"}, "as": "x", "value": {"literal": []}}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"flatMap": {"items": {"literal": [1]}, "as": "x", "value": {"literal": 1}}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"flatMap": {"items": {"literal": [{"a": 1}]}, "as": "x",
+                           "value": {"ref": {"root": "vars", "path": "/x/missing"}}}})
+    assert exc.value.code == "GRAPHE_MISSING"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"flatMap": {"items": {"literal": []}, "as": "x"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"flatMap": {"items": {"literal": list(range(101))}, "as": "x",
+                           "value": {"literal": []}}})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _run([{"let": {"name": "x", "value": 1}},
+              {"return": {"flatMap": {"items": {"literal": [1]}, "as": "x",
+                                      "value": {"literal": [2]}}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    res, _ = _expr({"object": {
+        "kept": {"flatMap": {"items": {"literal": [1]}, "as": "inner",
+                             "value": {"array": [{"ref": {"root": "vars", "path": "/inner"}}]}}},
+        "outside": {"exists": {"ref": {"root": "vars", "path": "/inner"}}}}})
+    assert res == {"kept": [1], "outside": False}
+
+
+def test_concat_and_distinct_preserve_order_and_identity():
+    assert _expr({"concat": [{"literal": [1, 2]}, {"literal": []}, {"literal": [2, 3]}]})[0] == [1, 2, 2, 3]
+    assert _expr({"concat": [{"literal": []}, {"literal": []}]})[0] == []
+    for bad in ({"literal": "no"}, {"literal": {"a": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"concat": [{"literal": [1]}, bad]})
+        assert exc.value.code == "GRAPHE_TYPE"
+    for bad in ({"concat": []}, {"concat": [{"literal": []}]}, {"concat": {"a": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _validate([{"return": bad}])
+        assert exc.value.code == "GRAPHE_INVALID"
+
+    distinct_expr = {"distinct": {"literal": [
+        1, 2, 1, True, {"b": 1, "a": 2}, {"a": 2, "b": 1}, [1, 2], [1, 2], None, None,
+        "1", 1.0,
+    ]}}
+    got = _expr(distinct_expr)[0]
+    assert got == [1, 2, True, {"b": 1, "a": 2}, [1, 2], None, "1"]
+    assert _expr({"distinct": {"literal": []}})[0] == []
+    for bad in ({"literal": "no"}, {"literal": 1}, {"literal": None}, {"literal": {"a": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"distinct": bad})
+        assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"distinct": {"unknown": 1}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"distinct": {"literal": list(range(101))}})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    original = [1, 2, 1]
+    result, _ = _expr({"distinct": {"literal": original}})
+    assert result == [1, 2] and original == [1, 2, 1]

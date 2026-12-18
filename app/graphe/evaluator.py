@@ -299,6 +299,57 @@ class Evaluator:
         if op == "query":
             result = self.session.delegate_query(value.get("type"), loc)
             return copy.deepcopy(result)
+        if op == "flatMap":
+            items = self._need(self._eval_expr(value["items"], loc + ".items"),
+                               loc + ".items", "flatMap items")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "flatMap items must be an array",
+                                  location=loc + ".items")
+            self.budget.check_loop_items(len(items), loc)
+            name = value["as"]
+            if name in self._visible():
+                raise GrapheError("GRAPHE_INVALID", "variable %s is already bound" % name,
+                                  location=loc + ".as")
+            out = []
+            for index, item in enumerate(items):
+                self._tick("%s.flatMap[%d]" % (location, index))
+                self.budget.tick_binding(loc)
+                self.scopes.append({name: copy.deepcopy(item)})
+                try:
+                    result = self._need(self._eval_expr(value["value"], "%s.value" % loc),
+                                        "%s.value" % loc, "flatMap value")
+                finally:
+                    self.scopes.pop()
+                if not isinstance(result, list):
+                    raise GrapheError("GRAPHE_TYPE", "flatMap value must be an array",
+                                      location="%s.value" % loc)
+                out.extend(copy.deepcopy(result))
+                self.budget.check_loop_items(len(out), loc)
+            self.session.check_value(out, loc)
+            return out
+        if op == "concat":
+            out = []
+            for index, operand in enumerate(value):
+                part = self._need(self._eval_expr(operand, "%s[%d]" % (loc, index)),
+                                  "%s[%d]" % (loc, index), "concat operand")
+                if not isinstance(part, list):
+                    raise GrapheError("GRAPHE_TYPE", "concat operands must be arrays",
+                                      location="%s[%d]" % (loc, index))
+                out.extend(copy.deepcopy(part))
+                self.budget.check_loop_items(len(out), loc)
+            self.session.check_value(out, loc)
+            return out
+        if op == "distinct":
+            items = self._need(self._eval_expr(value, loc), loc, "distinct value")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "distinct requires an array", location=loc)
+            self.budget.check_loop_items(len(items), loc)
+            out = []
+            for item in items:
+                if not any(json_equal(item, seen) for seen in out):
+                    out.append(copy.deepcopy(item))
+            self.session.check_value(out, loc)
+            return out
         if op == "filter":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),
                                loc + ".items", "filter items")
