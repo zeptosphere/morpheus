@@ -629,3 +629,98 @@ def test_entries_typeof_member_and_not():
     with pytest.raises(GrapheError) as exc:
         _validate([{"return": {"not": {"unknown": 1}}}])
     assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_walk_returns_scalar_leaves_with_json_pointers():
+    obj = {
+        "customer": "urn:uuid:11111111-1111-4111-8111-111111111111",
+        "items": [{"weight": 25, "note": None}, ["x", True]],
+        "a/b": {"m~n": 1},
+        "empty": {},
+        "nothing": None,
+    }
+    got = _expr({"walk": {"literal": obj}})[0]
+    assert got == [
+        {"path": "/customer", "value": "urn:uuid:11111111-1111-4111-8111-111111111111"},
+        {"path": "/items/0/weight", "value": 25},
+        {"path": "/items/0/note", "value": None},
+        {"path": "/items/1/0", "value": "x"},
+        {"path": "/items/1/1", "value": True},
+        {"path": "/a~1b/m~0n", "value": 1},
+        {"path": "/nothing", "value": None},
+    ]
+    assert _expr({"walk": {"literal": "leaf"}})[0] == [{"path": "", "value": "leaf"}]
+    assert _expr({"walk": {"literal": 7}})[0] == [{"path": "", "value": 7}]
+    assert _expr({"walk": {"literal": None}})[0] == [{"path": "", "value": None}]
+    assert _expr({"walk": {"literal": {}}})[0] == []
+    assert _expr({"walk": {"literal": []}})[0] == []
+    with pytest.raises(GrapheError) as exc:
+        _expr({"walk": {"literal": {"a": {"b": {"c": 1}}}}},
+              limits={**LIMITS, "maxDepth": 2})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"walk": {"literal": list(range(101))}},
+              limits={**LIMITS, "maxLoopItems": 100})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"walk": {"unknown": 1}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_isreference_is_syntactic_only():
+    truthy = [
+        "urn:uuid:11111111-1111-4111-8111-111111111111",
+        "urn:example:radar:1",
+        "urn:dev:sodea:migration:abc",
+        "notes/help",
+        "topics/open-multiclass",
+        "instruments/phau",
+        "media/0123456789abcdef",
+    ]
+    falsy = [
+        "", "hello", "hello world", "notes/", "/notes/help", "notes//x",
+        "Notes/Help", "notes/hello world", "http://example/notes/help",
+        "urn:", "urn:uuid:", "urn:uuid:bad space", "123", 12, True, None,
+        ["notes/help"], {"id": "notes/help"},
+    ]
+    for value in truthy:
+        assert _expr({"isReference": {"literal": value}})[0] is True, value
+    for value in falsy:
+        assert _expr({"isReference": {"literal": value}})[0] is False, value
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"isReference": {"unknown": 1}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_any_short_circuits_and_enforces_types_and_scope():
+    ids = {"literal": ["a", "b", "c"]}
+    assert _expr({"any": {"items": ids, "as": "id",
+                          "where": {"equal": [{"ref": {"root": "vars", "path": "/id"}},
+                                              {"literal": "b"}]}}})[0] is True
+    assert _expr({"any": {"items": ids, "as": "id",
+                          "where": {"equal": [{"ref": {"root": "vars", "path": "/id"}},
+                                              {"literal": "z"}]}}})[0] is False
+    assert _expr({"any": {"items": {"literal": []}, "as": "x",
+                          "where": {"literal": True}}})[0] is False
+    with pytest.raises(GrapheError) as exc:
+        _expr({"any": {"items": {"literal": "abc"}, "as": "x", "where": {"literal": True}}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"any": {"items": {"literal": [1]}, "as": "x", "where": {"literal": 1}}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"any": {"items": {"literal": [{"a": 1}]}, "as": "x",
+                       "where": {"ref": {"root": "vars", "path": "/x/missing"}}}})
+    assert exc.value.code == "GRAPHE_MISSING"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"any": {"items": {"literal": list(range(101))}, "as": "x",
+                       "where": {"literal": False}}})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    with pytest.raises(GrapheError) as exc:
+        _run([{"let": {"name": "x", "value": 1}},
+              {"return": {"any": {"items": {"literal": [1]}, "as": "x",
+                                  "where": {"literal": True}}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"any": {"items": {"literal": []}, "as": "x"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"

@@ -231,3 +231,28 @@ Capability Radar was rescanned after the new entity and now reports 11 capabilit
 entities. Full suite **168 passed** (27 Graphe unit, 31 integration, 4 Title Radar, 2 Capability
 Radar, 2 Relationship Radar). Report: `docs/RELATIONSHIP-RADAR-01.md`; demo:
 `examples/relationship_radar_demo.py`.
+
+### CH-016 · 2026-12-18 · finding · RADAR-02: Relationship Radar rewritten to the RADAR-02 contract
+
+Replaced the RELATIONSHIP-RADAR-01 live entity with the RADAR-02 Relationship Radar:
+`description`, capability strings (`incomingRelationships`, `outgoingRelationships`,
+`unresolvedRelationships`), `lastScan`, `statistics` and index entries
+`{source,target,path,resolved}`. Five Graphe behaviours (`scan`, `incoming`, `outgoing`,
+`unresolved`, `describe`) replace the earlier four; `scan` recursively `walk`s public
+entity structures, excludes the Radar itself and metadata paths, detects references with
+`isReference`, resolves targets with `member`/`any`, and patches index/statistics/lastScan in
+one governed PATCH. New generic expressions `walk`, `isReference`, `any`; full suite **173
+passed**. Live m1 scan: 508 entities, 1,593 relationships, 90 unresolved, 1.98 s; eight
+`radar-demo/…` sample objects were seeded for the Radar Explorer app; Capability Radar rescanned
+to 11 capabilities across 6 entities and Title Radar to 466 objects. Report: `docs/RADAR-02.md`.
+
+### CH-017 · 2026-12-18 · finding · Radar Explorer app and sample space
+
+Added the Radar Explorer single-page app on m1 at `/radars/` (source
+`~/Dropbox/zeptosphere/radar-explorer/`), behind the m1 login, linked from the launch pad
+(Experiments) and registered as Application `apps/radar-explorer`. It queries the live Title,
+Capability and Relationship Radars through ordinary hooks: describe/scan/search, capability
+inspect, relationship incoming/outgoing/unresolved, and a combined “Sri Lanka notes + translate
+capability” question. Seeded eight `radar-demo/…` sample objects; rescanned live Radars
+(Title 466; Capability 11 across 6 entities; Relationship 508 entities / 1,593 relationships /
+90 unresolved). Report: `docs/RADAR-EXPLORER.md`.

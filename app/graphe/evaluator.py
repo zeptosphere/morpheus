@@ -6,7 +6,7 @@ import math
 import time
 
 from .errors import GrapheError
-from .grammar import parse_pointer, resolve_pointer
+from .grammar import is_entity_reference, parse_pointer, resolve_pointer
 
 DEFAULT_TIMEOUT_SECONDS = 5.0
 DEFAULT_MAX_NODES = 1000
@@ -147,6 +147,24 @@ class Evaluator:
         self.session.check_value(value, location)
         self.budget.tick_binding(location)
         self.scopes[-1][name] = value
+
+    def _walk_scalars(self, value, path, out, location, depth, max_depth):
+        self._tick(location)
+        if depth > max_depth:
+            raise GrapheError("GRAPHE_LIMIT", "walk exceeds depth %d" % max_depth,
+                              location=location)
+        if isinstance(value, dict):
+            for key, child in value.items():
+                token = str(key).replace("~", "~0").replace("/", "~1")
+                self._walk_scalars(child, path + "/" + token, out, location, depth + 1, max_depth)
+            return
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                self._walk_scalars(child, "%s/%d" % (path, index), out, location,
+                                   depth + 1, max_depth)
+            return
+        out.append({"path": path, "value": copy.deepcopy(value)})
+        self.budget.check_loop_items(len(out), location)
 
     # ------------------------------------------------------------------ run
     def run(self):
@@ -367,6 +385,42 @@ class Evaluator:
                     out.append(copy.deepcopy(item))
             self.session.check_value(out, loc)
             return out
+        if op == "any":
+            items = self._need(self._eval_expr(value["items"], loc + ".items"),
+                               loc + ".items", "any items")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "any items must be an array",
+                                  location=loc + ".items")
+            self.budget.check_loop_items(len(items), loc)
+            name = value["as"]
+            if name in self._visible():
+                raise GrapheError("GRAPHE_INVALID", "variable %s is already bound" % name,
+                                  location=loc + ".as")
+            for index, item in enumerate(items):
+                self._tick("%s.any[%d]" % (location, index))
+                self.budget.tick_binding(loc)
+                self.scopes.append({name: copy.deepcopy(item)})
+                try:
+                    keep = self._need(self._eval_expr(value["where"], "%s.where" % loc),
+                                      "%s.where" % loc, "any where")
+                finally:
+                    self.scopes.pop()
+                if type(keep) is not bool:
+                    raise GrapheError("GRAPHE_TYPE", "any where must be boolean",
+                                      location="%s.where" % loc)
+                if keep:
+                    return True
+            return False
+        if op == "walk":
+            root = self._need(self._eval_expr(value, loc), loc, "walk value")
+            out = []
+            max_depth = self.session.limits.get("maxDepth", 32)
+            self._walk_scalars(root, "", out, loc, 0, max_depth)
+            self.session.check_value(out, loc)
+            return out
+        if op == "isReference":
+            item = self._need(self._eval_expr(value, loc), loc, "isReference value")
+            return is_entity_reference(item)
         if op == "filter":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),
                                loc + ".items", "filter items")

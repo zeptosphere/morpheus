@@ -16,13 +16,25 @@ from .errors import GrapheError
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
 EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "flatMap",
-                  "filter", "contains", "count", "now", "concat", "distinct", "entries",
-                  "typeOf", "member", "not", "equal", "greaterThan", "lessThan", "exists")
+                  "filter", "any", "walk", "isReference", "contains", "count", "now", "concat",
+                  "distinct", "entries", "typeOf", "member", "not", "equal", "greaterThan",
+                  "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 HOOK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 QUERY_TYPE_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+# Syntactic canonical entity-reference shapes: colon-qualified URN identifiers and
+# Morpheus slug paths (the same lower-case segment rule as slug validation).
+URN_REF_RE = re.compile(r"^urn:[A-Za-z0-9][A-Za-z0-9._-]*(?::[A-Za-z0-9][A-Za-z0-9._-]*)+$")
+PATH_REF_RE = re.compile(r"^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?(?:/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?)+$")
+
+
+def is_entity_reference(value):
+    """Syntactic canonical entity-reference test; never resolves or fetches."""
+    if not isinstance(value, str) or "://" in value:
+        return False
+    return bool(URN_REF_RE.match(value) or PATH_REF_RE.match(value))
 
 DEFAULT_LIMITS = {
     "maxBehaviourBytes": 128 * 1024,
@@ -341,6 +353,17 @@ class GrammarValidator:
             self._expr(value["items"], depth + 1, loc + ".items")
             self._identifier(value["as"], loc + ".as")
             self._expr(value["where"], depth + 1, loc + ".where")
+        elif op == "any":
+            if not isinstance(value, dict) or set(value) != {"items", "as", "where"}:
+                raise GrapheError("GRAPHE_INVALID", "any requires exactly items, as and where",
+                                  location=loc)
+            self._expr(value["items"], depth + 1, loc + ".items")
+            self._identifier(value["as"], loc + ".as")
+            self._expr(value["where"], depth + 1, loc + ".where")
+        elif op == "walk":
+            self._expr(value, depth + 1, loc)
+        elif op == "isReference":
+            self._expr(value, depth + 1, loc)
         elif op == "member":
             if not isinstance(value, dict) or set(value) != {"value", "items"}:
                 raise GrapheError("GRAPHE_INVALID", "member requires exactly value and items",

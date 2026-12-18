@@ -148,6 +148,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Declare Graphe behaviour interfaces for discovery and reuse | [BEHAVIOUR-INTERFACE-01](docs/BEHAVIOUR-INTERFACE-01.md) |
 | Discover executable capabilities across the entity space | [CAPABILITY-RADAR-01](docs/CAPABILITY-RADAR-01.md) · `examples/capability_radar_demo.py` |
 | Discover entity-to-entity relationships from reference fields | [RELATIONSHIP-RADAR-01](docs/RELATIONSHIP-RADAR-01.md) · `examples/relationship_radar_demo.py` |
+| RADAR-02 Relationship Radar: recursive reference discovery, incoming/outgoing/unresolved | [RADAR-02](docs/RADAR-02.md) · `examples/radar02_demo.py` |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
 **Known PUT exception.** Omit `_private` to preserve existing private data. Sending an empty section clears it. See [SPEC-5 errata](docs/ERRATA.md).

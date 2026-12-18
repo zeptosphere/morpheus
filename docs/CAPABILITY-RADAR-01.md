@@ -108,8 +108,10 @@ Observed after `scan` on 18 December 2026:
   adding the declarations did not change any hook descriptor or approval.
 
 Later on 18 December, after the Relationship Radar was added with its own four capability
-declarations, the Capability Radar was rescanned and now reports **11 capabilities across 4
-entities** (`lastScan: 2026-12-18T19:18:59Z`).
+declarations, the Capability Radar was rescanned and reported 11 capabilities across 4 entities.
+RADAR-02 then replaced that Radar's capability strings with the RADAR-02 shape and eight
+`radar-demo/…` sample objects were added; a final rescan reports **11 capabilities across 6
+entities** (`lastScan: 2026-12-18T19:23:29Z`).
 
 ## 5. Generic Graphe expressions added, and why
 
