@@ -255,3 +255,31 @@ Live verification: existing Note `notes/the-end-of-cnc-49b6c5` was read with
 actor, lifecycle `createdAt` from the pre-observation version-1 document and
 `observationStartedAt` from the read, and the entity version remained 1.
 
+## 10. First-party application actor identities
+
+The first-party browser apps now declare their own application identity on API calls via
+`X-Actor`, so their operations become attributed actor records rather than `unknown`:
+
+| Application | `X-Actor` |
+|---|---|
+| Notes (`notes`) | `urn:app:notes` |
+| Map (`map`) | `urn:app:map` |
+| Iris | `urn:app:iris` |
+| Shell | `urn:app:shell` |
+| Edit | `urn:app:edit` |
+| Activities | `urn:app:activities` |
+| Inspire | `urn:app:inspire` |
+| Library | `urn:app:library` |
+| Portfolio | `urn:app:portfolio` |
+| Laws of Life | `urn:app:laws` |
+| Dashboard | `urn:app:dashboard` |
+| Radar Explorer | `urn:app:radar-explorer` |
+| AC dashboard | `urn:app:ac-dashboard` |
+| Proteus | `urn:app:proteus` |
+| Fieldbook | `urn:app:fieldbook` |
+
+The identity is a declared application actor, not a user identity and not an authority claim;
+ACL behaviour is unchanged. Legacy clients that omit the header still produce
+`actors.unknown` until updated. `observation.requireActor` remains false on m1 while older
+clients exist; it can be enabled once every client sends the header.
+

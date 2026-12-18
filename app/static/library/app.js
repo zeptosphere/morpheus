@@ -1,5 +1,6 @@
 // Media — the pictures in the space, and the reference to paste into a note.
 const el = (id) => document.getElementById(id);
+const ACTOR = "urn:app:library";
 const ui = {
   state: el("state"), grid: el("grid"), empty: el("empty"), filter: el("filter"),
   add: el("add"), files: el("files"),
@@ -22,7 +23,7 @@ const kb = (n) => (n < 1024 ? n + " B" : Math.round(n / 1024) + " kB");
 async function api(method, path, body) {
   const res = await fetch(path, {
     method,
-    headers: { "Content-Type": "application/ld+json" },
+    headers: { "Content-Type": "application/ld+json", "X-Actor": ACTOR },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: "same-origin",
   });
@@ -39,7 +40,7 @@ async function uploadOne(file) {
   const res = await fetch("/media", {
     method: "POST",
     headers: { "Content-Type": file.type || "application/octet-stream",
-               "X-Filename": file.name },
+               "X-Filename": file.name, "X-Actor": ACTOR },
     body: file,
     credentials: "same-origin",
   });

@@ -4,6 +4,7 @@
 // are Instrument objects, rates are ExchangeRate objects, markets are Index objects.
 // Nothing is hardcoded, so a third broker is a matter of objects, not code.
 
+const ACTOR = "urn:app:portfolio";
 const nf = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const nf4 = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -51,7 +52,7 @@ function convert(value, currency, base) {
 async function load() {
   let data;
   try {
-    const res = await fetch("/objects", { credentials: "same-origin", cache: "no-store" });
+    const res = await fetch("/objects", { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
     if (res.status === 401) { location.href = "/login?next=/portfolio/"; return; }
     data = await res.json();
   } catch (err) {
@@ -370,7 +371,7 @@ async function loadHistory(id, range, interval) {
   const key = id + "|" + range + "|" + interval;
   if (historyCache[key]) return historyCache[key];
   const res = await fetch("/objects/" + encodeURIComponent(id) + "/history?range=" + range + "&interval=" + interval,
-    { credentials: "same-origin", cache: "no-store" });
+    { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.msg || "history is not available for this object");

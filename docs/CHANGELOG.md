@@ -293,3 +293,12 @@ attribution, shared behaviour reuse, scope/category/source exclusions, disabled/
 requireActor, buffering/restart persistence, stats ACL, deleted entities, events, SYM
 federation); full suite **182 passed**. Report `docs/OBSERVATION-01.md`; benchmark
 `examples/observation_benchmark.py` (buffered overhead ~5–9% in the measured benchmark).
+
+### CH-020 · 2026-12-18 · finding · first-party app actor declarations
+
+All first-party apps in the workspace now send a declared application identity in the
+`X-Actor` HTTP header on Morpheus API calls (`urn:app:<name>` — notes, map, iris, shell, edit,
+activities, inspire, library, portfolio, laws, dashboard, radar-explorer, ac-dashboard,
+proteus, fieldbook). Iris was rebuilt with the header wrapper; static apps and deployed m1
+mounts were updated. Application actor identities are declared and informational; ACL
+decisions are unchanged and `requireActor` remains false until legacy clients are updated.

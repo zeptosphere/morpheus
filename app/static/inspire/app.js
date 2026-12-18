@@ -1,5 +1,6 @@
 // Inspire — four practices, three actions per horizon, and a note for what you did.
 const el = (id) => document.getElementById(id);
+const ACTOR = "urn:app:inspire";
 const ui = {
   state: el("state"), tabs: el("tabs"), view: el("view"),
   views: el("views"), generate: el("generate"),
@@ -22,7 +23,7 @@ const say = (text, bad) => {
 async function api(method, path, body) {
   const res = await fetch(path, {
     method,
-    headers: { "Content-Type": "application/ld+json" },
+    headers: { "Content-Type": "application/ld+json", "X-Actor": ACTOR },
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: "same-origin",
   });

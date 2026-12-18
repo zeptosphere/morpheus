@@ -21,11 +21,12 @@ h2{font-size:27px;margin:12px 0}article{padding:24px 0;border-top:1px solid #bdc
 </main>
 <script type="module">
 const bookId = 'urn:example:fieldbook:lake';
+const ACTOR = 'urn:app:fieldbook';
 const status = document.querySelector('#status');
 const list = document.querySelector('#notes');
 const button = document.querySelector('#refresh');
 async function read(id) {
-  const response = await fetch('/objects/' + encodeURIComponent(id), {cache:'no-store'});
+  const response = await fetch('/objects/' + encodeURIComponent(id), {cache:'no-store', headers: {'X-Actor': ACTOR}});
   if (!response.ok) throw new Error('HTTP ' + response.status);
   return response.json();
 }

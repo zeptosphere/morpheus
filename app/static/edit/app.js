@@ -4,6 +4,7 @@
 // file exactly as it sits in the repository. Saving writes the object (versioned and reversible);
 // queueing asks for the site to be rebuilt from the objects, which is a separate, deliberate step.
 
+const ACTOR = 'urn:app:edit';
 const state = document.getElementById('state');
 const listEl = document.getElementById('list');
 const editor = document.getElementById('editor');
@@ -25,7 +26,7 @@ let original = '';
 const api = async (method, path, body) => {
   const response = await fetch(path, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'X-Actor': ACTOR },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await response.text();

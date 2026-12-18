@@ -96,12 +96,14 @@ function categoryOf(object) {
   return 'other';
 }
 
+const ACTOR = 'urn:app:shell';
+
 /* ---------------- api ---------------- */
 
 async function api(path) {
   stateEl.textContent = 'working…';
   try {
-    const response = await fetch(path, apiKey ? { headers: { 'x-api-key': apiKey } } : undefined);
+    const response = await fetch(path, { headers: { 'X-Actor': ACTOR, ...(apiKey ? { 'x-api-key': apiKey } : {}) } });
     if (response.status === 401) throw new Error('not signed in — reload and sign in again');
     const text = await response.text();
     if (!response.ok) throw new Error(`${response.status} ${text.slice(0, 200)}`);

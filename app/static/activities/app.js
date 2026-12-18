@@ -6,6 +6,7 @@
 // the object returned no URL of its own.
 
 const el = (id) => document.getElementById(id);
+const ACTOR = "urn:app:activities";
 const OBJECT = "activities/search";
 
 function googleUrl(text) {
@@ -22,7 +23,7 @@ async function ask(payload) {
   const res = await fetch("/objects/" + OBJECT + "/hooks/ask", {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Actor": ACTOR },
     body: JSON.stringify(payload),
   });
   if (res.status === 401) { location.href = "/login?next=/activities/"; throw new Error("signed out"); }
@@ -32,7 +33,7 @@ async function ask(payload) {
 }
 
 async function read() {
-  const res = await fetch("/objects/" + OBJECT, { credentials: "same-origin", cache: "no-store" });
+  const res = await fetch("/objects/" + OBJECT, { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
   if (!res.ok) throw new Error("cannot read the object: " + res.status);
   return res.json();
 }
@@ -113,7 +114,7 @@ async function saveResult(item, request, button) {
     const res = await fetch("/objects/" + slug, {
       method: "PUT",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/ld+json" },
+      headers: { "Content-Type": "application/ld+json", "X-Actor": ACTOR },
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error("save failed: " + res.status);
@@ -128,7 +129,7 @@ async function saveResult(item, request, button) {
 
 async function loadSaved() {
   try {
-    const res = await fetch("/objects?tag=activities", { credentials: "same-origin", cache: "no-store" });
+    const res = await fetch("/objects?tag=activities", { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
     const data = await res.json();
     const notes = (data["@graph"] || []).filter((o) => o["@type"] === "Note")
       .sort((a, b) => String(b.savedAt || b.lastModified || "").localeCompare(String(a.savedAt || a.lastModified || "")));
