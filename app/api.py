@@ -9,6 +9,9 @@ import json
 import logging
 import os
 import re
+import threading
+import time
+import uuid
 
 from functools import wraps
 from urllib.parse import quote
@@ -31,6 +34,12 @@ from .events.engine import EventEngine
 from .events.scheduler import Scheduler
 from .workqueue import WorkQueue
 from .events.api import create_events_api
+from .patching import PatchError, apply_json_patch
+from .sym.context import bind as bind_sym_context, make_context, new_uuid
+from .sym.dispatcher import Dispatcher
+from .sym.errors import SymConfigError, SymError
+from .sym.helper import EntityHelper
+from .sym.service import SymService
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +180,14 @@ def create_app(config: Config = None) -> Flask:
     storage = build_storage(config)
     validator = SchemaValidator(config.schema_path, strict=config.strict_schemas)
     auth, auth_mode = build_auth(config)
+    sym = SymService(getattr(config, "sym", None) or {})
+    if sym.enabled:
+        for _peer in sym.peers.values():
+            if config.dev_api_key and config.dev_api_key in (_peer.inbound_secret, _peer.outbound_secret):
+                raise SymConfigError("peer secrets must not reuse the developer API key")
+    write_lock = threading.RLock()
 
+    entity_helper = EntityHelper()
     event_engine = EventEngine(storage, hook_engine=None)
     hook_engine = HookEngine(
         timeout_ms=config.hook_timeout,
@@ -185,7 +201,10 @@ def create_app(config: Config = None) -> Flask:
             "llm": make_llm(config),
             "search": make_search(config),
             "fetch_page": make_fetch(config),
+            "entity": entity_helper,
         },
+        hook_principal=sym.hook_principal,
+        max_hook_depth=sym.max_hook_depth,
     )
     event_engine.hook_engine = hook_engine
     scheduler = Scheduler(storage, hook_engine, event_engine)
@@ -195,6 +214,72 @@ def create_app(config: Config = None) -> Flask:
         work_queue.start()
         scheduler.start()
 
+    def _request_context():
+        # A local client authenticated by the dev key or owner session is the space's
+        # administrator and may change private state; X-Actor alone is only an ACL actor.
+        return make_context(principal="operator", actor=access.actor_of(request, auth_mode),
+                            admin=bool(_session_ok() or _authorised()))
+
+    def _local_get(obj, ctx):
+        refusal = access.check_read(obj, ctx.actor)
+        if refusal:
+            return refusal[0], {"msg": refusal[1], "@id": obj["@id"]}
+        return 200, _public(obj)
+
+    def _local_patch(oid, patch_document, ctx):
+        actor = ctx.actor
+        with write_lock:
+            existing = storage.load(oid)
+            if existing is None:
+                return 404, {"msg": "Not Found", "@id": oid}
+            refusal = access.check_write(existing, actor)
+            if refusal:
+                return refusal[0], {"msg": refusal[1], "@id": oid}
+            allow_private = bool(ctx.admin or access.private_authority(existing, actor))
+            try:
+                working, mutated = apply_json_patch(existing, patch_document,
+                                                    allow_private=allow_private)
+            except PatchError as exc:
+                return exc.status, exc.body()
+            if not mutated:
+                return 200, _public(existing)
+            if working.get("@id") != oid:
+                return 403, {"msg": "identity is controlled by the server", "code": "PATCH_PROTECTED"}
+            problem = check_hooks(working)
+            if problem:
+                return 422, problem
+            problem, code = _check_slug(storage, working, oid)
+            if problem:
+                return code, problem
+            try:
+                validator.validate(working)
+            except Exception as exc:
+                return 422, {"msg": "Invalid object: %s" % exc}
+            working["version"] = int(existing.get("version") or 0) + 1
+            working["lastModified"] = _now()
+            storage.save(working)
+        hooks = (working.get("_private") or {}).get("hooks", {}) or {}
+        if "onUpdate" in hooks:
+            try:
+                hook_engine.execute_hook(working, "onUpdate", {}, storage.save, storage.load, storage.delete)
+            except Exception as exc:
+                logger.warning("onUpdate hook for %s failed: %s", oid, exc)
+        return 200, _public(working)
+
+    def _local_invoke(obj, hook, params, ctx):
+        refusal = access.check_write(obj, ctx.actor)
+        if refusal:
+            return refusal[0], {"msg": refusal[1], "@id": obj["@id"]}
+        try:
+            result = hook_engine.execute_hook(obj, hook, params,
+                                              storage.save, storage.load, storage.delete)
+        except Exception as exc:
+            return 400, {"msg": str(exc), "hook": hook}
+        return 200, (result if result is not None else {"status": "ok"})
+
+    dispatcher = Dispatcher(sym, storage, lambda ref: _resolve(storage, ref),
+                            _local_get, _local_patch, _local_invoke)
+    entity_helper.bind(dispatcher)
 
     def _session_ok():
         return sessions.valid(config, request.cookies.get(sessions.COOKIE), "owner")
@@ -291,6 +376,8 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if not PASSWORD:
             return None
         path = request.path
+        if path == "/sym/v1/operations":
+            return None
         if path in OPEN_PATHS or path.startswith("/static/"):
             return None
         if _session_ok() or _authorised():
@@ -348,18 +435,26 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
 
     @app.route("/objects/<path:oid>", methods=["GET"])
     def get_object(oid):
-        obj = _resolve(storage, oid)
-        if obj is None:
-            return jsonify({"msg": "Not Found", "@id": oid}), 404
-        oid = obj["@id"]
-        if request.args.get("full") == "1":
-            if not _authorised():
-                return jsonify({"msg": "full view requires the same credential as a write"}), 401
-            return obj
-        refusal = access.check_read(obj, access.actor_of(request, auth_mode))
-        if refusal:
-            return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
-        return _public(obj)
+        ctx = _request_context()
+        with bind_sym_context(ctx):
+            if request.args.get("full") == "1":
+                obj = _resolve(storage, oid)
+                if obj is None:
+                    if sym.enabled and ":" in oid and sym.authority_of(oid):
+                        return jsonify({"msg": "a full view of a remote object is not supported",
+                                        "code": "SYM_UNSUPPORTED"}), 400
+                    return jsonify({"msg": "Not Found", "@id": oid}), 404
+                if sym.enabled and sym.authority_of(obj["@id"]):
+                    return jsonify({"msg": "entity %s exists locally and is also routed to a peer"
+                                            % obj["@id"], "code": "SYM_ROUTE_CONFLICT"}), 409
+                if not _authorised():
+                    return jsonify({"msg": "full view requires the same credential as a write"}), 401
+                return obj
+            try:
+                status, body = dispatcher.dispatch_get(oid, ctx)
+            except SymError as exc:
+                return jsonify(exc.body()), exc.status
+            return jsonify(body), status
 
     @app.route("/objects/<path:oid>", methods=["PUT"])
     @writes
@@ -384,6 +479,12 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
             return jsonify({"msg": "Invalid object: %s" % exc}), 400
 
         existing = storage.load(oid)
+        if sym.enabled and ":" in oid and sym.authority_of(oid):
+            if existing is not None:
+                return jsonify({"msg": "entity %s exists locally and is also routed to a peer" % oid,
+                                "code": "SYM_ROUTE_CONFLICT"}), 409
+            return jsonify({"msg": "PUT of an entity routed to a peer is not supported",
+                            "code": "SYM_UNSUPPORTED"}), 400
         if existing is not None:
             refusal = access.check_write(existing, access.actor_of(request, auth_mode))
             if refusal:
@@ -412,12 +513,42 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
 
         return (_public(data), 201) if is_create else _public(data)
 
+    @app.route("/objects/<path:oid>", methods=["PATCH"])
+    @writes
+    def patch_object(oid):
+        ctype = (request.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if ctype != "application/json-patch+json":
+            return jsonify({"msg": "unsupported patch media type",
+                            "accept-patch": "application/json-patch+json"}), 415
+        patch_document = request.get_json(force=True, silent=True)
+        if patch_document is None:
+            return jsonify({"msg": "malformed patch body"}), 400
+        ctx = _request_context()
+        with bind_sym_context(ctx):
+            try:
+                status, body = dispatcher.dispatch_patch(oid, patch_document, ctx)
+            except SymError as exc:
+                return jsonify(exc.body()), exc.status
+            return jsonify(body), status
+
+    @app.after_request
+    def _advertise_patch(response):
+        if request.method == "OPTIONS" and request.path.startswith("/objects/"):
+            response.headers["Accept-Patch"] = "application/json-patch+json"
+        return response
+
     @app.route("/objects/<path:oid>", methods=["DELETE"])
     @writes
     def delete_object(oid):
         existing = storage.load(oid)
         if existing is None:
+            if sym.enabled and ":" in oid and sym.authority_of(oid):
+                return jsonify({"msg": "DELETE of an entity routed to a peer is not supported",
+                                "code": "SYM_UNSUPPORTED"}), 400
             return jsonify({"msg": "Not Found", "@id": oid}), 404
+        if sym.enabled and sym.authority_of(oid):
+            return jsonify({"msg": "entity %s exists locally and is also routed to a peer" % oid,
+                            "code": "SYM_ROUTE_CONFLICT"}), 409
         refusal = access.check_write(existing, access.actor_of(request, auth_mode))
         if refusal:
             return jsonify({"msg": refusal[1], "@id": oid}), refusal[0]
@@ -576,16 +707,14 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     @app.route("/objects/<path:oid>/hooks/<hook>", methods=["POST"])
     @writes
     def run_hook(oid, hook):
-        obj = _resolve(storage, oid)
-        if obj is None:
-            return jsonify({"msg": "Not Found", "@id": oid}), 404
         params = request.get_json(force=True, silent=True) or {}
-        try:
-            result = hook_engine.execute_hook(obj, hook, params,
-                                              storage.save, storage.load, storage.delete)
-        except Exception as exc:
-            return jsonify({"msg": str(exc), "hook": hook}), 400
-        return jsonify(result if result is not None else {"status": "ok"})
+        ctx = _request_context()
+        with bind_sym_context(ctx):
+            try:
+                status, body = dispatcher.dispatch_invoke(oid, hook, params, ctx)
+            except SymError as exc:
+                return jsonify(exc.body()), exc.status
+            return jsonify(body), status
 
     # ---------------------------------------------------------------- public view
     @app.route("/public/objects", methods=["GET"])
@@ -800,6 +929,68 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         resp = send_from_directory(notes_dir, filename)
         resp.headers["Cache-Control"] = "no-store, must-revalidate"
         return resp
+
+    # ---------------------------------------------------------------- SYM peer endpoint
+    @app.route("/sym/v1/operations", methods=["POST"])
+    def sym_operations():
+        if not sym.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        started = time.monotonic()
+        raw = request.get_data(cache=False)
+        if len(raw) > sym.max_request_bytes:
+            return jsonify({"msg": "request too large", "code": "SYM_PROTOCOL_ERROR"}), 413
+        peer = sym.authenticate_inbound(request.headers.get("Authorization"))
+        if peer is None:
+            return jsonify({"msg": "invalid peer credential"}), 401
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid JSON",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        request_id = data.get("requestId") if isinstance(data, dict) and isinstance(data.get("requestId"), str) else None
+
+        def reply(status, body):
+            envelope = {"protocol": "sym/1", "requestId": request_id or new_uuid(),
+                        "status": int(status), "body": body}
+            return jsonify(envelope), int(status)
+
+        try:
+            envelope = sym.parse_envelope(data)
+        except SymError as exc:
+            return jsonify(exc.body()), exc.status
+        try:
+            sender = str(uuid.UUID(envelope["from"]))
+            recipient = str(uuid.UUID(envelope["to"]))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid server id",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if sender != peer.id or recipient != sym.server_id:
+            return jsonify({"msg": "envelope identities do not match this exchange",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        operation = envelope["operation"]
+        target = envelope["target"]
+        args = envelope["args"]
+        hook_name = args.get("hook") if operation == "invoke" else None
+        if not peer.allows_inbound(target, operation, hook_name):
+            status, body = 403, {"msg": "peer %s is not authorised for %s on %s"
+                                          % (peer.id, operation, target), "code": "SYM_FORBIDDEN"}
+        else:
+            ctx = make_context(principal=peer.principal, actor=peer.principal,
+                               trace_id=envelope["traceId"], inbound=True, depth=1)
+            with bind_sym_context(ctx):
+                try:
+                    status, body = dispatcher.dispatch_inbound(operation, target, args, ctx)
+                except SymError as exc:
+                    status, body = exc.status, exc.body()
+                except Exception:
+                    logger.exception("inbound SYM operation failed")
+                    status, body = 500, {"msg": "internal server error"}
+        duration_ms = int((time.monotonic() - started) * 1000)
+        sym.log.info("sym inbound trace=%s request=%s from=%s to=%s target=%s "
+                     "operation=%s route=inbound status=%s duration_ms=%d",
+                     envelope["traceId"], envelope["requestId"], peer.id, sym.server_id,
+                     target, operation, status, duration_ms)
+        return reply(status, body)
 
     # ---------------------------------------------------------------- events + metrics
     app.register_blueprint(create_events_api(event_engine, writes))

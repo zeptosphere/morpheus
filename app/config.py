@@ -60,6 +60,9 @@ class Config:
     start_background: bool = True          # False in tests: no scheduler or event threads
     public_prefixes: List[str] = field(default_factory=lambda: ["urn:dev:sodea", "urn:dev:demo"])
 
+    # --- SYM-01 experimental multi-server layer; disabled unless sym.enabled is true
+    sym: dict = field(default_factory=dict)
+
     # ------------------------------------------------------------------ loading
     @classmethod
     def load(cls, path: str = None) -> "Config":

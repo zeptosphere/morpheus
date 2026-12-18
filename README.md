@@ -118,7 +118,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 
 ## Current limits
 
-- Each server manages its own space. There is no built-in federation or distributed execution.
+- Each server manages its own space. There is no built-in federation or distributed execution in the stable contract; an opt-in experimental SYM-01 peer layer is documented in [docs/SYM-01.md](docs/SYM-01.md) and disabled by default.
 - Event delivery is synchronous and scans the space for each event.
 - The scheduler keeps last-run times in memory. Due work can run again after a restart.
 - Object backups exclude media bytes. Copy `data/media` separately when using the default storage path.
@@ -142,6 +142,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
 | Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
 | Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
+| Explore the experimental SYM-01 multi-server layer (disabled by default) | [SYM-01 implementation report](docs/SYM-01.md) |
 | Explore configuration and sample scripts | [Example configuration](config.example.json) and [examples](examples/) |
 
 **Known PUT exception.** Omit `_private` to preserve existing private data. Sending an empty section clears it. See [SPEC-5 errata](docs/ERRATA.md).

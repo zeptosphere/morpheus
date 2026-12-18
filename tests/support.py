@@ -131,6 +131,9 @@ class RemoteClient:
     def put(self, path, **kwargs):
         return self._send("PUT", path, **kwargs)
 
+    def patch(self, path, **kwargs):
+        return self._send("PATCH", path, **kwargs)
+
     def post(self, path, **kwargs):
         return self._send("POST", path, **kwargs)
 

@@ -1,0 +1,39 @@
+{
+  "storage_backend": "file",
+  "storage_path": "./data-beta",
+  "schema_path": "./schemas",
+  "strict_schemas": false,
+  "auth_mode": "dev",
+  "dev_api_key": "replace-with-a-random-dev-key",
+  "start_background": false,
+  "cors_enabled": false,
+  "sym": {
+    "enabled": true,
+    "serverId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "hookPrincipal": "hook",
+    "maxHookDepth": 8,
+    "timeoutSeconds": 5,
+    "maxResponseBytes": 1000000,
+    "maxRequestBytes": 1000000,
+    "peers": {
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa": {
+        "endpoint": "http://127.0.0.1:5010",
+        "credentialRef": "BETA_TO_ALPHA_SECRET",
+        "inboundCredentialRef": "ALPHA_TO_BETA_SECRET",
+        "principal": "sym:alpha",
+        "inbound": {
+          "targets": ["urn:uuid:22222222-2222-4222-8222-222222222222"],
+          "operations": ["get", "patch", "invoke"],
+          "hooks": ["receiveDelay"]
+        },
+        "outbound": {
+          "callers": [],
+          "targets": [],
+          "operations": [],
+          "hooks": []
+        }
+      }
+    },
+    "routes": {}
+  }
+}

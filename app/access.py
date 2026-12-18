@@ -60,3 +60,15 @@ def check_write(obj, actor):
 def visible(obj, actor):
     """True when `actor` may see this object at all — used by the collection."""
     return check_read(obj, actor) is None
+
+
+def private_authority(obj, actor):
+    """True when `actor` is explicitly granted private authority over this object.
+
+    The object declares it in `_private.acl.private` (a list of principals, like read and
+    write).  A peer principal or a hook principal is not private by virtue of being able
+    to write public content; private state, ACLs and executable hooks need this grant.
+    """
+    acl = _acl(obj) or {}
+    allowed = acl.get("private")
+    return bool(actor and isinstance(allowed, list) and actor in allowed)

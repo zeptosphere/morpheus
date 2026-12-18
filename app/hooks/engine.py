@@ -13,6 +13,8 @@ import os
 import subprocess
 import tempfile
 
+from ..sym.context import OpContext, bind, get_context, new_uuid
+
 
 class HookError(Exception):
     pass
@@ -108,10 +110,13 @@ def check_hooks(obj):
 
 
 class HookEngine:
-    def __init__(self, timeout_ms=2000, max_memory=10 * 1024 * 1024, injected_globals=None):
+    def __init__(self, timeout_ms=2000, max_memory=10 * 1024 * 1024, injected_globals=None,
+                 hook_principal="hook", max_hook_depth=8):
         self.timeout_ms = timeout_ms
         self.max_memory = max_memory
         self.injected_globals = injected_globals or {}
+        self.hook_principal = hook_principal
+        self.max_hook_depth = max_hook_depth
 
     # ------------------------------------------------------------------ resolve
     def resolve(self, obj, hook_name, load_func):
@@ -138,11 +143,24 @@ class HookEngine:
         hook = self.resolve(obj, hook_name, load_func)
         language = (hook.get("language") or "python").lower()
         code = hook["code"]
-        if language == "python":
-            return self._run_python(obj, code, params, save_func, load_func, delete_func)
-        if language in ("js", "javascript"):
-            return self._run_javascript(obj, code, params, save_func)
-        raise HookError("Unsupported hook language: %s" % language)
+        parent = get_context()
+        depth = (parent.depth if parent else 0) + 1
+        if depth > self.max_hook_depth:
+            raise HookError("maximum hook execution depth exceeded")
+        ctx = OpContext(
+            principal=self.hook_principal,
+            actor=self.hook_principal,
+            trace_id=parent.trace_id if parent and parent.trace_id else new_uuid(),
+            inbound=bool(parent and parent.inbound),
+            hook=True,
+            depth=depth,
+        )
+        with bind(ctx):
+            if language == "python":
+                return self._run_python(obj, code, params, save_func, load_func, delete_func)
+            if language in ("js", "javascript"):
+                return self._run_javascript(obj, code, params, save_func)
+            raise HookError("Unsupported hook language: %s" % language)
 
     # ------------------------------------------------------------------ python
     def _run_python(self, obj, code, params, save_func, load_func, delete_func):
