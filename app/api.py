@@ -325,8 +325,19 @@ def create_app(config: Config = None) -> Flask:
             storage.save(obj)
         return 201, _public(obj)
 
+    def _local_query(query_type, ctx):
+        """Local collection discovery for Graphe query (same rules as GET /objects)."""
+        try:
+            limit = int(graphe_runtime.limits.get("maxQueryResults", 100))
+        except Exception:
+            limit = 100
+        objs = storage.list({"@type": query_type})
+        visible = [_public(o) for o in objs if access.visible(o, ctx.actor)]
+        return 200, {"@graph": visible[:limit]}
+
     dispatcher = Dispatcher(sym, storage, lambda ref: _resolve(storage, ref),
-                            _local_get, _local_patch, _local_invoke, local_create=_local_create)
+                            _local_get, _local_patch, _local_invoke,
+                            local_create=_local_create, local_query=_local_query)
     entity_helper.bind(dispatcher)
     graphe_runtime.bind(dispatcher)
 

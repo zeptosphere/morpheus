@@ -10,13 +10,13 @@ from __future__ import annotations
 import math
 
 from .errors import GrapheConfigError, GrapheError
-from .grammar import (HOOK_RE, MAX_SAFE_INT, check_json_value, parse_pointer)
+from .grammar import (HOOK_RE, MAX_SAFE_INT, QUERY_TYPE_RE, check_json_value, parse_pointer)
 
-ALLOWED_OPERATIONS = ("get", "patch", "invoke", "create")
+ALLOWED_OPERATIONS = ("get", "patch", "invoke", "create", "query")
 ALLOWED_FIELD_TYPES = ("string", "number", "integer", "boolean", "object", "array")
 FORBIDDEN_PATCH_FIRST = {"graphe", "slug", "hooks", "acl"}
 BINDING_KEYS = {"subject", "hook", "behaviour", "revision", "principal", "operations",
-                "targets", "hooks", "patchPaths", "create", "allowLegacyHooks"}
+                "targets", "hooks", "patchPaths", "queryTypes", "create", "allowLegacyHooks"}
 CREATE_KEYS = {"type", "fields", "required", "acl", "context"}
 
 
@@ -55,7 +55,7 @@ def validate_binding(raw, index, default_principal, limits):
     operations = raw.get("operations", [])
     if not isinstance(operations, list) or any(not isinstance(op, str) or op not in ALLOWED_OPERATIONS
                                                for op in operations):
-        _config_error(index, "operations must be a list of get/patch/invoke/create")
+        _config_error(index, "operations must be a list of get/patch/invoke/create/query")
     operations = list(dict.fromkeys(operations))
     targets = raw.get("targets", [])
     if not isinstance(targets, list) or any(not is_exact_id(t) for t in targets):
@@ -88,6 +88,13 @@ def validate_binding(raw, index, default_principal, limits):
         patch_tokens.append(tokens)
     if "patch" in operations and not patch_tokens:
         _config_error(index, "patch requires at least one permitted patchPaths entry")
+    query_types = raw.get("queryTypes", [])
+    if not isinstance(query_types, list) or any(
+            not isinstance(t, str) or not QUERY_TYPE_RE.match(t) for t in query_types):
+        _config_error(index, "queryTypes must be a list of simple entity type names")
+    query_types = list(dict.fromkeys(query_types))
+    if "query" in operations and not query_types:
+        _config_error(index, "query requires at least one permitted queryTypes entry")
     create = raw.get("create")
     if create is not None:
         create = _validate_create_policy(create, index, limits)
@@ -102,6 +109,7 @@ def validate_binding(raw, index, default_principal, limits):
         "hooks": hooks,
         "patchPaths": list(patch_paths),
         "_patch_path_tokens": patch_tokens,
+        "queryTypes": query_types,
         "create": create,
         "allowLegacyHooks": allow_legacy,
     }
@@ -162,7 +170,7 @@ def check_operation(binding, operation, target=None, hook=None, location=None):
         raise GrapheError("GRAPHE_FORBIDDEN",
                           "operation %s is not permitted for this binding" % operation,
                           location=location)
-    if operation != "create":
+    if operation not in ("create", "query"):
         if not is_exact_id(target):
             raise GrapheError("GRAPHE_TYPE", "target must be an exact canonical entity id",
                               location=location)
@@ -175,6 +183,17 @@ def check_operation(binding, operation, target=None, hook=None, location=None):
             raise GrapheError("GRAPHE_FORBIDDEN",
                               "hook %s is not in this binding's allowlist" % hook,
                               location=location)
+
+
+def check_query(binding, query_type, location=None):
+    if "query" not in binding["operations"]:
+        raise GrapheError("GRAPHE_FORBIDDEN",
+                          "operation query is not permitted for this binding",
+                          location=location)
+    if query_type not in (binding.get("queryTypes") or []):
+        raise GrapheError("GRAPHE_FORBIDDEN",
+                          "query type %s is not in this binding's allowlist" % query_type,
+                          location=location)
 
 
 def check_patch_document(document, binding, location=None):

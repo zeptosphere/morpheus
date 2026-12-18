@@ -132,3 +132,16 @@ stage reports operator-approved / unsigned). Tests: **148 passed** (104 reconcil
 two-server trial (`examples/graphe_two_server.py`) with identical normalized results and 0/3
 SYM exchanges for local/remote placement. Report, syntax, policy, coverage and deviations:
 `docs/GRAPHE-01.md`.
+
+### CH-008 · 2026-12-18 · finding · GRAPHE-01 extension: `query` primitive (thirteenth)
+
+**Experimental addition; `docs/SPEC.md` remains SPEC-5.** The Notes application's Morpheus API
+call `GET /objects?type=Note` revealed that Graphe 0.1 could not discover entities because `get`
+requires a known identity. Added `{"query": {"type": "Note"}}` as a new expression primitive,
+evaluated through the existing collection retrieval/visibility/public-projection path and local
+only (no SYM forwarding or route consultation). Operator binding policy gains
+`operations: ["query"]`, `queryTypes: [...]` and config limit `maxQueryResults` (default 100);
+unauthorized types fail `GRAPHE_FORBIDDEN` before reading. Grammar rejects conditions and
+non-string/extra query keys. Docs and tests updated: **151 passed** (104 baseline + 20 Graphe
+unit + 27 Graphe integration), including a local Notes query test for visibility, public
+projections, type allowlist and result cap. Details: `docs/GRAPHE-01.md` §4–§6, §8–§10.

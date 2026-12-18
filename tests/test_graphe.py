@@ -710,3 +710,55 @@ def test_g11_denied_further_remote_hop_stops_cleanly(tmp_path):
     with pytest.raises(GrapheError) as exc:
         session.delegate_invoke(OTHER_ID, "receiveDelay", {}, "loc")
     assert exc.value.status == 400 and exc.value.code == "SYM_UNSUPPORTED"
+
+
+def test_graphe_query_notes_is_local_authorized_public_and_limited(tmp_path):
+    n1 = "urn:uuid:aaaaaaaa-0000-4000-8000-000000000001"
+    n2 = "urn:uuid:aaaaaaaa-0000-4000-8000-000000000002"
+    n3 = "urn:uuid:aaaaaaaa-0000-4000-8000-000000000003"
+    binding = {"subject": gs.S_ID, "hook": "queryNotes", "behaviour": gs.FWD_ID,
+               "revision": 1, "principal": "graphe", "operations": ["query"],
+               "queryTypes": ["Note"], "targets": [], "hooks": []}
+    instructions = [
+        {"let": {"name": "notes", "value": {"query": {"type": "Note"}}}},
+        {"return": {"ref": {"root": "vars", "path": "/notes"}}},
+    ]
+    client = _app(tmp_path, gs.graphe_config([binding], maxQueryResults=10))
+    _put(client, gs.FWD_ID, gs.simple_behaviour_object(gs.FWD_ID, instructions))
+    _put(client, n1, {"@context": gs.CONTEXT, "@type": "Note", "@id": n1, "title": "One",
+                      "_private": {"secret": "hidden"}})
+    _put(client, n2, {"@context": gs.CONTEXT, "@type": "Note", "@id": n2, "title": "Restricted",
+                      "_private": {"acl": {"read": ["owner"], "write": ["owner"]}}})
+    _put(client, n3, {"@context": gs.CONTEXT, "@type": "Note", "@id": n3, "title": "Two"})
+    _put(client, "urn:uuid:bbbbbbbb-0000-4000-8000-000000000004",
+         {"@context": gs.CONTEXT, "@type": "Document", "@id": "urn:uuid:bbbbbbbb-0000-4000-8000-000000000004",
+          "title": "Not a note"})
+    _put(client, gs.S_ID, gs.shipment_object(
+        hooks={"queryNotes": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(client, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    notes = r.get_json()
+    assert {n["@id"] for n in notes} == {n1, n3}
+    assert all("_private" not in n for n in notes)
+    assert {n["title"] for n in notes} == {"One", "Two"}
+
+    # maxQueryResults caps the returned collection
+    root = tmp_path / "limited"
+    c2 = _app(root, gs.graphe_config([binding], maxQueryResults=1))
+    _put(c2, gs.FWD_ID, gs.simple_behaviour_object(gs.FWD_ID, instructions))
+    for nid in (n1, n3):
+        _put(c2, nid, {"@context": gs.CONTEXT, "@type": "Note", "@id": nid, "title": nid[-1]})
+    _put(c2, gs.S_ID, gs.shipment_object(
+        hooks={"queryNotes": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(c2, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 200 and len(r.get_json()) == 1
+
+    # a type outside the binding allowlist is refused before any collection read
+    bad = [{"return": {"query": {"type": "Document"}}}]
+    root2 = tmp_path / "type"
+    c3 = _app(root2, gs.graphe_config([binding]))
+    _put(c3, gs.FWD_ID, gs.simple_behaviour_object(gs.FWD_ID, bad))
+    _put(c3, gs.S_ID, gs.shipment_object(
+        hooks={"queryNotes": {"runtime": "graphe", "behaviour": gs.FWD_ID, "revision": 1}}))
+    r = _invoke(c3, gs.S_ID, "queryNotes", {})
+    assert r.status_code == 403 and r.get_json()["code"] == "GRAPHE_FORBIDDEN"

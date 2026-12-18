@@ -18,8 +18,9 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **148 passed** — 104 baseline + 18 Graphe unit (`tests/test_graphe_unit.py`)
-  + 26 Graphe integration (`tests/test_graphe.py`), including the two-server script.
+- **Final suite:** **151 passed** — 104 baseline + 20 Graphe unit (`tests/test_graphe_unit.py`)
+  + 27 Graphe integration (`tests/test_graphe.py`), including the two-server script and the
+  post-experiment `query` extension (originally 148 at the first report; see CH-008).
 
 ## 2. What is in the repository
 
@@ -131,6 +132,13 @@ Expressions:
   minimal; no X-Actor claim), `vars` is the current lexical bindings.
 - `{"get": {"target": expr, "path": pointer?}}` governed public GET with optional pointer
   selection; a missing pointer yields the missing sentinel, distinct from JSON `null`.
+- `{"query": {"type": "Note"}}` local collection discovery — the thirteenth primitive, added
+  after the first experiment when the Notes application's `GET /objects?type=Note` could not be
+  expressed. It uses Morpheus's existing collection retrieval and visibility rules, returns an
+  array of authorized public entity projections, and is **local-only**: it never forwards
+  across SYM or consults `sym.routes`. The type is a simple literal string; only `type` is
+  supported (conditions such as `status` are future work). The binding must allow operation
+  `query` and name the type in `queryTypes`; results are capped by `maxQueryResults`.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -164,6 +172,7 @@ configuration keys are validated at startup:
     "maxEventBytes": 65536,
     "maxOperationBytes": 65536,
     "maxValueBytes": 65536,
+    "maxQueryResults": 100,
     "bindings": [
       {
         "subject": "urn:uuid:11111111-1111-4111-8111-111111111111",
@@ -197,8 +206,9 @@ Policy rules enforced per binding:
   `admin=False`. The caller's key/session and the behaviour owner's authority are not inherited;
   ordinary ACL checks on targets still apply (G08).
 - **Exact targets:** `targets` are exact canonical IDs; URLs, aliases, slugs, endpoint bundles and
-  caller-issued route updates are rejected. `operations` limits get/patch/invoke/create; `hooks`
-  limits invoke hook names.
+  caller-issued route updates are rejected. `operations` limits get/patch/invoke/create/query;
+  `hooks` limits invoke hook names; `queryTypes` limits the local entity types a `query` may
+  discover.
 - **PATCH:** only public `add`/`replace`/`remove`/`test` instructions on the binding's listed
   `patchPaths`, compared as decoded RFC 6901 token tuples (not string prefixes). `move`/`copy`
   are rejected in Graphe even though ordinary PATCH supports them. Root, `@`-prefixed fields,
@@ -211,6 +221,11 @@ Policy rules enforced per binding:
   internal read; for a remote target the receiver's own scope still applies. In the two-server
   fixture peers are restricted to the single `invoke` operation and `receiveDelay` hook, so no
   stronger receiver-side claim is made for Graphe-generated remote writes.
+- **Query:** local-only collection discovery. The binding must include `query` in `operations`
+  and the requested type in `queryTypes`; without either the error is `GRAPHE_FORBIDDEN` before
+  any collection is read. Results use the same storage list, `access.visible(actor)` filtering
+  and public projection as `GET /objects?type=…`, never include `_private`, and are truncated to
+  `maxQueryResults`. No remote discovery is attempted; distributed queries are future work.
 - **Create:** additive local-only governed operation. Binding policy names `type`, allowed
   `fields`/types, `required`, optional `acl` (`read`/`write`/`private`) and `context`. The script
   supplies only plain public data (no `@`, `_`, `graphe`, hooks, ACL, hooks or ID); Morpheus
@@ -235,8 +250,8 @@ Policy rules enforced per binding:
 ## 6. Limits, budgets and failure semantics
 
 - Defaults as above: 128 KiB behaviour payload, AST depth 32, 1000 evaluated nodes, 100 loop items
-  per loop, 32 dispatched operations, 64 KiB result/value/operation/event caps, 5 s wall time,
-  256 bindings. All are experiment defaults, not permanent protocol limits.
+  per loop, 32 dispatched operations, 64 KiB result/value/operation/event caps, 100 query results,
+  5 s wall time, 256 bindings. All are experiment defaults, not permanent protocol limits.
 - One monotonic deadline per local execution; checked before every node/operation and before
   external calls. A local nested Graphe call (for example Alpha forwards to local P) shares the
   same local budget; hook depth is inherited from the existing guard; SYM's one-hop guard still
@@ -308,9 +323,9 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 148 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 18 passed
-.venv/bin/python -m pytest -q tests/test_graphe.py       # 26 passed
+.venv/bin/python -m pytest -q                            # 151 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 20 passed
+.venv/bin/python -m pytest -q tests/test_graphe.py       # 27 passed
 ```
 
 Acceptance mapping:
@@ -332,11 +347,12 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all twelve used/verified):
+Primitive coverage (all thirteen used/verified):
 
 | Primitive | Coverage |
 |---|---|
 | get | HANDLE threshold and final flag; G05; unit path/missing/denied |
+| query | integration local Notes query: visible only, public projections, type allowlist, `maxQueryResults` cap; unit grammar/evaluator/policy |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |
@@ -382,10 +398,12 @@ Primitive coverage (all twelve used/verified):
   computation/arithmetic, LLM calls, cryptography, automatic federation, remote code loading,
   global budgets, production deployment, stable SPEC edits.
 
-**Assessment:** the success criterion is met. The twelve primitives were sufficient for the
-shipment fixture and the two-server comparison worked unchanged with both local and remote
+**Assessment:** the success criterion is met. The twelve original primitives were sufficient for
+the shipment fixture and the two-server comparison worked unchanged with both local and remote
 placement; the explicit policy and limits are enforced before side effects; create works; the
-remaining items above are recorded limitations, not passed-off claims.
+remaining items above are recorded limitations, not passed-off claims. The first post-experiment
+extension, `query` (thirteenth primitive), was added on 18 December 2026 from the Notes
+application's real `GET /objects?type=Note` need: local-only, access-filtered and bounded.
 
 ## 10. Observations for a possible GRAPHE-02
 
@@ -404,3 +422,8 @@ remaining items above are recorded limitations, not passed-off claims.
   `{"root":"self","path":"/@id"}` expressions, and whether `forEach` iteration scope should allow
   an accumulator without mutation (immutability makes reduction awkward). Creation worked, but
   the payload constructor could be simpler; signature verification remains a future stage.
+- **First extension — `query`:** discovered from the Notes application's `GET /objects?type=Note`
+  requirement; `get` only retrieves a known identity, while discovery needs a distinct operation.
+  The implementation is deliberately narrow: `{"query": {"type": "…"}}`, local only, existing
+  visibility/public-projection rules, binding `queryTypes` allowlist and `maxQueryResults` cap.
+  Conditions and distributed discovery remain open questions for a later revision.

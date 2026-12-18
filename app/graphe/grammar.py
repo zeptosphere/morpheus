@@ -15,12 +15,13 @@ from .errors import GrapheError
 
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
-EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "equal",
+EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "equal",
                   "greaterThan", "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 HOOK_RE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+QUERY_TYPE_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 
 DEFAULT_LIMITS = {
     "maxBehaviourBytes": 128 * 1024,
@@ -34,6 +35,7 @@ DEFAULT_LIMITS = {
     "maxEventBytes": 64 * 1024,
     "maxOperationBytes": 64 * 1024,
     "maxValueBytes": 64 * 1024,
+    "maxQueryResults": 100,
 }
 
 
@@ -301,6 +303,13 @@ class GrammarValidator:
             self._expr(value[1], depth + 1, loc + "[1]")
         elif op == "exists":
             self._expr(value, depth + 1, loc)
+        elif op == "query":
+            if not isinstance(value, dict) or set(value) != {"type"}:
+                raise GrapheError("GRAPHE_INVALID", "query requires exactly a type",
+                                  location=loc)
+            if not isinstance(value["type"], str) or not QUERY_TYPE_RE.match(value["type"]):
+                raise GrapheError("GRAPHE_INVALID", "query type must be a simple type name",
+                                  location=loc + ".type")
 
 
 def validate_behaviour_payload(payload, limits):

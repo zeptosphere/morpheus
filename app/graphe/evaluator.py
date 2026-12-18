@@ -296,6 +296,9 @@ class Evaluator:
                     return MISSING
                 return copy.deepcopy(selected)
             return copy.deepcopy(result)
+        if op == "query":
+            result = self.session.delegate_query(value["type"], loc)
+            return copy.deepcopy(result)
         if op == "equal":
             left = self._need(self._eval_expr(value[0], loc + "[0]"), loc + "[0]")
             right = self._need(self._eval_expr(value[1], loc + "[1]"), loc + "[1]")

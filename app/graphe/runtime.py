@@ -19,7 +19,7 @@ from .errors import GrapheConfigError, GrapheError, operation_error
 from .evaluator import Budget, Evaluator
 from .grammar import (DEFAULT_LIMITS, check_json_value, json_size, pinned_copy,
                       validate_behaviour_payload)
-from .policy import (check_operation, check_patch_document, find_binding,
+from .policy import (check_operation, check_patch_document, check_query, find_binding,
                      is_exact_id, validate_binding, validate_create_payload)
 
 logger = logging.getLogger("morpheus.graphe")
@@ -73,7 +73,7 @@ class GrapheRuntime:
         limits = {}
         for key in ("maxBehaviourBytes", "maxDepth", "maxNodes", "maxLoopItems",
                     "maxOperations", "maxResultBytes", "maxBindings", "maxEventBytes",
-                    "maxOperationBytes", "maxValueBytes"):
+                    "maxOperationBytes", "maxValueBytes", "maxQueryResults"):
             limits[key] = _config_int(raw, key)
         timeout = raw.get("timeoutSeconds", DEFAULT_LIMITS["timeoutSeconds"])
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
@@ -364,6 +364,23 @@ class _Session:
             raise operation_error(status, body, location)
         self.check_value(body, location, max_bytes=self.limits["maxOperationBytes"])
         return body
+
+    def delegate_query(self, query_type, location):
+        check_query(self.binding, query_type, location=location)
+        self.budget.tick_operation(location)
+        self.budget.local_ops += 1
+        try:
+            status, body = self.runtime.dispatcher.dispatch_query(query_type, self.ctx)
+        except SymError as exc:
+            raise self._dispatch_error(exc, location) from None
+        if not (200 <= int(status) < 300):
+            raise operation_error(status, body, location)
+        items = body.get("@graph") if isinstance(body, dict) else None
+        if not isinstance(items, list):
+            raise GrapheError("GRAPHE_INVALID", "query returned an invalid collection",
+                              location=location)
+        self.check_value(items, location, max_bytes=self.limits["maxOperationBytes"])
+        return items
 
     def delegate_create(self, payload, location):
         check_operation(self.binding, "create", location=location)

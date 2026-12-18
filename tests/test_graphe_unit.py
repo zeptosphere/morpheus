@@ -8,7 +8,8 @@ from app.graphe.errors import GrapheError
 from app.graphe.evaluator import Budget, Evaluator, MISSING, json_equal
 from app.graphe.grammar import (DEFAULT_LIMITS, GrammarValidator, json_size,
                                 validate_behaviour_payload)
-from app.graphe.policy import check_patch_document, check_operation, validate_create_payload
+from app.graphe.policy import (check_patch_document, check_operation, check_query,
+                               validate_create_payload)
 from app.graphe.runtime import GrapheRuntime, UnsignedOperatorApprovedVerifier
 
 LIMITS = dict(DEFAULT_LIMITS)
@@ -21,7 +22,7 @@ def _validate(instructions, limits=None):
 
 class FakeSession:
     def __init__(self, limits=None, public_self=None, event=None, caller=None,
-                 get_result=None, get_error=None):
+                 get_result=None, get_error=None, query_result=None, query_error=None):
         self.limits = dict(limits or LIMITS)
         self.budget = Budget(self.limits)
         self.public_self = public_self or {}
@@ -29,6 +30,8 @@ class FakeSession:
         self.caller = caller or {"principal": "operator", "inbound": False}
         self.get_result = get_result
         self.get_error = get_error
+        self.query_result = query_result if query_result is not None else []
+        self.query_error = query_error
         self.calls = []
 
     def check_value(self, value, location=None, max_bytes=None):
@@ -45,6 +48,13 @@ class FakeSession:
             raise self.get_error
         self.budget.tick_operation(location)
         return copy.deepcopy(self.get_result if self.get_result is not None else {})
+
+    def delegate_query(self, query_type, location):
+        self.calls.append(("query", query_type))
+        if self.query_error:
+            raise self.query_error
+        self.budget.tick_operation(location)
+        return copy.deepcopy(self.query_result)
 
     def delegate_patch(self, target, document, location):
         self.calls.append(("patch", target, document))
@@ -313,3 +323,31 @@ def test_create_payload_policy_blocks_control_and_wrong_types():
     with pytest.raises(GrapheError) as exc:
         validate_create_payload({}, policy, LIMITS)
     assert exc.value.code == "GRAPHE_MISSING"
+
+
+def test_query_grammar_and_evaluation():
+    assert _expr({"query": {"type": "Note"}}, query_result=[{"@id": "urn:uuid:n1", "title": "A"}])[0] == [
+        {"@id": "urn:uuid:n1", "title": "A"}]
+    for bad in ({"query": {}}, {"query": {"type": ""}}, {"query": {"type": "Note", "status": "draft"}},
+                {"query": {"type": 1}}, {"query": "Note"}):
+        with pytest.raises(GrapheError) as exc:
+            _validate([{"return": bad}])
+        assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"query": {"type": "Note"}}, query_error=GrapheError("GRAPHE_FORBIDDEN", "denied"))
+    assert exc.value.code == "GRAPHE_FORBIDDEN"
+
+
+def test_query_policy_requires_allowlisted_type_and_operation():
+    binding = {"operations": ["query"], "targets": [], "hooks": [], "queryTypes": ["Note"]}
+    check_query(binding, "Note")
+    for kwargs in ({"binding": binding, "query_type": "Document"},
+                   {"binding": {**binding, "operations": []}, "query_type": "Note"}):
+        with pytest.raises(GrapheError) as exc:
+            check_query(**kwargs)
+        assert exc.value.code == "GRAPHE_FORBIDDEN"
+    with pytest.raises(Exception) as exc:
+        GrapheRuntime({"enabled": True, "bindings": [{
+            "subject": "urn:uuid:s", "hook": "h", "behaviour": "urn:uuid:b",
+            "revision": 1, "principal": "graphe", "operations": ["query"], "queryTypes": []}]})
+    assert "query" in str(exc.value)

@@ -11,7 +11,7 @@ from .errors import SymError
 
 class Dispatcher:
     def __init__(self, sym, storage, resolve_local, local_get, local_patch, local_invoke,
-                 local_create=None):
+                 local_create=None, local_query=None):
         self.sym = sym
         self.storage = storage
         self.resolve_local = resolve_local
@@ -19,6 +19,7 @@ class Dispatcher:
         self.local_patch = local_patch
         self.local_invoke = local_invoke
         self.local_create = local_create
+        self.local_query = local_query
 
     # ------------------------------------------------------------------ conflicts
 
@@ -80,6 +81,16 @@ class Dispatcher:
             return 501, {"msg": "governed local create is not implemented",
                          "code": "GRAPHE_UNSUPPORTED"}
         return self.local_create(payload, policy, ctx)
+
+    def dispatch_query(self, query_type, ctx):
+        """Local-only collection discovery added for Graphe's query primitive.
+
+        This never forwards across SYM: it uses the same local collection and
+        visibility rules as GET /objects, and returns public projections only.
+        """
+        if self.local_query is None:
+            return 501, {"msg": "local query is not implemented", "code": "GRAPHE_UNSUPPORTED"}
+        return self.local_query(query_type, ctx)
 
     # ------------------------------------------------------------------ inbound SYM operations
 
