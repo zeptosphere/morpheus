@@ -40,6 +40,9 @@ from .sym.dispatcher import Dispatcher
 from .sym.errors import SymConfigError, SymError
 from .sym.helper import EntityHelper
 from .sym.service import SymService
+from .graphe.errors import GrapheConfigError, GrapheError
+from .graphe.policy import validate_create_payload
+from .graphe.runtime import GrapheRuntime
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +188,7 @@ def create_app(config: Config = None) -> Flask:
         for _peer in sym.peers.values():
             if config.dev_api_key and config.dev_api_key in (_peer.inbound_secret, _peer.outbound_secret):
                 raise SymConfigError("peer secrets must not reuse the developer API key")
+    graphe_runtime = GrapheRuntime(getattr(config, "graphe", None) or {}, storage=storage, sym=sym)
     write_lock = threading.RLock()
 
     entity_helper = EntityHelper()
@@ -205,6 +209,7 @@ def create_app(config: Config = None) -> Flask:
         },
         hook_principal=sym.hook_principal,
         max_hook_depth=sym.max_hook_depth,
+        graphe_runtime=graphe_runtime,
     )
     event_engine.hook_engine = hook_engine
     scheduler = Scheduler(storage, hook_engine, event_engine)
@@ -273,13 +278,57 @@ def create_app(config: Config = None) -> Flask:
         try:
             result = hook_engine.execute_hook(obj, hook, params,
                                               storage.save, storage.load, storage.delete)
+        except GrapheError as exc:
+            return exc.status, exc.body(hook=hook, trace_id=ctx.trace_id)
         except Exception as exc:
             return 400, {"msg": str(exc), "hook": hook}
         return 200, (result if result is not None else {"status": "ok"})
 
+    def _local_create(payload, policy, ctx):
+        """Governed local-only creation for GRAPHE-01 (server assigns identity and ACL)."""
+        if not isinstance(policy, dict) or ctx.principal != policy.get("principal") \
+                or ctx.principal in ("operator", "hook") or ctx.admin:
+            return 403, {"msg": "governed create requires the restricted execution principal",
+                         "code": "GRAPHE_FORBIDDEN"}
+        try:
+            cleaned = validate_create_payload(payload, policy, graphe_runtime.limits, "create")
+        except GrapheError as exc:
+            return exc.status, exc.body()
+        with write_lock:
+            oid = None
+            for _ in range(5):
+                candidate = "urn:uuid:%s" % uuid.uuid4()
+                if storage.load(candidate) is None and not (sym.enabled and sym.authority_of(candidate)):
+                    oid = candidate
+                    break
+            if oid is None:
+                return 409, {"msg": "could not allocate an unambiguous canonical id",
+                             "code": "GRAPHE_LIMIT"}
+            obj = {
+                "@context": policy.get("context") or "urn:graphe:0.1",
+                "@type": policy["type"],
+                "@id": oid,
+                "version": 1,
+                "lastModified": _now(),
+            }
+            obj.update(cleaned)
+            acl = policy.get("acl") or {}
+            acl = {key: list(acl[key]) for key in ("read", "write", "private") if key in acl}
+            if acl:
+                obj["_private"] = {"acl": acl}
+            try:
+                validator.validate(obj)
+            except Exception as exc:
+                return 400, {"msg": "Invalid created object: %s" % exc, "code": "GRAPHE_INVALID"}
+            if storage.load(oid) is not None or (sym.enabled and sym.authority_of(oid)):
+                return 409, {"msg": "created id collided", "code": "GRAPHE_LIMIT"}
+            storage.save(obj)
+        return 201, _public(obj)
+
     dispatcher = Dispatcher(sym, storage, lambda ref: _resolve(storage, ref),
-                            _local_get, _local_patch, _local_invoke)
+                            _local_get, _local_patch, _local_invoke, local_create=_local_create)
     entity_helper.bind(dispatcher)
+    graphe_runtime.bind(dispatcher)
 
     def _session_ok():
         return sessions.valid(config, request.cookies.get(sessions.COOKIE), "owner")

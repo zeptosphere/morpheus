@@ -195,7 +195,7 @@ class Pair:
     """Two disposable Morpheus servers (Alpha and Beta)."""
 
     def __init__(self, tmp_path, routes_alpha=None, routes_beta=None,
-                 alpha_id=None, beta_id=None, **config_kw):
+                 alpha_id=None, beta_id=None, extra_alpha=None, extra_beta=None, **config_kw):
         self.base_dir = str(tmp_path)
         self.alpha_id = alpha_id or str(uuid.uuid4())
         self.beta_id = beta_id or str(uuid.uuid4())
@@ -212,11 +212,13 @@ class Pair:
             routes_alpha=routes_alpha, routes_beta=routes_beta, **config_kw)
         # Beta's peer entry for Alpha points at Alpha's port.
         beta_cfg["peers"][self.alpha_id]["endpoint"] = "http://127.0.0.1:%d" % self.alpha_port
-        self.alpha = Server("alpha", self.base_dir, self.alpha_port,
-                            {"sym": alpha_cfg}, self.env)
+        alpha_config = dict(extra_alpha or {})
+        alpha_config["sym"] = alpha_cfg
+        beta_config = dict(extra_beta or {})
+        beta_config["sym"] = beta_cfg
+        self.alpha = Server("alpha", self.base_dir, self.alpha_port, alpha_config, self.env)
         try:
-            self.beta = Server("beta", self.base_dir, self.beta_port,
-                               {"sym": beta_cfg}, self.env)
+            self.beta = Server("beta", self.base_dir, self.beta_port, beta_config, self.env)
         except Exception:
             self.alpha.stop()
             raise

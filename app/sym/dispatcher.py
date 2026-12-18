@@ -10,13 +10,15 @@ from .errors import SymError
 
 
 class Dispatcher:
-    def __init__(self, sym, storage, resolve_local, local_get, local_patch, local_invoke):
+    def __init__(self, sym, storage, resolve_local, local_get, local_patch, local_invoke,
+                 local_create=None):
         self.sym = sym
         self.storage = storage
         self.resolve_local = resolve_local
         self.local_get = local_get
         self.local_patch = local_patch
         self.local_invoke = local_invoke
+        self.local_create = local_create
 
     # ------------------------------------------------------------------ conflicts
 
@@ -67,6 +69,17 @@ class Dispatcher:
         if authority:
             return self._remote(authority, ref, "invoke", {"hook": hook, "params": params}, ctx)
         return 404, {"msg": "Not Found", "@id": ref}
+
+    def dispatch_create(self, payload, policy, ctx):
+        """Additive local-only governed creation (GRAPHE-01); not a SYM wire opcode.
+
+        There is no target, route lookup, authority selection or remote forwarding
+        here.  The local handler owns ID assignment, validation and persistence.
+        """
+        if self.local_create is None:
+            return 501, {"msg": "governed local create is not implemented",
+                         "code": "GRAPHE_UNSUPPORTED"}
+        return self.local_create(payload, policy, ctx)
 
     # ------------------------------------------------------------------ inbound SYM operations
 
