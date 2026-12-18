@@ -32,6 +32,7 @@ class FakeSession:
         self.get_error = get_error
         self.query_result = query_result if query_result is not None else []
         self.query_error = query_error
+        self.now_iso = "2026-12-18T16:00:00Z"
         self.calls = []
 
     def check_value(self, value, location=None, max_bytes=None):
@@ -410,3 +411,82 @@ def test_map_rejects_bad_inputs_and_enforces_limits():
                        "value": {"ref": {"root": "vars", "path": "/x"}}}},
               limits={**LIMITS, "maxNodes": 4})
     assert exc.value.code == "GRAPHE_LIMIT"
+
+
+def test_filter_selects_original_elements_and_enforces_types():
+    data = {"literal": [{"t": "Alpha"}, {"t": "beta"}, {"t": "ALPINE"}, {"t": "beta"}]}
+    expr = {"filter": {"items": data, "as": "it",
+                       "where": {"contains": {"text": {"ref": {"root": "vars", "path": "/it/t"}},
+                                              "value": "a", "ignoreCase": True}}}}
+    got = _expr(expr)[0]
+    assert [x["t"] for x in got] == ["Alpha", "beta", "ALPINE", "beta"]
+    empty = {"filter": {"items": {"literal": []}, "as": "x", "where": True}}
+    assert _expr(empty)[0] == []
+    with pytest.raises(GrapheError) as exc:
+        _expr({"filter": {"items": {"literal": "not-array"}, "as": "x", "where": True}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"filter": {"items": {"literal": [1]}, "as": "x", "where": 1}})
+    assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"filter": {"items": {"literal": [{"a": 1}]}, "as": "x",
+                          "where": {"ref": {"root": "vars", "path": "/x/missing"}}}}
+              )
+    assert exc.value.code == "GRAPHE_MISSING"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"filter": {"items": {"literal": []}, "as": "x"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _expr({"filter": {"items": {"literal": list(range(101))}, "as": "x", "where": True}},
+              limits={**LIMITS, "maxLoopItems": 100})
+    assert exc.value.code == "GRAPHE_LIMIT"
+    # loop variable is isolated and cannot shadow
+    res, _ = _expr({"object": {"kept": {"filter": {"items": {"literal": [1, 2]}, "as": "inner",
+                                                    "where": {"greaterThan": [
+                                                        {"ref": {"root": "vars", "path": "/inner"}}, 1]}}},
+                                 "outside": {"exists": {"ref": {"root": "vars", "path": "/inner"}}}}})
+    assert res == {"kept": [2], "outside": False}
+    with pytest.raises(GrapheError) as exc:
+        _run([{"let": {"name": "x", "value": 1}},
+              {"return": {"filter": {"items": {"literal": [1]}, "as": "x", "where": True}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+
+def test_contains_count_and_now_semantics():
+    assert _expr({"contains": {"text": "Travelling in cold climates", "value": "COLD",
+                               "ignoreCase": True}})[0] is True
+    assert _expr({"contains": {"text": "Travelling in cold climates", "value": "COLD"}})[0] is False
+    assert _expr({"contains": {"text": "Straße", "value": "STRASSE", "ignoreCase": True}})[0] is True
+    assert _expr({"contains": {"text": "abc", "value": ""}})[0] is True
+    for bad in ({"contains": {"text": 1, "value": "a"}},
+                {"contains": {"text": "a", "value": None}}):
+        with pytest.raises(GrapheError) as exc:
+            _expr(bad)
+        assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"contains": {"text": "a", "value": "b", "ignoreCase": "yes"}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"contains": {"text": "a", "value": "b", "regex": True}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+    assert _expr({"count": {"literal": [1, 2, 3]}})[0] == 3
+    assert _expr({"count": {"literal": []}})[0] == 0
+    for value in ("no", 1, None, {"literal": {"a": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"count": value})
+        assert exc.value.code == "GRAPHE_TYPE"
+
+    assert _expr({"now": {}})[0] == "2026-12-18T16:00:00Z"
+    got, _ = _run([{"let": {"name": "a", "value": {"now": {}}}},
+                   {"let": {"name": "b", "value": {"now": {}}}},
+                   {"return": {"object": {"a": {"ref": {"root": "vars", "path": "/a"}},
+                                          "b": {"ref": {"root": "vars", "path": "/b"}},
+                                          "same": {"equal": [
+                                              {"ref": {"root": "vars", "path": "/a"}},
+                                              {"ref": {"root": "vars", "path": "/b"}}]}}}}])
+    assert got == {"a": "2026-12-18T16:00:00Z", "b": "2026-12-18T16:00:00Z", "same": True}
+    for bad in ({"now": 1}, {"now": {"x": 1}}):
+        with pytest.raises(GrapheError) as exc:
+            _validate([{"return": bad}])
+        assert exc.value.code == "GRAPHE_INVALID"

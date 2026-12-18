@@ -169,3 +169,14 @@ and persists the operator binding revision in the running config file; `server.p
 config path for that purpose. The VPS dashboard gained a **Graphe approvals** panel showing
 approved vs behaviour version with an **Approve rev N** button. Test: **155 passed**. Details:
 `docs/GRAPHE-01.md` §3/§8.
+
+### CH-011 · 2026-12-18 · finding · GRAPHE-01 extensions for RADAR-01: filter, contains, count, now
+
+**Experimental additions; `docs/SPEC.md` remains SPEC-5.** Generic Graphe expressions added for
+the Title Radar experiment: `filter` (select array elements where a strict boolean predicate in a
+child lexical scope is true; preserves order/duplicates; empty → `[]`; no side effects),
+`contains` (string containment, optional Unicode-aware `ignoreCase`, no implicit conversion or
+regex), `count` (array length, non-array `GRAPHE_TYPE`) and `now` (runtime-supplied UTC ISO 8601
+invocation-start timestamp, constant for the whole invocation). Grammar/evaluator/runtime tests
+added (24 unit tests; 159 total suite). No Radar-specific code in the Morpheus core. RADAR-01
+experiment report: `docs/RADAR-01.md`.

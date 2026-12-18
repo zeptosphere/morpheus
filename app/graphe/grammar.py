@@ -15,8 +15,8 @@ from .errors import GrapheError
 
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
-EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "equal",
-                  "greaterThan", "lessThan", "exists")
+EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "filter",
+                  "contains", "count", "now", "equal", "greaterThan", "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
@@ -317,6 +317,29 @@ class GrammarValidator:
             self._expr(value["items"], depth + 1, loc + ".items")
             self._identifier(value["as"], loc + ".as")
             self._expr(value["value"], depth + 1, loc + ".value")
+        elif op == "filter":
+            if not isinstance(value, dict) or set(value) != {"items", "as", "where"}:
+                raise GrapheError("GRAPHE_INVALID", "filter requires exactly items, as and where",
+                                  location=loc)
+            self._expr(value["items"], depth + 1, loc + ".items")
+            self._identifier(value["as"], loc + ".as")
+            self._expr(value["where"], depth + 1, loc + ".where")
+        elif op == "contains":
+            if not isinstance(value, dict) or not {"text", "value"} <= set(value) \
+                    or set(value) - {"text", "value", "ignoreCase"}:
+                raise GrapheError("GRAPHE_INVALID",
+                                  "contains requires text, value and optional ignoreCase",
+                                  location=loc)
+            self._expr(value["text"], depth + 1, loc + ".text")
+            self._expr(value["value"], depth + 1, loc + ".value")
+            if "ignoreCase" in value and not isinstance(value["ignoreCase"], bool):
+                raise GrapheError("GRAPHE_INVALID", "contains.ignoreCase must be boolean",
+                                  location=loc + ".ignoreCase")
+        elif op == "count":
+            self._expr(value, depth + 1, loc)
+        elif op == "now":
+            if not isinstance(value, dict) or value:
+                raise GrapheError("GRAPHE_INVALID", "now takes an empty object", location=loc)
 
 
 def validate_behaviour_payload(payload, limits):

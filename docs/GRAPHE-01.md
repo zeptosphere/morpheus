@@ -18,10 +18,11 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **155 passed** — 104 baseline + 22 Graphe unit (`tests/test_graphe_unit.py`)
-  + 29 Graphe integration (`tests/test_graphe.py`), including the two-server script, the
-  post-experiment `query`/`map` extensions and the operator reapproval endpoint (originally 148
-  at the first report; see CH-008, CH-009, CH-010).
+- **Final suite:** **159 passed** — 104 baseline + 24 Graphe unit (`tests/test_graphe_unit.py`)
+  + 29 Graphe integration (`tests/test_graphe.py`) + 2 RADAR-01 acceptance tests
+  (`tests/test_radar.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
+  `count`/`now` extensions and the operator reapproval endpoint (originally 148 at the first
+  report; see CH-008–CH-011).
 
 ## 2. What is in the repository
 
@@ -149,6 +150,23 @@ Expressions:
   non-array input raises `GRAPHE_TYPE`; a missing projected value raises `GRAPHE_MISSING` and is
   never silently omitted or converted to null. Existing lexical no-shadowing, loop-item, node,
   time and value-size limits apply. It is not implemented with language-visible accumulators.
+- `{"filter": {"items": expr, "as": "name", "where": expr}}` collection selection — the
+  fifteenth primitive: `items` must be an array; `as` binds an immutable child-scope variable per
+  element; `where` must evaluate to a strict boolean (otherwise `GRAPHE_TYPE`); original elements
+  whose predicate is true are returned in order, preserving duplicates; empty/no-match → `[]`;
+  side-effect free; `as` is not visible outside and may not shadow. Added for RADAR-01.
+- `{"contains": {"text": expr, "value": expr, "ignoreCase": bool?}}` string containment — the
+  sixteenth primitive. `text` and `value` must evaluate to strings (no implicit conversion;
+  otherwise `GRAPHE_TYPE`); optional `ignoreCase` is a boolean literal defaulting to `false`
+  and uses Unicode-aware `casefold()` matching; returns a boolean; no regular expressions.
+  Added for RADAR-01.
+- `{"count": expr}` array cardinality — the seventeenth primitive: expression must evaluate to
+  an array; returns a non-negative integer (empty → 0); non-array → `GRAPHE_TYPE`. Added for
+  RADAR-01.
+- `{"now": {}}` invocation timestamp — the eighteenth primitive: takes an empty object and
+  returns the runtime-supplied UTC ISO 8601 timestamp (for example `2026-12-18T17:05:23Z`);
+  every `now` in one invocation returns the same invocation-start value, never a caller value.
+  Added for RADAR-01.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -333,9 +351,10 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 155 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 22 passed
+.venv/bin/python -m pytest -q                            # 159 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 24 passed
 .venv/bin/python -m pytest -q tests/test_graphe.py       # 29 passed
+.venv/bin/python -m pytest -q tests/test_radar.py        # 2 passed
 ```
 
 Acceptance mapping:
@@ -357,13 +376,17 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all fourteen used/verified):
+Primitive coverage (all eighteen used/verified; filter/contains/count/now are covered by RADAR-01 tests):
 
 | Primitive | Coverage |
 |---|---|
 | get | HANDLE threshold and final flag; G05; unit path/missing/denied |
 | query | integration local Notes query: visible only, public projections, type allowlist, `maxQueryResults` cap; unit grammar/evaluator/policy |
 | map | unit extraction/object construction/order/duplicates/null/empty/nested/non-array/missing/scope/budgets; integration query-then-map note slugs |
+| filter | unit selection/order/duplicates/empty/non-array/non-boolean/missing/scope/budgets; RADAR-01 scan and search |
+| contains | unit case-sensitive, ignoreCase incl. Unicode casefold, empty needle, non-string; RADAR-01 search |
+| count | unit arrays/empty/non-array; RADAR-01 describe/scan |
+| now | unit constant per invocation and grammar; RADAR-01 scan lastScan |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |

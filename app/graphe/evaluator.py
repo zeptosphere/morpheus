@@ -299,6 +299,52 @@ class Evaluator:
         if op == "query":
             result = self.session.delegate_query(value["type"], loc)
             return copy.deepcopy(result)
+        if op == "filter":
+            items = self._need(self._eval_expr(value["items"], loc + ".items"),
+                               loc + ".items", "filter items")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "filter items must be an array",
+                                  location=loc + ".items")
+            self.budget.check_loop_items(len(items), loc)
+            name = value["as"]
+            if name in self._visible():
+                raise GrapheError("GRAPHE_INVALID", "variable %s is already bound" % name,
+                                  location=loc + ".as")
+            out = []
+            for index, item in enumerate(items):
+                self._tick("%s.filter[%d]" % (location, index))
+                self.budget.tick_binding(loc)
+                self.scopes.append({name: copy.deepcopy(item)})
+                try:
+                    keep = self._need(self._eval_expr(value["where"], "%s.where" % loc),
+                                      "%s.where" % loc, "filter where")
+                finally:
+                    self.scopes.pop()
+                if type(keep) is not bool:
+                    raise GrapheError("GRAPHE_TYPE", "filter where must be boolean",
+                                      location="%s.where" % loc)
+                if keep:
+                    out.append(copy.deepcopy(item))
+            self.session.check_value(out, loc)
+            return out
+        if op == "contains":
+            text = self._need(self._eval_expr(value["text"], loc + ".text"), loc + ".text",
+                              "contains text")
+            needle = self._need(self._eval_expr(value["value"], loc + ".value"), loc + ".value",
+                                "contains value")
+            if not isinstance(text, str) or not isinstance(needle, str):
+                raise GrapheError("GRAPHE_TYPE", "contains requires string text and value",
+                                  location=loc)
+            if value.get("ignoreCase", False):
+                return needle.casefold() in text.casefold()
+            return needle in text
+        if op == "count":
+            items = self._need(self._eval_expr(value, loc), loc, "count value")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "count requires an array", location=loc)
+            return len(items)
+        if op == "now":
+            return self.session.now_iso
         if op == "map":
             items = self._need(self._eval_expr(value["items"], loc + ".items"),
                                loc + ".items", "map items")

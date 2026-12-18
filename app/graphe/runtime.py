@@ -8,6 +8,7 @@ every entity operation through the existing governed dispatcher.
 from __future__ import annotations
 
 import copy
+import datetime
 import logging
 import time
 from contextvars import ContextVar
@@ -102,6 +103,8 @@ class GrapheRuntime:
     # ------------------------------------------------------------------ hook entry
     def execute(self, subject_obj, hook_name, descriptor, params, parent, depth):
         started = time.monotonic()
+        invocation_start = datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds").replace("+00:00", "Z")
         trace_id = parent.trace_id if parent and parent.trace_id else new_uuid()
         ctx = OpContext(
             principal=self.principal,
@@ -118,7 +121,7 @@ class GrapheRuntime:
         budget = None
         try:
             result = self._execute(subject_obj, hook_name, descriptor, params, parent, ctx,
-                                   stats, trace_id)
+                                   stats, trace_id, invocation_start)
             return result
         except GrapheError as exc:
             outcome = exc.code
@@ -147,7 +150,8 @@ class GrapheRuntime:
                 stats.get("verification", "none"),
             )
 
-    def _execute(self, subject_obj, hook_name, descriptor, params, parent, ctx, stats, trace_id):
+    def _execute(self, subject_obj, hook_name, descriptor, params, parent, ctx, stats, trace_id,
+                 invocation_start):
         if not self.enabled:
             raise GrapheError("GRAPHE_DISABLED", "Graphe execution is disabled", status=403)
         if not isinstance(subject_obj, dict) or not isinstance(subject_obj.get("@id"), str):
@@ -198,7 +202,8 @@ class GrapheRuntime:
             budget = parent_budget if parent_budget is not None else Budget(self.limits)
             stats["budget"] = budget
             token = _current_budget.set(budget)
-            session = _Session(self, binding, ctx, public_self, event, caller, budget)
+            session = _Session(self, binding, ctx, public_self, event, caller, budget,
+                               invocation_start=invocation_start)
             try:
                 evaluator = Evaluator(session, pinned["instructions"])
                 result = evaluator.run()
@@ -257,8 +262,10 @@ class GrapheRuntime:
 class _Session:
     """Per-execution policy + governed-operation delegation for the evaluator."""
 
-    def __init__(self, runtime, binding, ctx, public_self, event, caller, budget):
+    def __init__(self, runtime, binding, ctx, public_self, event, caller, budget,
+                 invocation_start=None):
         self.runtime = runtime
+        self.now_iso = invocation_start
         self.limits = runtime.limits
         self.binding = binding
         self.ctx = ctx
