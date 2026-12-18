@@ -577,3 +577,55 @@ def test_concat_and_distinct_preserve_order_and_identity():
     original = [1, 2, 1]
     result, _ = _expr({"distinct": {"literal": original}})
     assert result == [1, 2] and original == [1, 2, 1]
+
+
+def test_entries_typeof_member_and_not():
+    obj = {"a": 1, "b": ["x", "y"], "c": None, "d": True, "e": {"k": "v"}}
+    got = _expr({"entries": {"literal": obj}})[0]
+    assert got == [
+        {"key": "a", "value": 1}, {"key": "b", "value": ["x", "y"]},
+        {"key": "c", "value": None}, {"key": "d", "value": True},
+        {"key": "e", "value": {"k": "v"}},
+    ]
+    assert _expr({"entries": {"literal": {}}})[0] == []
+    for bad in ({"literal": []}, {"literal": "x"}, {"literal": 1}, {"literal": None}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"entries": bad})
+        assert exc.value.code == "GRAPHE_TYPE"
+
+    cases = [
+        (None, "null"), (True, "boolean"), (False, "boolean"), ("x", "string"),
+        (1, "number"), (1.5, "number"), ([], "array"), ({}, "object"),
+    ]
+    for value, name in cases:
+        assert _expr({"typeOf": {"literal": value}})[0] == name
+
+    assert _expr({"member": {"value": {"literal": "b"},
+                             "items": {"literal": ["a", "b", "c"]}}})[0] is True
+    assert _expr({"member": {"value": {"literal": "d"},
+                             "items": {"literal": ["a", "b", "c"]}}})[0] is False
+    assert _expr({"member": {"value": {"literal": 1},
+                             "items": {"literal": [1.0, True]}}})[0] is True
+    assert _expr({"member": {"value": {"literal": True},
+                             "items": {"literal": [1, "true"]}}})[0] is False
+    assert _expr({"member": {"value": {"literal": {"a": 1, "b": 2}},
+                             "items": {"literal": [{"b": 2, "a": 1}]}}})[0] is True
+    for bad in ({"value": {"literal": "a"}, "items": {"literal": "abc"}},
+                {"value": {"literal": "a"}, "items": {"literal": {}}}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"member": bad})
+        assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"member": {"value": {"literal": 1}}}}])
+    assert exc.value.code == "GRAPHE_INVALID"
+
+    assert _expr({"not": {"literal": True}})[0] is False
+    assert _expr({"not": {"literal": False}})[0] is True
+    assert _expr({"not": {"equal": [{"literal": 1}, {"literal": 2}]}})[0] is True
+    for bad in ({"literal": 1}, {"literal": "false"}, {"literal": None}):
+        with pytest.raises(GrapheError) as exc:
+            _expr({"not": bad})
+        assert exc.value.code == "GRAPHE_TYPE"
+    with pytest.raises(GrapheError) as exc:
+        _validate([{"return": {"not": {"unknown": 1}}}])
+    assert exc.value.code == "GRAPHE_INVALID"

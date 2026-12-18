@@ -18,9 +18,9 @@ for discovering Graphe, not a language specification or a production deployment.
   untouched and are not part of the Graphe change.
 - **Branch:** `graphe-01`, cut from `sym-01`. Disposable data stores only; no production server,
   no stable SPEC change, no deployment.
-- **Final suite:** **165 passed** — 104 baseline + 26 Graphe unit (`tests/test_graphe_unit.py`)
+- **Final suite:** **168 passed** — 104 baseline + 27 Graphe unit (`tests/test_graphe_unit.py`)
   + 29 Graphe integration (`tests/test_graphe.py`) + 4 RADAR-01 acceptance tests (`tests/test_radar.py`, including two
-  behaviour-interface tests) + 2 CAPABILITY-RADAR-01 tests (`tests/test_capability_radar.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
+  behaviour-interface tests) + 2 CAPABILITY-RADAR-01 tests (`tests/test_capability_radar.py`) + 2 RELATIONSHIP-RADAR-01 tests (`tests/test_relationship_radar.py`), including the two-server script, the `query`/`map`/`filter`/`contains`/
   `count`/`now` extensions and the operator reapproval endpoint (originally 148 at the first
   report; see CH-008–CH-011).
 
@@ -183,6 +183,18 @@ Expressions:
   CAPABILITY-RADAR-01. Requires an array; returns a new array preserving the first occurrence
   order, removing later structurally equal values (JSON equality without bool/number coercion);
   non-array raises `GRAPHE_TYPE`; input is unchanged.
+- `{"entries": expr}` object field enumeration — the twenty-second primitive, added for
+  RELATIONSHIP-RADAR-01. Requires an object; returns an array of `{"key": string, "value": …}`
+  entries in object order; non-object raises `GRAPHE_TYPE`; no side effects.
+- `{"typeOf": expr}` JSON type name — the twenty-third primitive, added for
+  RELATIONSHIP-RADAR-01. Returns one of `"null"`, `"boolean"`, `"string"`, `"number"`,
+  `"array"`, `"object"`; booleans are not numbers; missing values raise `GRAPHE_MISSING`.
+- `{"member": {"value": expr, "items": expr}}` array membership — the twenty-fourth primitive,
+  added for RELATIONSHIP-RADAR-01. Returns a boolean using structural JSON equality without
+  bool/number coercion; `items` must be an array; loop-item limits apply.
+- `{"not": expr}` boolean negation — the twenty-fifth primitive, added for
+  RELATIONSHIP-RADAR-01. Operand must evaluate to a strict boolean; non-boolean raises
+  `GRAPHE_TYPE`.
 - `{"equal": [expr, expr]}` strict structural JSON equality (no bool/number coercion; numbers
   compare numerically), `{"greaterThan": [a,b]}`, `{"lessThan": [a,b]}` finite numbers only,
   `{"exists": expr}` true for any present value including null, false only for missing; denied
@@ -270,6 +282,10 @@ Policy rules enforced per binding:
   entities, combining hook-name and description matches, and removing entries matched by both.
   Each is a pure expression with no authority or API change; details are in
   `docs/CAPABILITY-RADAR-01.md`.
+- **Relationship Radar additions:** `entries`, `typeOf`, `member` and `not` were introduced
+  only when RELATIONSHIP-RADAR-01 needed to walk public object fields and decide whether a
+  string or array value is an existing entity id. They are pure generic expressions; details
+  are in `docs/RELATIONSHIP-RADAR-01.md`.
 - **Query:** local-only collection discovery. The binding must include `query` in `operations`
   and the requested type in `queryTypes` (or `"*"` for any type, including the untyped
   `{"query": {}}`); without either the error is `GRAPHE_FORBIDDEN` before any collection is
@@ -373,11 +389,12 @@ Command and observed result (18 Dec 2026, ~1.2 s for both trials):
 ## 8. Test coverage and primitive coverage
 
 ```bash
-.venv/bin/python -m pytest -q                            # 165 passed
-.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 26 passed
+.venv/bin/python -m pytest -q                            # 168 passed
+.venv/bin/python -m pytest -q tests/test_graphe_unit.py  # 27 passed
 .venv/bin/python -m pytest -q tests/test_graphe.py       # 29 passed
 .venv/bin/python -m pytest -q tests/test_radar.py        # 4 passed
 .venv/bin/python -m pytest -q tests/test_capability_radar.py  # 2 passed
+.venv/bin/python -m pytest -q tests/test_relationship_radar.py  # 2 passed
 ```
 
 Acceptance mapping:
@@ -399,7 +416,7 @@ Acceptance mapping:
 | G13 | passed | event instruction-like data stays data; URL target rejected; self private inaccessible; logs contain no secret/code/instructions; caller fixed |
 | G14 | passed | behaviour version 2 with revision 1 binding fails 409 before ops; explicit revision-2 binding+descriptor executes new revision; verifier reports unsigned/operator-approved only |
 
-Primitive coverage (all twenty-one used/verified; filter/contains/count/now by RADAR-01 and flatMap/concat/distinct by CAPABILITY-RADAR-01):
+Primitive coverage (all twenty-five used/verified; filter/contains/count/now by RADAR-01, flatMap/concat/distinct by CAPABILITY-RADAR-01, entries/typeOf/member/not by RELATIONSHIP-RADAR-01):
 
 | Primitive | Coverage |
 |---|---|
@@ -413,6 +430,10 @@ Primitive coverage (all twenty-one used/verified; filter/contains/count/now by R
 | flatMap | unit flatten/order/empty/nested/type/missing/scope/budget; CAPABILITY-RADAR-01 scan |
 | concat | unit order/duplicates/empty/type/grammar; CAPABILITY-RADAR-01 search |
 | distinct | unit order/structural equality/bool-vs-number/empty/type/budget; CAPABILITY-RADAR-01 search and describe coverage |
+| entries | unit object field enumeration/order/empty/non-object; RELATIONSHIP-RADAR-01 scan |
+| typeOf | unit all JSON types, bool vs number; RELATIONSHIP-RADAR-01 scan |
+| member | unit membership/structural equality/bool-vs-number/non-array; RELATIONSHIP-RADAR-01 scan |
+| not | unit boolean negation/type check; RELATIONSHIP-RADAR-01 scan |
 | equal | unit strict equality, G06 loop branch; G05 |
 | greaterThan | HANDLE threshold boundary 60; G05/unit |
 | lessThan | G05 integration and unit |

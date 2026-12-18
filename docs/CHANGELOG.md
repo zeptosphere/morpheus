@@ -216,3 +216,18 @@ authority or SYM change. Capability Radar and its four behaviours carry BEHAVIOU
 interface declarations. Tests: 26 unit Graphe tests, 4 Title Radar tests, 2 Capability Radar
 tests; full suite **165 passed**. Report: `docs/CAPABILITY-RADAR-01.md`; demo:
 `examples/capability_radar_demo.py`.
+
+### CH-015 · 2026-12-18 · finding · RELATIONSHIP-RADAR-01: relationship discovery and four generic expressions
+
+Added a Relationship Radar as an ordinary `Radar` entity with four Graphe behaviours `scan`,
+`search`, `inspect`, `describe`. It infers edges from public fields whose string or array
+values are existing visible entity ids (excluding metadata fields, hidden/missing targets,
+nested objects and self-edges), indexing `{from, fromType, predicate, to}` entries. Generic
+Graphe expressions `entries`, `typeOf`, `member` and `not` were added because the scan required
+object field enumeration, type checks, membership and negation; no Morpheus API, authority or
+SYM change. Relationship Radar and its behaviours carry BEHAVIOUR-INTERFACE-01 declarations and
+capability declarations. Live m1 scan indexed 123 edges across 94 entities and 9 predicates;
+Capability Radar was rescanned after the new entity and now reports 11 capabilities across 4
+entities. Full suite **168 passed** (27 Graphe unit, 31 integration, 4 Title Radar, 2 Capability
+Radar, 2 Relationship Radar). Report: `docs/RELATIONSHIP-RADAR-01.md`; demo:
+`examples/relationship_radar_demo.py`.

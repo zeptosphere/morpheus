@@ -16,8 +16,8 @@ from .errors import GrapheError
 SUPPORTED_LANGUAGE = "graphe/0.1"
 STATEMENT_OPS = ("let", "if", "forEach", "patch", "invoke", "create", "return")
 EXPRESSION_OPS = ("literal", "object", "array", "ref", "get", "query", "map", "flatMap",
-                  "filter", "contains", "count", "now", "concat", "distinct", "equal",
-                  "greaterThan", "lessThan", "exists")
+                  "filter", "contains", "count", "now", "concat", "distinct", "entries",
+                  "typeOf", "member", "not", "equal", "greaterThan", "lessThan", "exists")
 REF_ROOTS = ("self", "caller", "event", "vars")
 MAX_SAFE_INT = (1 << 53) - 1
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
@@ -341,6 +341,18 @@ class GrammarValidator:
             self._expr(value["items"], depth + 1, loc + ".items")
             self._identifier(value["as"], loc + ".as")
             self._expr(value["where"], depth + 1, loc + ".where")
+        elif op == "member":
+            if not isinstance(value, dict) or set(value) != {"value", "items"}:
+                raise GrapheError("GRAPHE_INVALID", "member requires exactly value and items",
+                                  location=loc)
+            self._expr(value["value"], depth + 1, loc + ".value")
+            self._expr(value["items"], depth + 1, loc + ".items")
+        elif op == "entries":
+            self._expr(value, depth + 1, loc)
+        elif op == "typeOf":
+            self._expr(value, depth + 1, loc)
+        elif op == "not":
+            self._expr(value, depth + 1, loc)
         elif op == "contains":
             if not isinstance(value, dict) or not {"text", "value"} <= set(value) \
                     or set(value) - {"text", "value", "ignoreCase"}:

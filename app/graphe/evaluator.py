@@ -101,6 +101,23 @@ def _is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def type_name(value):
+    """JSON type name for typeOf; booleans are not numbers."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, (int, float)) and math.isfinite(value):
+        return "number"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, dict):
+        return "object"
+    raise GrapheError("GRAPHE_TYPE", "unsupported value type")
+
+
 class Evaluator:
     def __init__(self, session, instructions):
         self.session = session
@@ -378,6 +395,31 @@ class Evaluator:
                     out.append(copy.deepcopy(item))
             self.session.check_value(out, loc)
             return out
+        if op == "entries":
+            obj = self._need(self._eval_expr(value, loc), loc, "entries value")
+            if not isinstance(obj, dict):
+                raise GrapheError("GRAPHE_TYPE", "entries requires an object", location=loc)
+            out = [{"key": key, "value": copy.deepcopy(item)} for key, item in obj.items()]
+            self.session.check_value(out, loc)
+            return out
+        if op == "typeOf":
+            item = self._need(self._eval_expr(value, loc), loc, "typeOf value")
+            return type_name(item)
+        if op == "member":
+            needle = self._need(self._eval_expr(value["value"], loc + ".value"),
+                                loc + ".value", "member value")
+            items = self._need(self._eval_expr(value["items"], loc + ".items"),
+                               loc + ".items", "member items")
+            if not isinstance(items, list):
+                raise GrapheError("GRAPHE_TYPE", "member items must be an array",
+                                  location=loc + ".items")
+            self.budget.check_loop_items(len(items), loc)
+            return any(json_equal(needle, item) for item in items)
+        if op == "not":
+            flag = self._need(self._eval_expr(value, loc), loc, "not value")
+            if type(flag) is not bool:
+                raise GrapheError("GRAPHE_TYPE", "not requires a boolean", location=loc)
+            return not flag
         if op == "contains":
             text = self._need(self._eval_expr(value["text"], loc + ".text"), loc + ".text",
                               "contains text")
