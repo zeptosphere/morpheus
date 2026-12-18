@@ -1,6 +1,6 @@
 // Media — the pictures in the space, and the reference to paste into a note.
 const el = (id) => document.getElementById(id);
-const ACTOR = "urn:app:library";
+const ACTOR = "apps/library";
 const ui = {
   state: el("state"), grid: el("grid"), empty: el("empty"), filter: el("filter"),
   add: el("add"), files: el("files"),

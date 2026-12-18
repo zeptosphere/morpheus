@@ -6,7 +6,7 @@
 // the object returned no URL of its own.
 
 const el = (id) => document.getElementById(id);
-const ACTOR = "urn:app:activities";
+const ACTOR = "apps/nearby";
 const OBJECT = "activities/search";
 
 function googleUrl(text) {

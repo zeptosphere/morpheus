@@ -1,6 +1,6 @@
 // Inspire — four practices, three actions per horizon, and a note for what you did.
 const el = (id) => document.getElementById(id);
-const ACTOR = "urn:app:inspire";
+const ACTOR = "apps/inspire";
 const ui = {
   state: el("state"), tabs: el("tabs"), view: el("view"),
   views: el("views"), generate: el("generate"),

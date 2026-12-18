@@ -262,21 +262,28 @@ The first-party browser apps now declare their own application identity on API c
 
 | Application | `X-Actor` |
 |---|---|
-| Notes (`notes`) | `urn:app:notes` |
-| Map (`map`) | `urn:app:map` |
-| Iris | `urn:app:iris` |
+| Notes (`notes`) | `apps/notes` (Application entity) |
+| Map (`map`) | `apps/map` (Application entity) |
+| Activities / Nearby | `apps/nearby` (Application entity) |
+| Inspire | `apps/inspire` (Application entity) |
+| Library | `apps/library` (Application entity) |
+| Portfolio | `apps/portfolio` (Application entity) |
+| Laws of Life | `apps/laws` (Application entity) |
+| Radar Explorer | `apps/radar-explorer` (Application entity) |
+| Iris | `urn:app:iris` (no Application entity) |
 | Shell | `urn:app:shell` |
 | Edit | `urn:app:edit` |
-| Activities | `urn:app:activities` |
-| Inspire | `urn:app:inspire` |
-| Library | `urn:app:library` |
-| Portfolio | `urn:app:portfolio` |
-| Laws of Life | `urn:app:laws` |
 | Dashboard | `urn:app:dashboard` |
-| Radar Explorer | `urn:app:radar-explorer` |
 | AC dashboard | `urn:app:ac-dashboard` |
 | Proteus | `urn:app:proteus` |
 | Fieldbook | `urn:app:fieldbook` |
+
+Apps with an Application entity in the space use that entity's canonical identity
+(`apps/…`), so the application is itself a persistent observed entity: a portfolio
+collection read is recorded as `interactions.outgoing.query` on `apps/portfolio`. Applications
+without an entity use `urn:app:<name>` (declared, informational). A collection query does not
+charge the returned objects as reads; to observe access to a specific object as a read, a
+client must fetch that object explicitly.
 
 The identity is a declared application actor, not a user identity and not an authority claim;
 ACL behaviour is unchanged. Legacy clients that omit the header still produce

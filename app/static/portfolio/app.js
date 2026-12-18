@@ -4,7 +4,7 @@
 // are Instrument objects, rates are ExchangeRate objects, markets are Index objects.
 // Nothing is hardcoded, so a third broker is a matter of objects, not code.
 
-const ACTOR = "urn:app:portfolio";
+const ACTOR = "apps/portfolio";
 const nf = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
 const nf4 = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 4, maximumFractionDigits: 4 });

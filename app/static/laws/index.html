@@ -267,7 +267,7 @@
       if (!k) { els.msg.textContent = 'The key is needed once.'; return; }
       setKey(k);
     }
-    var ACTOR = 'urn:app:laws';
+    var ACTOR = 'apps/laws';
     var title = els.fTitle.value.trim();
     var number = laws.reduce(function (m, l) { return Math.max(m, l.number || 0); }, 0) + 1;
     var slug = 'laws/' + (number < 10 ? '0' : '') + number + '-' + slugify(title || text);
@@ -323,7 +323,7 @@
   }
 
   function fromSpace() {
-    return fetch('/objects?type=Note&tag=lawsoflife', { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Actor': 'urn:app:laws' } })
+    return fetch('/objects?type=Note&tag=lawsoflife', { cache: 'no-store', credentials: 'same-origin', headers: { 'X-Actor': 'apps/laws' } })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (body) {
         var items = (body['@graph'] || []).slice().sort(function (a, b) {
