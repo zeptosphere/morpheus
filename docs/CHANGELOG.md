@@ -487,3 +487,10 @@ Added a visible "The year in detail" list under the mini-month map, grouped by m
 date, appointment badge, title, time and place for every event, plus journeys with cover
 thumbnail/dates; tapping opens the event or journey. Mini-month summaries are visible
 again instead of screen-reader-only.
+
+### CH-049 · 2026-12-19 · ui · Clean Year heat-map and month drill-down
+
+Year view reduced to text-free mini-month grids with day-background colours by appointment
+type (journey days amber); circles/dots/bars and all explanatory text removed. Clicking a
+month name opens a month view (calendar with coloured days + event/journey list); clicking
+there opens the event or journey.
