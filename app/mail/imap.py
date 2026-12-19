@@ -516,6 +516,7 @@ def get_message(conn, folder, uid):
         "date": summary["date"],
         "dateRaw": summary["dateRaw"],
         "messageId": message_id,
+        "replyTo": (_addresses(msg.get_all("Reply-To") or []) or [""])[0],
         "inReplyTo": (msg.get("In-Reply-To") or "").strip(),
         "references": refs.split() if refs else [],
         "flags": flags,

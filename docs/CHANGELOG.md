@@ -383,3 +383,10 @@ Tests: 190 passed.
 Added the **Morpheus — saved messages** category; `GET /mail-api/messages` now includes
 `saveId` and `saved` (checked against the object store), and the list updates a saved flag
 immediately after Save to Morpheus. Tests: 190 passed.
+
+### CH-032 · 2026-12-19 · feature · Mail reply and send
+
+Added `Reply` in the full-screen reader with To/Cc/Subject/body, threaded `In-Reply-To` and
+`References`, `POST /mail-api/send` via Infomaniak SMTP (587 STARTTLS, same device password),
+Sent-folder copy via IMAP APPEND, and header-injection validation. Config adds
+`mail_smtp_host`/`mail_smtp_port`. Live SMTP login verified on m1; tests 191 passed.

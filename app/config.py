@@ -42,6 +42,8 @@ class Config:
     # never in an object, a hook or the browser.
     mail_imap_host: str = "mail.infomaniak.com"
     mail_imap_port: int = 993
+    mail_smtp_host: str = "mail.infomaniak.com"
+    mail_smtp_port: int = 587
     mail_username: str = ""
     mail_password: str = ""
     mail_timeout: float = 20.0

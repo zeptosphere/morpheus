@@ -10,6 +10,7 @@ from .imap import (
     DEFAULT_LIST_LIMIT, MailError, get_attachment_part, get_message, get_message_part,
     is_configured, list_folders, list_messages, mail_session, mail_settings,
 )
+from .smtp import send_reply
 
 
 def create_mail_api(config, writes, storage=None):
@@ -185,6 +186,22 @@ def create_mail_api(config, writes, storage=None):
                 except Exception:
                     saved = False
             item["saved"] = saved
+        return jsonify(result), 200
+
+    @bp.route("/mail-api/send", methods=["POST"])
+    @writes
+    def mail_send():
+        data = request.get_json(silent=True) or {}
+        try:
+            result = send_reply(
+                config,
+                data.get("to", ""), data.get("subject", ""), data.get("body", ""),
+                cc=data.get("cc", "") or "",
+                in_reply_to=data.get("inReplyTo", "") or "",
+                references=data.get("references") or [],
+            )
+        except MailError as exc:
+            return _error(exc)
         return jsonify(result), 200
 
     @bp.route("/mail-api/part", methods=["GET"])

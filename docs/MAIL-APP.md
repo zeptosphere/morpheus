@@ -84,7 +84,21 @@ SVG, XML, JavaScript) are forced to `Content-Disposition: attachment` with `nosn
 viewer support depends on the file type — PDFs and images open directly in Safari; other types
 may go to Files/Quick Look rather than a specific installed app.
 
+## Replying and sending
+
+The full-screen reader has a **Reply** button. It opens a compose form prefilled with the
+sender/Reply-To address and a `Re:` subject; Cc is optional. `POST /mail-api/send` builds a
+plain-text `EmailMessage` with `In-Reply-To`/`References` from the selected message and sends
+it through Infomaniak SMTP (`mail_smtp_host`, default `mail.infomaniak.com`; `mail_smtp_port`,
+default 587 STARTTLS; port 465 uses SSL) with the same mailbox device password. A copy is
+appended read-only-style to the **Sent** folder via IMAP APPEND after SMTP accepts the
+message; failure to copy does not unsend. Header injection is refused and inputs are bounded.
+SMTP login was verified live on m1 without sending a message.
+
 ## Read-only guarantees
+
+Reading stays read-only; sending and the Sent copy are explicit user actions from the Reply
+button.
 
 Every connection selects folders with `SELECT ... readonly=True`; every header and body
 fetch uses `BODY.PEEK[...]` so opening a message never marks it `\Seen`; the app never

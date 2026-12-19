@@ -354,3 +354,50 @@ def test_saved_email_references_pdf_uploaded_as_media(tmp_path, monkeypatch):
     by_uid = {m["uid"]: m for m in listing["messages"]}
     assert by_uid[2]["saved"] is True and by_uid[2]["saveId"] == msg["saveId"]
     assert by_uid[1]["saved"] is False
+
+
+def test_send_reply_builds_threaded_message_and_sends(tmp_path, monkeypatch):
+    from app.mail import smtp as mail_smtp
+    app = _app(tmp_path)
+    config = app.config["MORPHEUS"]
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            sent["host"] = host; sent["port"] = port
+        def ehlo(self): pass
+        def has_extn(self, name): return name == "starttls"
+        def starttls(self, context=None): sent["tls"] = True
+        def login(self, user, password): sent["login"] = (user, password)
+        def send_message(self, msg): sent["msg"] = msg
+        def quit(self): sent["quit"] = True
+
+    monkeypatch.setattr(mail_smtp.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(mail_smtp, "_append_sent_copy", lambda config, raw: "Sent")
+    c = app.test_client()
+    r = c.post("/mail-api/send", json={
+        "to": "Alice <alice@example.com>",
+        "cc": "Bob <bob@example.com>",
+        "subject": "Re: A test subject",
+        "body": "Thanks, noted.",
+        "inReplyTo": "<abc123@example.com>",
+        "references": ["<abc123@example.com>"],
+    }, headers={**HDR, "X-Actor": "apps/mail"})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    body = r.get_json()
+    assert body["sent"] is True and body["sentCopy"] == "Sent"
+    assert body["to"] == ["alice@example.com"]
+    assert body["cc"] == ["bob@example.com"]
+    msg = sent["msg"]
+    assert sent["login"] == ("user@example.com", "app-password")
+    assert msg["In-Reply-To"] == "<abc123@example.com>"
+    assert msg["References"] == "<abc123@example.com>"
+    assert msg["Subject"] == "Re: A test subject"
+    assert "Thanks, noted." in msg.get_content()
+    # header injection / empty recipient are refused
+    r = c.post("/mail-api/send", json={"to": "a@b.com\r\nBcc: x@y.com", "subject": "x",
+                                       "body": "x"}, headers=HDR)
+    assert r.status_code == 400
+    r = c.post("/mail-api/send", json={"to": "", "subject": "x", "body": "x"},
+               headers=HDR)
+    assert r.status_code == 400
