@@ -407,3 +407,8 @@ new-mail notice; pauses when hidden). Tests: 193 passed.
 
 Added Paper, Sepia, Slate, Sage and Midnight themes selectable in the menu, applied with CSS
 variables, saved in `theme` preference (and mirrored to localStorage). Tests: 193 passed.
+
+### CH-036 · 2026-12-19 · ui · Mail colour schemes revised
+
+Replaced Sepia and Sage with Bright, Sunlight and Mint; the menu now offers Paper, Bright,
+Sunlight, Mint, Slate and Midnight.

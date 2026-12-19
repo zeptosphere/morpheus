@@ -113,8 +113,8 @@ mail” notice appears. Polling pauses while the tab is hidden and resumes on vi
 
 ## Colour schemes
 
-The menu carries five colour schemes: **Paper** (default), **Sepia**, **Slate**, **Sage** and
-**Midnight** (dark). The choice is applied via CSS variables and body `data-theme`, stored in
+The menu carries six colour schemes: **Paper** (default), **Bright**, **Sunlight**, **Mint**,
+**Slate** and **Midnight** (dark). The choice is applied via CSS variables and body `data-theme`, stored in
 `mail-preferences.json` (`theme`) and mirrored to localStorage for a flash-free first paint.
 
 ## Read-only guarantees
