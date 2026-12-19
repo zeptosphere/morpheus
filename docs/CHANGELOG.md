@@ -473,3 +473,10 @@ titles and extracted hotel events are mapped to it, distinct from the travel pla
 Removed the demo banner and Reset demo control from the Horizon UI; the fictional demo was
 already removed from the entity space. Demo seed/reset scripts and tests remain in the
 repository for development.
+
+### CH-047 · 2026-12-19 · fix · Distinct appointment icons restored; cultural icon
+
+Fixed eventIconKey returning glyph names instead of badge keys, which had made most event
+types fall back to the Personal icon. All categories now render their own badge; cultural
+events (exhibitions, museums, festivals, concerts, arts) show the violet museum badge, with
+title keyword fallback when a category is missing or personal.
