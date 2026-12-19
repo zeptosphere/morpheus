@@ -86,7 +86,8 @@ def create_mail_api(config, writes, storage=None):
         return out
 
     def _read_prefs():
-        prefs = {"visibleFolders": None, "hiddenMessages": [], "messageCategories": ["visible"]}
+        prefs = {"visibleFolders": None, "hiddenMessages": [],
+                 "messageCategories": ["visible"], "theme": "paper"}
         path = _prefs_path()
         if path and os.path.isfile(path):
             try:
@@ -107,6 +108,9 @@ def create_mail_api(config, writes, storage=None):
                         cleaned = _clean_strings(cats, 20, 40)
                         if cleaned:
                             prefs["messageCategories"] = cleaned
+                    theme = raw.get("theme")
+                    if isinstance(theme, str) and theme.strip() and len(theme.strip()) <= 40:
+                        prefs["theme"] = theme.strip()
             except Exception:
                 pass
         return prefs
@@ -143,6 +147,11 @@ def create_mail_api(config, writes, storage=None):
             if not cleaned:
                 return jsonify({"msg": "Select at least one category", "code": "MAIL_INPUT"}), 400
             prefs["messageCategories"] = cleaned
+        if "theme" in data:
+            theme = data.get("theme")
+            if not isinstance(theme, str) or not theme.strip() or len(theme.strip()) > 40:
+                return jsonify({"msg": "Invalid theme", "code": "MAIL_INPUT"}), 400
+            prefs["theme"] = theme.strip()
         path = _prefs_path()
         if not path:
             return jsonify({"msg": "No storage path configured", "code": "MAIL_CONFIG"}), 500

@@ -222,6 +222,10 @@ def test_folder_visibility_preferences(tmp_path):
     assert r.get_json()["hiddenMessages"] == []
     r = c.put("/mail-api/preferences", json={"messageCategories": []}, headers=HDR)
     assert r.status_code == 400
+    r = c.put("/mail-api/preferences", json={"theme": "midnight"}, headers=HDR)
+    assert r.status_code == 200 and r.get_json()["theme"] == "midnight"
+    r = c.get("/mail-api/preferences", headers=HDR)
+    assert r.get_json()["theme"] == "midnight"
 
 
 def _raw_html_message():

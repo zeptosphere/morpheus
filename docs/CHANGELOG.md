@@ -402,3 +402,8 @@ and Sent copy). Tests: 192 passed.
 Added **Reply all** (addresses deduplicated and own address excluded) and `GET /mail-api/poll`
 (read-only STATUS of visible folders on one IMAP connection, every 10 s; auto-reload at top or
 new-mail notice; pauses when hidden). Tests: 193 passed.
+
+### CH-035 · 2026-12-19 · feature · Mail colour schemes
+
+Added Paper, Sepia, Slate, Sage and Midnight themes selectable in the menu, applied with CSS
+variables, saved in `theme` preference (and mirrored to localStorage). Tests: 193 passed.
