@@ -57,6 +57,17 @@ same list later). Visible/Hidden select the visibility set; **month** is an AND 
 are marked `hidden` and shown only when that category is enabled. Swiping a hidden message
 again unhides it.
 
+## HTML bodies and images
+
+`GET /mail-api/message` now returns `bodyHtml` (sanitized) and `inlineImages` metadata in
+addition to `bodyText`. The full-screen reader renders HTML messages in a sandboxed iframe
+(no scripts, no same-origin) with sans-serif styling, so remote `<img>` URLs display; inline
+MIME images (`cid:`) are rewritten to `GET /mail-api/part?folder=…&uid=…&part=…`, which returns
+image bytes read-only with `BODY.PEEK[]` (non-image parts are refused). The server sanitizer
+strips scripts, frames, objects, forms, meta/link/base tags, event handlers and `javascript:`
+URLs; images get `referrerpolicy="no-referrer"`. Plain-text bodies keep the existing `<pre>`
+view. Saving to Morpheus still stores the plain-text body.
+
 ## Read-only guarantees
 
 Every connection selects folders with `SELECT ... readonly=True`; every header and body

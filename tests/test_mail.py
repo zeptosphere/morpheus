@@ -222,3 +222,66 @@ def test_folder_visibility_preferences(tmp_path):
     assert r.get_json()["hiddenMessages"] == []
     r = c.put("/mail-api/preferences", json={"messageCategories": []}, headers=HDR)
     assert r.status_code == 400
+
+
+def _raw_html_message():
+    import base64
+    from email.mime.image import MIMEImage
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    root = MIMEMultipart("related")
+    root["From"] = "News <news@example.com>"
+    root["To"] = "Henk <mulder@skystrategy.com>"
+    root["Subject"] = "HTML with an image"
+    root["Date"] = "Fri, 19 Dec 2026 09:00:00 +0100"
+    root["Message-ID"] = "<html1@example.com>"
+    html = MIMEText('<p>Hello<br><img src="cid:logo@x"><script>alert(1)</script></p>', "html")
+    root.attach(html)
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+    img = MIMEImage(png, "png")
+    img.add_header("Content-ID", "<logo@x>")
+    img.add_header("Content-Disposition", "inline", filename="logo.png")
+    root.attach(img)
+    return root.as_bytes()
+
+
+class FakeIMAPHtml(FakeIMAP):
+    def uid(self, command, *args):
+        if command.upper() == "SEARCH":
+            return ("OK", [b"3"])
+        if command.upper() == "FETCH":
+            self.fetches.append((args[0], args[1]))
+            raw = _raw_html_message()
+            meta = b"3 (FLAGS () BODY[] {%d}" % len(raw)
+            return ("OK", [(meta, raw)])
+        return ("OK", [b""])
+
+
+def test_mail_html_images_and_part_endpoint(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    fake = FakeIMAPHtml()
+
+    @contextlib.contextmanager
+    def fake_session(config):
+        yield fake
+
+    monkeypatch.setattr(mail_api, "mail_session", fake_session)
+    c = app.test_client()
+    r = c.get("/mail-api/message?folder=INBOX&uid=3", headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    msg = r.get_json()
+    assert "img" in msg["bodyHtml"]
+    assert "/mail-api/part?folder=INBOX&uid=3&part=" in msg["bodyHtml"]
+    assert "<script" not in msg["bodyHtml"].lower()
+    assert msg["inlineImages"][0]["cid"] == "logo@x"
+    assert msg["saveId"] == "mail/" + __import__("hashlib").sha1(
+        b"html1@example.com").hexdigest()[:16]
+    part = msg["inlineImages"][0]["part"]
+    r = c.get(f"/mail-api/part?folder=INBOX&uid=3&part={part}", headers={"X-API-Key": KEY})
+    assert r.status_code == 200
+    assert r.headers["Content-Type"].startswith("image/png")
+    assert r.data.startswith(b"\x89PNG")
+    # non-image part (the html text) is refused
+    r = c.get("/mail-api/part?folder=INBOX&uid=3&part=1", headers={"X-API-Key": KEY})
+    assert r.status_code == 404

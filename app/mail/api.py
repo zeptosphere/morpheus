@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 import os
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from .imap import (
-    DEFAULT_LIST_LIMIT, MailError, get_message, is_configured, list_folders,
-    list_messages, mail_session, mail_settings,
+    DEFAULT_LIST_LIMIT, MailError, get_message, get_message_part, is_configured,
+    list_folders, list_messages, mail_session, mail_settings,
 )
 
 
@@ -177,6 +177,24 @@ def create_mail_api(config, writes):
                                              before_uid=before, query=query)), 200
         except MailError as exc:
             return _error(exc)
+
+    @bp.route("/mail-api/part", methods=["GET"])
+    @writes
+    def mail_part():
+        folder = request.args.get("folder") or "INBOX"
+        uid = request.args.get("uid")
+        part = request.args.get("part")
+        if uid is None or part is None:
+            return jsonify({"msg": "uid and part are required", "code": "MAIL_INPUT"}), 400
+        try:
+            with mail_session(config) as conn:
+                payload, ctype = get_message_part(conn, folder, uid, part)
+        except MailError as exc:
+            return _error(exc)
+        resp = Response(payload, mimetype=ctype)
+        resp.headers["Cache-Control"] = "private, max-age=60"
+        resp.headers["Content-Disposition"] = "inline"
+        return resp
 
     @bp.route("/mail-api/message", methods=["GET"])
     @writes

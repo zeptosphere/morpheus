@@ -357,3 +357,10 @@ accept partial updates. Tests updated (187 passed).
 Added the **Month — last 30 days only** category (`month`) to the Mail Categories menu. It is
 an AND date filter over the message Date header (invalid dates excluded when active) and
 combines with Visible/Hidden visibility selections.
+
+### CH-028 · 2026-12-19 · feature · Mail HTML bodies and images
+
+Mail detail now returns sanitized `bodyHtml` and inline image metadata; full-screen reader
+renders HTML in a script-blocked sandboxed iframe (sans-serif styling) so remote and inline
+images display. Added read-only `/mail-api/part` (image parts only, `BODY.PEEK[]`) with
+`cid:` rewriting and referrer policy; sanitizer removes active content. Tests: 188 passed.

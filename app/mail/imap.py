@@ -18,6 +18,7 @@ import imaplib
 import re
 import ssl
 from html.parser import HTMLParser
+from urllib.parse import quote
 
 MAX_BODY_CHARS = 400000
 MAX_LIST_LIMIT = 50
@@ -397,9 +398,27 @@ def _decode_part(part, payload):
             return payload.decode("latin-1", "replace")
 
 
+def _sanitize_html(markup):
+    """Remove active content before an HTML mail is shown in a sandboxed frame."""
+    markup = re.sub(r"<!--.*?-->", "", markup or "", flags=re.S)
+    for tag in ("script", "iframe", "object", "embed", "applet", "form",
+                "template", "noscript"):
+        markup = re.sub(r"<\s*%s\b[^>]*>.*?<\s*/\s*%s\s*>" % (tag, tag),
+                        "", markup, flags=re.I | re.S)
+    markup = re.sub(r"<\s*(meta|link|base|input|button|select|textarea|frame|frameset)\b[^>]*>",
+                    "", markup, flags=re.I)
+    markup = re.sub(r"<\s*/?\s*(html|head|body)\b[^>]*>", "", markup, flags=re.I)
+    markup = re.sub(r"\s+on[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", markup, flags=re.I)
+    markup = re.sub(r"((?:href|src|srcset|background)\s*=\s*[\"'])\s*javascript:[^\"']*([\"'])",
+                    r"\1#\2", markup, flags=re.I)
+    markup = re.sub(r"<img\b(?![^>]*\breferrerpolicy=)",
+                    '<img referrerpolicy="no-referrer"', markup, flags=re.I)
+    return markup
+
+
 def _body_and_attachments(msg):
-    text_parts, html_parts, attachments = [], [], []
-    for part in msg.walk():
+    text_parts, html_parts, attachments, inline_images = [], [], [], []
+    for idx, part in enumerate(msg.walk()):
         if part.is_multipart():
             continue
         ctype = (part.get_content_type() or "application/octet-stream").lower()
@@ -409,8 +428,21 @@ def _body_and_attachments(msg):
         if payload is None:
             raw = part.get_payload()
             payload = raw.encode("utf-8", "replace") if isinstance(raw, str) else b""
+        cid = (part.get("Content-ID") or "").strip()
+        if cid.startswith("<") and cid.endswith(">"):
+            cid = cid[1:-1]
+        if ctype.startswith("image/") and disp != "attachment":
+            inline_images.append({
+                "part": idx,
+                "cid": cid,
+                "contentType": ctype,
+                "filename": _decode_hdr(filename) if filename else "",
+                "bytes": len(payload),
+            })
+            continue
         if filename or disp == "attachment":
             attachments.append({
+                "part": idx,
                 "filename": _decode_hdr(filename) if filename else "attachment",
                 "contentType": ctype,
                 "bytes": len(payload),
@@ -420,19 +452,14 @@ def _body_and_attachments(msg):
             text_parts.append(_decode_part(part, payload))
         elif ctype == "text/html":
             html_parts.append(_decode_part(part, payload))
-        elif not disp == "inline":
+        elif disp != "inline":
             attachments.append({
+                "part": idx,
                 "filename": _decode_hdr(filename) if filename else ctype,
                 "contentType": ctype,
                 "bytes": len(payload),
             })
-    if text_parts:
-        body = "\n\n".join(text_parts)
-    elif html_parts:
-        body = _html_to_text("\n".join(html_parts))
-    else:
-        body = ""
-    return body, attachments
+    return ("\n\n".join(text_parts), "\n\n".join(html_parts), attachments, inline_images)
 
 
 def get_message(conn, folder, uid):
@@ -451,7 +478,22 @@ def get_message(conn, folder, uid):
                         code="MAIL_NOT_FOUND")
     msg = email.message_from_bytes(raw)
     summary = _header_summary(raw)
-    body, attachments = _body_and_attachments(msg)
+    text_body, html_body, attachments, inline_images = _body_and_attachments(msg)
+    if text_body:
+        body = text_body
+    elif html_body:
+        body = _html_to_text(html_body)
+    else:
+        body = ""
+    if html_body:
+        for img in inline_images:
+            if img.get("cid"):
+                url = "/mail-api/part?folder=%s&uid=%s&part=%s" % (
+                    quote(folder, safe=""), uid, img["part"])
+                html_body = re.sub(r"(?i)cid:" + re.escape(img["cid"]), url, html_body)
+        html_body = _sanitize_html(html_body)
+        if len(html_body) > 600000:
+            html_body = html_body[:600000]
     truncated = len(body) > MAX_BODY_CHARS
     if truncated:
         body = body[:MAX_BODY_CHARS]
@@ -474,9 +516,40 @@ def get_message(conn, folder, uid):
         "flags": flags,
         "unseen": not any(f.lower() == "\\seen" for f in flags),
         "bodyText": body,
+        "bodyHtml": html_body or "",
         "bodyTruncated": truncated,
         "bodyChars": len(body),
         "attachments": attachments,
+        "inlineImages": inline_images,
         "sizeBytes": len(raw),
         "saveId": save_id,
     }
+
+
+def get_message_part(conn, folder, uid, part_index):
+    """Return the decoded bytes and content type of an inline image part."""
+    try:
+        uid = int(uid)
+        idx = int(part_index)
+    except Exception:
+        raise MailInputError("uid and part must be integers")
+    folder = _ensure_folder(conn, folder)
+    select_readonly(conn, folder)
+    typ, data = conn.uid("FETCH", str(uid), "(BODY.PEEK[])")
+    if typ != "OK":
+        raise MailError("IMAP FETCH failed")
+    flags, raw = _parse_fetch(data)
+    if not raw:
+        raise MailError("Message %s was not found in %s" % (uid, folder),
+                        status=404, code="MAIL_NOT_FOUND")
+    msg = email.message_from_bytes(raw)
+    parts = list(msg.walk())
+    if idx < 0 or idx >= len(parts) or parts[idx].is_multipart():
+        raise MailError("Part not found", status=404, code="MAIL_NOT_FOUND")
+    part = parts[idx]
+    ctype = (part.get_content_type() or "").lower()
+    if not ctype.startswith("image/"):
+        raise MailError("Only image parts can be displayed", status=404,
+                        code="MAIL_NOT_FOUND")
+    payload = part.get_payload(decode=True) or b""
+    return payload, ctype
