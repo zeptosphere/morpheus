@@ -191,3 +191,21 @@ def test_set_password_writes_config_only(tmp_path):
     from app.storage import build_storage
     storage = build_storage(config)
     assert storage.list() == []
+
+
+def test_folder_visibility_preferences(tmp_path):
+    app = _app(tmp_path)
+    c = app.test_client()
+    r = c.get("/mail-api/preferences", headers=HDR)
+    assert r.status_code == 200 and r.get_json() == {"visibleFolders": None}
+    r = c.put("/mail-api/preferences", json={"visibleFolders": ["INBOX", "Sent", "INBOX"]}, headers=HDR)
+    assert r.status_code == 200
+    assert r.get_json() == {"visibleFolders": ["INBOX", "Sent"]}
+    r = c.get("/mail-api/preferences", headers=HDR)
+    assert r.get_json() == {"visibleFolders": ["INBOX", "Sent"]}
+    # empty selection refused
+    r = c.put("/mail-api/preferences", json={"visibleFolders": []}, headers=HDR)
+    assert r.status_code == 400
+    # null restores all
+    r = c.put("/mail-api/preferences", json={"visibleFolders": None}, headers=HDR)
+    assert r.status_code == 200 and r.get_json() == {"visibleFolders": None}

@@ -337,3 +337,9 @@ The unconfigured `/mail/` page now carries a password field (phone-friendly). It
 `/mail-api/set-password` (login-protected), which atomically stores `mail_password` in the
 server config and updates the running config; the value is never returned, logged or written
 into an object. Full suite **186 passed**. Credentials remain out of the object space.
+
+### CH-025 · 2026-12-19 · feature · Mail folder visibility prefs
+
+Mail sidebar gained **Choose** — a folder checklist with Show all / Clear / Only INBOX and a
+server-stored selection (`GET/PUT /mail-api/preferences`, file `<storage_path>/mail-preferences.json`,
+640) so hidden folders stay hidden across phone and desktop. Chat tests 4; full suite **187 passed**.

@@ -68,6 +68,55 @@ def create_mail_api(config, writes):
         config.mail_password = password
         return jsonify({"configured": True}), 200
 
+    def _prefs_path():
+        base = getattr(config, "storage_path", None)
+        return os.path.join(base, "mail-preferences.json") if base else None
+
+    def _read_prefs():
+        path = _prefs_path()
+        if path and os.path.isfile(path):
+            try:
+                raw = json.load(open(path, encoding="utf-8"))
+                visible = raw.get("visibleFolders") if isinstance(raw, dict) else None
+                if isinstance(visible, list) and all(isinstance(x, str) and x for x in visible):
+                    return {"visibleFolders": visible}
+            except Exception:
+                pass
+        return {"visibleFolders": None}
+
+    @bp.route("/mail-api/preferences", methods=["GET"])
+    @writes
+    def mail_preferences_get():
+        return jsonify(_read_prefs()), 200
+
+    @bp.route("/mail-api/preferences", methods=["PUT"])
+    @writes
+    def mail_preferences_put():
+        data = request.get_json(silent=True) or {}
+        visible = data.get("visibleFolders")
+        if visible is not None:
+            if not isinstance(visible, list) or not visible or len(visible) > 200:
+                return jsonify({"msg": "Select at least one folder", "code": "MAIL_INPUT"}), 400
+            cleaned = []
+            for item in visible:
+                if not isinstance(item, str) or not item.strip() or len(item) > 200:
+                    return jsonify({"msg": "Invalid folder name", "code": "MAIL_INPUT"}), 400
+                if item not in cleaned:
+                    cleaned.append(item)
+            visible = cleaned
+        path = _prefs_path()
+        if not path:
+            return jsonify({"msg": "No storage path configured", "code": "MAIL_CONFIG"}), 500
+        try:
+            tmp = "%s.tmp-%d" % (path, os.getpid())
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump({"visibleFolders": visible}, fh, indent=2)
+            os.chmod(tmp, 0o640)
+            os.replace(tmp, path)
+        except Exception:
+            return jsonify({"msg": "Could not store folder preferences", "code": "MAIL_CONFIG"}), 500
+        return jsonify({"visibleFolders": visible}), 200
+
     @bp.route("/mail-api/folders", methods=["GET"])
     @writes
     def mail_folders():
