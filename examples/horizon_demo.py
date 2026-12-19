@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 TYPES = ("CalendarEvent", "Journey", "Possibility", "Place", "Person", "CalendarProfile")
 
 
-def api(base, key, method, path, body=None, actor="horizon-demo"):
+def api(base, key, method, path, body=None, actor="owner"):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(
         base.rstrip("/") + path, data=data, method=method,
@@ -70,6 +70,10 @@ def seed(base, key):
         "@type": "Place", "name": "Le Bistrot, Geneva", "timeZone": "Europe/Zurich",
         "address": "Rue de la Rôtisserie, Genève", **demo,
     })
+    put(base, key, "horizon/demo/place/jura", {
+        "@type": "Place", "name": "Jura", "timeZone": "Europe/Paris",
+        "address": "Parc naturel régional du Haut-Jura", **demo,
+    })
     put(base, key, "horizon/demo/person/marc", {
         "@type": "Person", "name": "Marc", "contact": "marc@example.invalid", **demo,
     })
@@ -78,6 +82,8 @@ def seed(base, key):
         "startDate": d(4), "endDate": d(6),
         "homeTimeZone": "Europe/Paris", "destinationTimeZone": "Europe/Lisbon",
         "destinations": ["horizon/demo/place/lisbon"], "status": "confirmed",
+        "cover": "/horizon/img-lisbon.jpg",
+        "coverCredit": "Wikimedia Commons, Alfama Lisbon (CC BY-SA 4.0)",
         "note": "Three days by the river. Fictional demonstration journey.",
         **demo,
     })
@@ -126,6 +132,17 @@ def seed(base, key):
         "journey": "horizon/demo/journey/lisbon",
         "possibility": "horizon/demo/possibility/jazz", **demo,
     })
+    put(base, key, "horizon/demo/possibility/jura", {
+        "@type": "Possibility", "title": "A walk in the Jura?",
+        "description": "A winter ridge walk above the cloud line — an hour from Geneva.",
+        "place": "horizon/demo/place/jura",
+        "validFrom": d(-10), "validTo": d(90),
+        "openingHours": "Daylight, weather permitting", "durationMinutes": 210,
+        "sourceUrl": "https://example.invalid/jura-walk",
+        "cover": "/horizon/img-jura.jpg",
+        "coverCredit": "Wikimedia Commons, Jura mountains in winter (CC BY-SA 3.0)",
+        "status": "saved", **demo,
+    })
     put(base, key, "horizon/demo/possibility/maat", {
         "@type": "Possibility", "title": "MAAT — architecture and art",
         "description": "Riverside museum; architecture and contemporary art.",
@@ -144,7 +161,7 @@ def seed(base, key):
         "_private": {"acl": {"read": ["owner"], "write": ["owner"]}},
         **demo,
     })
-    print("Seeded %d demo objects around %s" % (24, today.isoformat()))
+    print("Seeded demo objects around %s" % today.isoformat())
 
 
 def reset(base, key):

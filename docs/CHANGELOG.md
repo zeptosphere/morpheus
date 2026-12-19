@@ -428,3 +428,10 @@ onPrimary, precedence, aliases, caching, network fallback) and a Colour scheme p
 all apps (app override, global default, inherit/reset, preview and save). Added six-palette
 gallery, contrast report (120 checks, 0 failures), provisioning and test scripts. See
 `docs/THEME-01.md`.
+
+### CH-040 · 2026-12-19 · ui · Horizon design refinement
+
+Restyled Horizon to the supplied editorial design: Today briefing, date-rail Horizon
+timeline, Year mini-month map with journey bars, full-screen Journey detail with photos,
+itinerary arrival times/zones and icons. Added optional `cover` images for Journey and
+Possibility; demo seed updated and reset fixed to use owner actor.

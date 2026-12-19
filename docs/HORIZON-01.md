@@ -299,4 +299,19 @@ implemented-screen composite is `horizon-screens-composite.png` in
 | Responsive, large text, keyboard navigable | Met in CSS/HTML (focusable buttons, labels, responsive); browser mobile check |
 | Unconfigured third parties absent, not fabricated | Met — no third-party integrations in Phase 1 |
 
+## 12. Design refinement (19 December 2026)
+
+Following the supplied design reference, the Horizon interface was refined: editorial serif
+headings and italic date lines; view-specific header titles (Today, Horizon, Year, Explore);
+quiet bottom navigation with an active underline; Today's day briefing with a meaningful
+photo possibility card, compact upcoming-journey strip and icon-led rows; Horizon's date-rail
+timeline with highlighted today row, amber free-day cards and full-bleed journey cards;
+Year's 3×6 mini-month map with weekday initials, continuous journey bars and a next-journey
+card; and a full-screen Journey view with destination header, dual clocks, hero photo,
+date-railed itinerary (local departure/arrival times and zones) and an italic *While you're
+there* section. Meaningful cover photos are optional fields on Journey and Possibility
+(`cover`), with credits retained; demo data uses local CC-licensed images under
+`/horizon/img-*.jpg`. The shared THEME-01 tokens drive all colours. No entity model,
+projection or persistence semantics changed; the demo seed was updated and re-run.
+
 — Oxy
