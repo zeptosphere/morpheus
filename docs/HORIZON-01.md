@@ -368,4 +368,8 @@ from the result's `where`. Horizon's Possibilities list and the Today/Explore vi
 show it with the usual Schedule / Edit / Dismiss controls. The button reports
 "in Horizon ✓" when saved.
 
+Nearby source links are routed through `/activities-api/go`, which checks the page
+server-side and redirects to it when it answers; otherwise it falls back to a Google search
+for the result's title and place. Saved-note source links use the same resolver.
+
 — Oxy

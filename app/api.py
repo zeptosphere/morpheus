@@ -47,6 +47,7 @@ from .observation.engine import ObservationEngine, normalise_actor
 from .observation.overview import build_overview
 from .mail.api import create_mail_api
 from .horizon.api import create_horizon_api
+from .activities.api import create_activities_api
 
 logger = logging.getLogger(__name__)
 
@@ -1257,6 +1258,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
     app.register_blueprint(create_mail_api(config, writes, storage))
     app.register_blueprint(create_horizon_api(storage, writes, _request_context, llm=llm_for_apps, validator=validator, observation=observation))
+    app.register_blueprint(create_activities_api())
 
     try:
         from .observability.metrics import create_metrics_bp

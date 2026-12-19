@@ -502,3 +502,12 @@ Possibility entity (title, description/note, source URL, opening hours, valid da
 Nearby provenance) and links/creates a Place entity from the result's location. Idempotent
 per activity; the button shows "in Horizon ✓". Verified live: test possibility appeared in
 the Horizon projection and Explore list; test entities removed.
+
+### CH-051 · 2026-12-19 · fix · Nearby event links fall back to Google when dead
+
+Added `/activities-api/go`: "open the page" links (results and saved notes) now pass
+through a server-side link check with safe public-host redirects and a short cache; a live
+page redirects to the page, an unreachable/slow/non-web URL redirects to a Google search
+for the result's title and place. Prompt-less URL normalization adds https:// when missing.
+Tested: geneve.com event → direct; lescommunesgenevoises.ch timeout → Google; invalid
+domain → Google. Adds 4 tests (full suite 212 passed).

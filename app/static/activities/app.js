@@ -13,6 +13,12 @@ function googleUrl(text) {
   return "https://www.google.com/search?q=" + encodeURIComponent(text);
 }
 
+function checkedLink(url, query) {
+  const u = String(url || "").trim();
+  if (!u) return "";
+  return "/activities-api/go?url=" + encodeURIComponent(u) + "&q=" + encodeURIComponent(query || "");
+}
+
 function setState(text, kind) {
   const s = el("state");
   s.textContent = text;
@@ -250,10 +256,11 @@ async function loadSaved() {
       links.append(g);
       if (note.source && note.source.url) {
         const a = document.createElement("a");
-        a.href = note.source.url;
+        a.href = checkedLink(note.source.url, [note.title, note.where].filter(Boolean).join(" "));
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "the page";
+        a.title = "Opens the page, or a Google search if the page is gone";
         links.append(a);
       }
       const open = document.createElement("span");
@@ -313,10 +320,12 @@ function render(obj) {
     links.className = "links";
     if (item.url) {
       const a = document.createElement("a");
-      a.href = item.url;
+      const q = [item.title, item.where, item.when].filter(Boolean).join(" ");
+      a.href = checkedLink(item.url, q);
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.textContent = "open the page";
+      a.title = "Opens the page, or a Google search if the page is gone";
       links.append(a);
     }
     const g = document.createElement("a");
