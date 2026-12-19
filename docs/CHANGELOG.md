@@ -364,3 +364,9 @@ Mail detail now returns sanitized `bodyHtml` and inline image metadata; full-scr
 renders HTML in a script-blocked sandboxed iframe (sans-serif styling) so remote and inline
 images display. Added read-only `/mail-api/part` (image parts only, `BODY.PEEK[]`) with
 `cid:` rewriting and referrer policy; sanitizer removes active content. Tests: 188 passed.
+
+### CH-029 · 2026-12-19 · feature · Mail attachments open in the browser/default viewer
+
+Attachment metadata is now clickable; `/mail-api/attachment` returns the file bytes read-only
+(PEEK) with its content type and filename, inline for PDF/images/Office and forced download for
+HTML/SVG/XML/JS. Tests: 189 passed.

@@ -526,8 +526,7 @@ def get_message(conn, folder, uid):
     }
 
 
-def get_message_part(conn, folder, uid, part_index):
-    """Return the decoded bytes and content type of an inline image part."""
+def _fetch_part(conn, folder, uid, part_index):
     try:
         uid = int(uid)
         idx = int(part_index)
@@ -546,10 +545,44 @@ def get_message_part(conn, folder, uid, part_index):
     parts = list(msg.walk())
     if idx < 0 or idx >= len(parts) or parts[idx].is_multipart():
         raise MailError("Part not found", status=404, code="MAIL_NOT_FOUND")
-    part = parts[idx]
+    return parts[idx]
+
+
+def get_message_part(conn, folder, uid, part_index):
+    """Return the decoded bytes and content type of an inline image part."""
+    part = _fetch_part(conn, folder, uid, part_index)
     ctype = (part.get_content_type() or "").lower()
     if not ctype.startswith("image/"):
         raise MailError("Only image parts can be displayed", status=404,
                         code="MAIL_NOT_FOUND")
     payload = part.get_payload(decode=True) or b""
     return payload, ctype
+
+
+_ACTIVE_TYPES = {
+    "text/html", "application/xhtml+xml", "image/svg+xml", "text/xml",
+    "application/xml", "application/javascript", "text/javascript",
+    "application/x-javascript", "text/xsl",
+}
+
+
+def get_attachment_part(conn, folder, uid, part_index):
+    """Return (bytes, content_type, filename, disposition) for an attachment."""
+    part = _fetch_part(conn, folder, uid, part_index)
+    ctype = (part.get_content_type() or "application/octet-stream").lower()
+    disp = (part.get_content_disposition() or "").lower()
+    filename = part.get_filename()
+    # A message body text part is not an attachment.
+    if not filename and disp != "attachment" and ctype in ("text/plain", "text/html"):
+        raise MailError("Not an attachment", status=404, code="MAIL_NOT_FOUND")
+    payload = part.get_payload(decode=True)
+    if payload is None:
+        raw = part.get_payload()
+        payload = raw.encode("utf-8", "replace") if isinstance(raw, str) else b""
+    filename = _decode_hdr(filename) if filename else {
+        "application/pdf": "attachment.pdf",
+        "image/png": "attachment.png",
+        "image/jpeg": "attachment.jpg",
+    }.get(ctype, "attachment")
+    disposition = "attachment" if ctype in _ACTIVE_TYPES else "inline"
+    return payload, ctype, filename, disposition

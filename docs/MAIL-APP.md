@@ -68,6 +68,16 @@ strips scripts, frames, objects, forms, meta/link/base tags, event handlers and 
 URLs; images get `referrerpolicy="no-referrer"`. Plain-text bodies keep the existing `<pre>`
 view. Saving to Morpheus still stores the plain-text body.
 
+## Attachments
+
+Attachment entries in the reader are links to
+`GET /mail-api/attachment?folder=…&uid=…&part=…`, which fetches the part read-only with
+`BODY.PEEK[]` and returns the original bytes with the real content type. PDFs, images and Office
+files are served `inline` so the browser hands them to its default viewer; active types (HTML,
+SVG, XML, JavaScript) are forced to `Content-Disposition: attachment` with `nosniff`. On iOS,
+viewer support depends on the file type — PDFs and images open directly in Safari; other types
+may go to Files/Quick Look rather than a specific installed app.
+
 ## Read-only guarantees
 
 Every connection selects folders with `SELECT ... readonly=True`; every header and body

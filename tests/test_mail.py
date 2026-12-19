@@ -285,3 +285,30 @@ def test_mail_html_images_and_part_endpoint(tmp_path, monkeypatch):
     # non-image part (the html text) is refused
     r = c.get("/mail-api/part?folder=INBOX&uid=3&part=1", headers={"X-API-Key": KEY})
     assert r.status_code == 404
+
+
+def test_attachment_endpoint_serves_file(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    fake = FakeIMAP()
+
+    @contextlib.contextmanager
+    def fake_session(config):
+        yield fake
+
+    monkeypatch.setattr(mail_api, "mail_session", fake_session)
+    c = app.test_client()
+    msg = c.get("/mail-api/message?folder=INBOX&uid=2", headers=HDR).get_json()
+    assert msg["attachments"], "expected attachment metadata"
+    att = msg["attachments"][0]
+    assert att["filename"] == "invoice.pdf"
+    r = c.get(f"/mail-api/attachment?folder=INBOX&uid=2&part={att['part']}",
+              headers={"X-API-Key": KEY})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert r.headers["Content-Type"].startswith("application/pdf")
+    assert r.data.startswith(b"attachment bytes")
+    assert 'filename="invoice.pdf"' in r.headers["Content-Disposition"]
+    assert r.headers["Content-Disposition"].startswith("inline")
+    # a body text part is not served as an attachment
+    r = c.get("/mail-api/attachment?folder=INBOX&uid=2&part=1",
+              headers={"X-API-Key": KEY})
+    assert r.status_code == 404
