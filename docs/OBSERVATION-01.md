@@ -290,3 +290,34 @@ ACL behaviour is unchanged. Legacy clients that omit the header still produce
 `actors.unknown` until updated. `observation.requireActor` remains false on m1 while older
 clients exist; it can be enabled once every client sends the header.
 
+## 11. Aggregate overview endpoint and Entity space dashboard
+
+`GET /observation/overview` (same credential as writes, owner session or API key) returns a
+read-only aggregate for dashboards; it does not observe itself and never modifies statistics.
+The aggregation lives in `app/observation/overview.py` and uses `StatisticsStore.records()` /
+`ObservationEngine.all_records()` so buffered updates are included.
+
+The payload contains:
+
+- `totals` — objects, compact UTF-8 JSON bytes (mean/median), observed vs unobserved objects,
+  statistics records, orphan statistics records, total interactions and X-Actor call totals;
+- `byType` — per `@type`: count, bytes, average bytes, observed count, interaction totals,
+  distinct actor count and last active time;
+- `size` — bucket counts and bytes (`<1 KB` through `>=1 MB`), min/median/mean/max, and the 15
+  largest objects (size is the compact UTF-8 JSON document length, `json.dumps(..., ensure_ascii=False, separators=(",", ":"))`);
+- `stats` — aggregated interactions, evolution counters, last 45 days of activity, hook
+  behaviour totals and federation counters;
+- `actors` — one row per X-Actor identity (including `unknown`): `calling` (operations made
+  under the identity, i.e. it called objects), `beingCalled` (operations addressed to the
+  identity, i.e. objects called it), operation breakdowns, distinct object counts, callers and
+  callees, attribution and first/last interaction;
+- `observedObjects` — one row per object with statistics: incoming/outgoing interactions,
+  `callers` / `callees` X-Actor entries and activity timestamps.
+
+The **Radar Explorer** app (`https://m1.zeptosphere.org/radars/`) now opens on an
+**Entity space** tab that renders this payload using the same style as the Radar tabs:
+summary cards, objects by type, size distribution and largest objects, observation summary,
+activity by day, the calling/being-called X-Actor table, and a filterable observed-objects
+table showing each object's callers and callees. Deployment: backend `app/observation/` +
+`/observation/overview` on m1; static files updated under `/srv/morpheus/m1/mounts/radars/`.
+

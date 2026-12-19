@@ -63,3 +63,12 @@ unresolved (the sample trip contributes 5 outgoing edges, one unresolved).
 - Checked with the m1 session: `/radars/`, `/radars/style.css`, `/radars/app.js`,
   `/launchpad/` all return 200; `node --check app.js` passes. Assets use `?v=20261218d`
   cache-busting so browsers pick up the Space Radar update.
+
+## Entity space tab
+
+The Explorer's default tab is **Entity space**, driven by `GET /observation/overview`.
+It shows object counts and sizes by type, size distribution and largest objects, observation
+totals, daily activity, X-Actor identities counted in both directions (calling and being
+called), and a filterable table of observed objects with the X-Actors that called them and
+the X-Actors they called. The four Radar tabs and the combined question follow after it.
+

@@ -44,6 +44,7 @@ from .graphe.errors import GrapheConfigError, GrapheError
 from .graphe.policy import validate_create_payload
 from .graphe.runtime import GrapheRuntime
 from .observation.engine import ObservationEngine, normalise_actor
+from .observation.overview import build_overview
 
 logger = logging.getLogger(__name__)
 
@@ -642,6 +643,16 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         obs_actor = ctx.observation_actor if ctx.observation_actor is not None else ctx.actor
         observation.record_query(obs_actor, ctx)
         return {"@graph": [_public(o) for o in objs if access.visible(o, actor)]}
+
+    @app.route("/observation/overview", methods=["GET"])
+    @writes
+    def observation_overview():
+        """Aggregated entity-space statistics for the dashboard; read-only."""
+        objs = storage.list({})
+        payload = build_overview(
+            objs, observation.all_records(),
+            {"enabled": observation.enabled, "diagnostics": observation.diagnostics()})
+        return jsonify(payload), 200
 
     @app.route("/objects/<path:oid>/stats", methods=["GET"])
     @writes

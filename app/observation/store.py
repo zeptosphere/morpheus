@@ -26,6 +26,10 @@ class StatisticsStore:
     def exists(self, entity_id):
         return self.load(entity_id) is not None
 
+    def records(self):
+        """Return all statistics records keyed by entity id."""
+        raise NotImplementedError
+
     def flush(self):
         return None
 
@@ -53,6 +57,25 @@ class FileStatisticsStore(StatisticsStore):
         except Exception as exc:
             logger.warning("observation: unreadable statistics file %s: %s", path, exc)
             return None
+
+    def records(self):
+        result = {}
+        if not self.base.exists():
+            return result
+        for path in sorted(self.base.glob("*.json")):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    data = json.load(fh)
+                if not isinstance(data, dict):
+                    continue
+                entity_id = data.get("@id")
+                if not isinstance(entity_id, str) or not entity_id:
+                    from urllib.parse import unquote
+                    entity_id = unquote(path.stem)
+                result[entity_id] = data
+            except Exception as exc:
+                logger.warning("observation: unreadable statistics file %s: %s", path, exc)
+        return result
 
     def save(self, entity_id, record):
         self.base.mkdir(parents=True, exist_ok=True)
@@ -90,6 +113,16 @@ class MongoStatisticsStore(StatisticsStore):
 
     def exists(self, entity_id):
         return self.collection.find_one({"_id": entity_id}, {"_id": 1}) is not None
+
+    def records(self):
+        result = {}
+        for data in self.collection.find({}):
+            data = dict(data)
+            data.pop("_id", None)
+            entity_id = data.get("@id")
+            if isinstance(entity_id, str) and entity_id:
+                result[entity_id] = data
+        return result
 
 
 def build_statistics_store(config, storage):

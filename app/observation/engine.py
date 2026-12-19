@@ -257,6 +257,22 @@ class ObservationEngine:
     def has_stats(self, entity_id):
         return self._load_raw(entity_id) is not None
 
+    def all_records(self):
+        """All statistics records, including buffered updates, keyed by entity id."""
+        try:
+            records = self.store.records()
+        except NotImplementedError:
+            records = {}
+        except Exception as exc:
+            self.errors += 1
+            self.last_error = "%s: %s" % (type(exc).__name__, exc)
+            logger.warning("observation: could not list statistics: %s", exc)
+            records = {}
+        with self._lock:
+            for entity_id, rec in self._buffer.items():
+                records[entity_id] = rec
+        return records
+
     def diagnostics(self):
         return {"errors": self.errors, "lastError": self.last_error,
                 "droppedWrites": self.dropped_writes,

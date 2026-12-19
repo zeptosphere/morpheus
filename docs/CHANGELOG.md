@@ -302,3 +302,12 @@ activities, inspire, library, portfolio, laws, dashboard, radar-explorer, ac-das
 proteus, fieldbook). Iris was rebuilt with the header wrapper; static apps and deployed m1
 mounts were updated. Application actor identities are declared and informational; ACL
 decisions are unchanged and `requireActor` remains false until legacy clients are updated.
+
+### CH-021 · 2026-12-19 · feature · Entity space dashboard in Radar Explorer
+
+Added `GET /observation/overview` (read-only aggregate over objects and OBSERVATION-01
+statistics, including X-Actor calling/being-called counts) and an **Entity space** tab in
+Radar Explorer showing object counts by type, size distribution, largest objects, observation
+summary, daily activity, X-Actor interactions in both directions, and observed objects with
+their callers/callees. Backend deployed to m1 (app backup `app-20261219-overview.tar.gz`);
+Radar Explorer static files updated. Tests: 183 passed (`tests/test_observation_overview.py`).
