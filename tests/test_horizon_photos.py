@@ -48,3 +48,11 @@ def test_apply_sets_cover_only_for_travel_targets(tmp_path):
     assert ev["coverCredit"] == "Wikimedia Commons — B (CC0)"
     dinner = {"title": "New Year's Eve", "category": "social"}
     assert apply_event_photo(dinner, {}, {}, str(tmp_path)) is False
+
+
+def test_journey_target_city_and_hotel():
+    from app.horizon.photos import apply_journey_photo, journey_photo_target
+    t = journey_photo_target({"title": "Geneva to London"})
+    assert t["key"] == "city:london"
+    t = journey_photo_target({"title": "Colombo stay at Galle Face Hotel"})
+    assert t["key"] == "hotel:galle face hotel"

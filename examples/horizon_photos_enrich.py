@@ -43,7 +43,7 @@ def main():
     args = parser.parse_args()
 
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from app.horizon.photos import apply_event_photo
+    from app.horizon.photos import apply_event_photo, apply_journey_photo
 
     cfg = json.load(open(args.config))
     key = cfg["dev_api_key"]
@@ -51,6 +51,7 @@ def main():
     places = {p.get("@id"): p for p in fetch_all("Place", key) if p.get("@id")}
     journeys = {j.get("@id"): j for j in fetch_all("Journey", key) if j.get("@id")}
     events = fetch_all("CalendarEvent", key)
+    jrows = fetch_all("Journey", key)
     updated = skipped = failed = 0
     for ev in events:
         if ev.get("cover"):
@@ -72,7 +73,27 @@ def main():
             print("FAILED", ev.get("@id"), exc)
             if before:
                 ev["cover"] = before
-    print(json.dumps({"updated": updated, "already": skipped, "failed": failed}))
+    jupdated = jskipped = jfailed = 0
+    for jr in jrows:
+        if jr.get("cover"):
+            jskipped += 1
+            continue
+        if not apply_journey_photo(jr, places, photo_dir):
+            continue
+        if args.dry_run:
+            print("WOULD UPDATE JOURNEY", jr.get("@id"), "|", jr.get("title"), "->", jr.get("cover"))
+            jupdated += 1
+            continue
+        try:
+            api("PUT", "/objects/" + urllib.parse.quote(jr["@id"], safe=""), key, jr)
+            jupdated += 1
+            print("updated journey", jr.get("@id"), "|", jr.get("title"), "->", jr.get("cover"))
+        except Exception as exc:
+            jfailed += 1
+            print("FAILED JOURNEY", jr.get("@id"), exc)
+    print(json.dumps({"updated": updated, "already": skipped, "failed": failed,
+                      "journeysUpdated": jupdated, "journeysAlready": jskipped,
+                      "journeysFailed": jfailed}))
 
 
 if __name__ == "__main__":

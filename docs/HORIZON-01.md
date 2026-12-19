@@ -384,6 +384,10 @@ mail-extracted travel events are enriched automatically in `/horizon-api/from-em
 Missing cities/hotels are looked up once through Wikimedia Commons (1200 px thumbnail,
 credit recorded); failure simply leaves the event without a photo. Photos appear as
 thumbnails in Today, Horizon, Journey itinerary and month lists, and as a hero image with
-credit in the event detail popup.
+credit in the event detail popup. Journey entities carry a cover too: the destination
+city, or the hotel for a stay. The cover appears as a thumbnail in the compact "Coming up /
+Now travelling · Confirmed" panel on Today and as the full-bleed background of the
+"Journey · Confirmed" panel in the Horizon timeline; new mail-extracted journeys get it
+automatically.
 
 — Oxy

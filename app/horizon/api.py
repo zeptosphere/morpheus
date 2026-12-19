@@ -9,7 +9,7 @@ from flask import Blueprint, jsonify, request
 from .. import access
 from .projection import parse_date, project
 from .extract import ExtractionError, build_entities, extract_with_llm, normalize_images
-from .photos import apply_event_photo
+from .photos import apply_event_photo, apply_journey_photo
 
 TYPES = ("CalendarEvent", "Journey", "Possibility", "Place", "Person", "CalendarProfile")
 
@@ -138,6 +138,11 @@ def create_horizon_api(storage, writes, request_context, llm=None, validator=Non
                 if o.get("@type") == "CalendarEvent":
                     try:
                         apply_event_photo(o, places_map, journeys_map, photo_dir)
+                    except Exception:
+                        pass
+                elif o.get("@type") == "Journey":
+                    try:
+                        apply_journey_photo(o, places_map, photo_dir)
                     except Exception:
                         pass
         if not result["objects"] and not result["skipped"] and not (result["journey"] or {}).get("reused"):

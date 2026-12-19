@@ -519,3 +519,10 @@ events use destination-city covers, hotel check-in/out events use hotel covers. 
 in Today/Horizon/Journey/month entries; hero image and credit in event detail. Backfilled
 11 existing events from a data backup; new mail-extracted events enriched automatically.
 Adds 4 tests (full suite 216 passed).
+
+### CH-053 · 2026-12-19 · ui · Journey confirmed panels show destination/hotel photo
+
+Journey entities now carry covers (destination city, or hotel for stays); compact Today
+"Coming up · Confirmed" panel shows a rounded thumbnail and the Horizon "Journey ·
+Confirmed" panel uses the photo full-bleed. Backfilled all 6 existing journeys; new
+mail-extracted journeys enriched automatically. Adds journey target test (217 passed).

@@ -102,6 +102,57 @@ def event_photo_target(event, places_by_id=None, journeys_by_id=None):
     return None
 
 
+def journey_photo_target(journey, places_by_id=None):
+    """Return a photo target for a journey: the hotel for a stay, else the destination."""
+    if not isinstance(journey, dict):
+        return None
+    title = str(journey.get("title") or "")
+    t = title.lower()
+    places_by_id = places_by_id or {}
+    if HOTEL_RE.search(t):
+        name = ""
+        m = re.search(r"stay at\s+(.+)$", title, re.I)
+        if m:
+            name = m.group(1).strip()
+        if not name:
+            for pid in (journey.get("destinations") or []):
+                p = places_by_id.get(pid) or {}
+                if p.get("name"):
+                    name = str(p["name"]).strip()
+                    break
+        if name:
+            return {"kind": "hotel", "name": name, "key": "hotel:" + _norm(name), "query": name + " hotel"}
+        return None
+    dest = ""
+    m = re.search(r"\bto\s+([^,()]+?)(?:\s*\(|$)", title, re.I)
+    if m:
+        dest = m.group(1).strip()
+    if not dest:
+        for pid in (journey.get("destinations") or []):
+            p = places_by_id.get(pid) or {}
+            if p.get("name"):
+                dest = str(p["name"]).strip()
+                break
+    if not dest:
+        return None
+    return {"kind": "city", "name": dest, "key": "city:" + _norm(dest), "query": dest + " skyline"}
+
+
+def apply_journey_photo(journey, places_by_id, photo_dir):
+    """Set cover/coverCredit on a journey; returns True if set."""
+    if not isinstance(journey, dict) or journey.get("cover"):
+        return False
+    target = journey_photo_target(journey, places_by_id)
+    if not target:
+        return False
+    result = ensure_photo(target, photo_dir)
+    if not result:
+        return False
+    journey["cover"] = result["cover"]
+    journey["coverCredit"] = result["coverCredit"]
+    return True
+
+
 def _commons_search(query):
     """Return (thumb_url, credit) for the first landscape bitmap result, or (None, None)."""
     params = {
