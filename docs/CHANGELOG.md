@@ -327,6 +327,13 @@ Added `app/mail/` (read-only IMAP via `/mail-api/status|folders|messages|message
 static `/mail/` app deployed on m1, Application `apps/mail` and registry membership, launch pad
 card, and an explicit **Save to Morpheus** action storing selected messages as `@type: Email`
 objects under `mail/…` with `X-Actor: apps/mail`. Credentials stay in m1's 640 config; the
-password is not yet entered for `mulder@skystrategy.com`. `tests/test_mail.py` 2 tests; full
-suite **185 passed**. Live IMAP flow verified read-only against Infomaniak with the agent's
+password is not yet entered for `mulder@skystrategy.com`. `tests/test_mail.py` 3 tests (test count with the later change); full
+suite recorded in `tests/test_mail.py` history. Live IMAP flow verified read-only against Infomaniak with the agent's
 own mailbox. Docs: `docs/MAIL-APP.md`.
+
+### CH-024 · 2026-12-19 · feature · Mail password entry from /mail/
+
+The unconfigured `/mail/` page now carries a password field (phone-friendly). It POSTs
+`/mail-api/set-password` (login-protected), which atomically stores `mail_password` in the
+server config and updates the running config; the value is never returned, logged or written
+into an object. Full suite **186 passed**. Credentials remain out of the object space.

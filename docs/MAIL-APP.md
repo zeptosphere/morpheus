@@ -27,6 +27,15 @@ action that writes a selected message as an `Email` object in the space.
   `body`, `attachments` metadata and `tags: ["email"]`, using the signed-in session and
   `X-Actor: apps/mail`. Re-saving updates the same object.
 
+## Setting the password from the phone
+
+When the app is unconfigured, `/mail/` shows a password field. Submitting it calls
+`POST /mail-api/set-password` (same login credential; value never returned, logged or written
+to an object), which atomically updates `mail_password` in the server config file and the
+running config object. This is the phone-friendly alternative to placing the device password
+in an object — credentials are deliberately not stored in the object space, backups or
+vault.
+
 ## Read-only guarantees
 
 Every connection selects folders with `SELECT ... readonly=True`; every header and body
@@ -39,7 +48,7 @@ agent's own mailbox and confirmed folder listing, read-only selection and header
 - `tests/test_mail.py` (2 tests) uses a fake IMAP connection to check configured/unconfigured
   behaviour, readonly selects, `BODY.PEEK` fetches, folder/message/detail endpoints, input
   refusal and saving an `Email` object through the normal `/objects` API.
-- Full suite: **185 passed**.
+- Full suite: **186 passed** (including `test_set_password_writes_config_only`).
 - m1: `/mail/` 200 and `/mail-api/status` 200 with `configured: false` until the mailbox app
   password is added for `mulder@skystrategy.com`; config backup `config-20261219-mail.json`,
   app backup `app-20261219-mail.tar.gz`.

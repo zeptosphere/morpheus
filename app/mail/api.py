@@ -1,6 +1,9 @@
 """Read-only mail API routes for the /mail/ app."""
 from __future__ import annotations
 
+import json
+import os
+
 from flask import Blueprint, jsonify, request
 
 from .imap import (
@@ -26,6 +29,44 @@ def create_mail_api(config, writes):
             "port": s["port"],
             "username": s["username"],
         }), 200
+
+    @bp.route("/mail-api/set-password", methods=["POST"])
+    @writes
+    def mail_set_password():
+        """Store the mail device password in the server config only.
+
+        The value is never returned, logged or written into an object. It lives in
+        the 640 morpheus config and in this process's memory.
+        """
+        data = request.get_json(silent=True) or {}
+        password = data.get("password")
+        if (not isinstance(password, str) or not password.strip()
+                or len(password) > 512 or "\n" in password or "\r" in password):
+            return jsonify({"msg": "A mail password is required", "code": "MAIL_INPUT"}), 400
+        password = password.strip()
+        path = getattr(config, "_config_path", None)
+        if not path or not os.path.isfile(path):
+            return jsonify({"msg": "Server configuration file is not available",
+                            "code": "MAIL_CONFIG"}), 500
+        try:
+            with open(path, encoding="utf-8") as fh:
+                raw = json.load(fh)
+            raw["mail_password"] = password
+            st = os.stat(path)
+            tmp = "%s.tmp-%d" % (path, os.getpid())
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(raw, fh, indent=2)
+            os.chmod(tmp, st.st_mode & 0o777)
+            try:
+                os.chown(tmp, st.st_uid, st.st_gid)
+            except PermissionError:
+                pass
+            os.replace(tmp, path)
+        except Exception:
+            return jsonify({"msg": "Could not store the mail password",
+                            "code": "MAIL_CONFIG"}), 500
+        config.mail_password = password
+        return jsonify({"configured": True}), 200
 
     @bp.route("/mail-api/folders", methods=["GET"])
     @writes

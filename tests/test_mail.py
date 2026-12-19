@@ -157,3 +157,37 @@ def test_mail_read_only_and_message_detail(tmp_path, monkeypatch):
     stored = r.get_json()
     assert stored["@type"] == "Email" and stored["title"] == "A test subject"
     assert stored["body"] == msg["bodyText"]
+
+
+def test_set_password_writes_config_only(tmp_path):
+    import json
+    import os
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(json.dumps({"mail_username": "user@example.com",
+                                    "mail_password": ""}))
+    os.chmod(cfg_path, 0o640)
+    app = _app(tmp_path)
+    config = app.config["MORPHEUS"]
+    config.mail_password = ""
+    config._config_path = str(cfg_path)
+    c = app.test_client()
+
+    r = c.post("/mail-api/set-password", json={"password": "device-secret-123456"},
+               headers=HDR)
+    assert r.status_code == 200
+    assert r.get_json() == {"configured": True}
+    assert "device-secret-123456" not in r.get_data(as_text=True)
+    saved = json.loads(cfg_path.read_text())
+    assert saved["mail_password"] == "device-secret-123456"
+    assert config.mail_password == "device-secret-123456"
+    assert (os.stat(cfg_path).st_mode & 0o777) == 0o640
+    r = c.get("/mail-api/status", headers=HDR)
+    assert r.get_json()["configured"] is True
+    assert "device-secret" not in r.get_data(as_text=True)
+    # missing password is refused
+    r = c.post("/mail-api/set-password", json={"password": " "}, headers=HDR)
+    assert r.status_code == 400
+    # not in any object
+    from app.storage import build_storage
+    storage = build_storage(config)
+    assert storage.list() == []
