@@ -462,3 +462,8 @@ Mail's Send to Horizon collects inline/attached images (max 4, 3 MiB each, 8 MiB
 and posts them with the email text; Horizon validates them and sends image_url parts to
 the vision-capable model. Tested live with a screenshot-only body; adds 2 unit tests
 (full suite 208 passed).
+
+### CH-045 · 2026-12-19 · ui · Dedicated hotel icon
+
+Added a brick rounded-rectangle bed badge for hotel/stay appointments; hotel check-in/out
+titles and extracted hotel events are mapped to it, distinct from the travel plane.

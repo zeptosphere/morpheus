@@ -476,6 +476,8 @@ def build_entities(extraction, existing_places, existing_persons, existing_event
                "category": ev["category"], "status": ev["status"], "allDay": ev["allDay"],
                "timeZone": ev["timeZone"],
                "source": "mail", "sourceMessageId": message_id, "sourceSubject": subject}
+        if re.search(r"\b(hotel|hostel|resort|guesthouse|guest house|auberge|riad|airbnb|accommodation|check[- ]?in|check[- ]?out)\b", obj["title"], re.I):
+            obj["icon"] = "hotel"
         if ev["allDay"]:
             obj["startDate"] = ev["startDate"]
             obj["endDate"] = ev["endDate"]

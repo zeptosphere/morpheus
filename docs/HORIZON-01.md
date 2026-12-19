@@ -330,9 +330,10 @@ server module (`app/horizon/extract.py`), never in hooks or the mailbox.
 
 ## 14. Appointment-type icon set (19 December 2026)
 
-Six coloured SVG badges were created under `horizon/icons/` — travel (amber plane), social
-(plum utensils), health (teal cross), cultural (violet museum), professional (blue
-briefcase), personal (olive mountain). Each file is a self-contained 64 px rounded-rectangle badge
+Seven coloured SVG badges live under `horizon/icons/` — travel (amber plane), hotel (brick
+bed with star), social (plum utensils), health (teal heart-cross), cultural (violet museum),
+professional (blue briefcase-check), personal (olive mountain-sun). Hotel events are
+recognised by an `icon: hotel` field or by hotel/stay/check-in wording in the title. Each file is a self-contained 64 px rounded-rectangle badge
 (gradient fill, white glyph with a small accent) so it stays legible across every THEME-01
 palette; the glyph shape is distinct as well as the colour. They were enlarged in the UI. They are used on every calendar event in Today, the
 Horizon timeline, the Journey itinerary and the event detail header, with personal as the
