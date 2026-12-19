@@ -372,4 +372,18 @@ Nearby source links are routed through `/activities-api/go`, which checks the pa
 server-side and redirects to it when it answers; otherwise it falls back to a Google search
 for the result's title and place. Saved-note source links use the same resolver.
 
+## 17. Travel photos on flights and hotels (19 December 2026)
+
+Flight and hotel events carry `cover` and `coverCredit` fields. Flight covers show the
+destination city (parsed from "… to <city>" or the linked journey's destination); hotel
+covers show the hotel (from the event's place, or check-in/stay wording). Photos live in
+`/horizon/photos/` with credit in `photos/index.json`, seeded for London, Geneva, Istanbul,
+Colombo, Singapore, Bangkok and the Galle Face Hotel / Paradox Singapore. Existing events
+were backfilled by `examples/horizon_photos_enrich.py` (backup of data taken first); new
+mail-extracted travel events are enriched automatically in `/horizon-api/from-email`.
+Missing cities/hotels are looked up once through Wikimedia Commons (1200 px thumbnail,
+credit recorded); failure simply leaves the event without a photo. Photos appear as
+thumbnails in Today, Horizon, Journey itinerary and month lists, and as a hero image with
+credit in the event detail popup.
+
 — Oxy

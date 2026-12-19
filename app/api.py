@@ -1257,7 +1257,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
     app.register_blueprint(create_mail_api(config, writes, storage))
-    app.register_blueprint(create_horizon_api(storage, writes, _request_context, llm=llm_for_apps, validator=validator, observation=observation))
+    app.register_blueprint(create_horizon_api(storage, writes, _request_context, llm=llm_for_apps, validator=validator, observation=observation, photo_dir=(config.mounts or {}).get("horizon")))
     app.register_blueprint(create_activities_api())
 
     try:

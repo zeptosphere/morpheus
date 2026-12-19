@@ -511,3 +511,11 @@ page redirects to the page, an unreachable/slow/non-web URL redirects to a Googl
 for the result's title and place. Prompt-less URL normalization adds https:// when missing.
 Tested: geneve.com event → direct; lescommunesgenevoises.ch timeout → Google; invalid
 domain → Google. Adds 4 tests (full suite 212 passed).
+
+### CH-052 · 2026-12-19 · feature · Destination and hotel photos for flight/hotel events
+
+Added Wikimedia Commons photos (with credits) for destination cities and hotels; flight
+events use destination-city covers, hotel check-in/out events use hotel covers. Thumbnails
+in Today/Horizon/Journey/month entries; hero image and credit in event detail. Backfilled
+11 existing events from a data backup; new mail-extracted events enriched automatically.
+Adds 4 tests (full suite 216 passed).

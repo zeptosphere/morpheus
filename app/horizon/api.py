@@ -9,11 +9,12 @@ from flask import Blueprint, jsonify, request
 from .. import access
 from .projection import parse_date, project
 from .extract import ExtractionError, build_entities, extract_with_llm, normalize_images
+from .photos import apply_event_photo
 
 TYPES = ("CalendarEvent", "Journey", "Possibility", "Place", "Person", "CalendarProfile")
 
 
-def create_horizon_api(storage, writes, request_context, llm=None, validator=None, observation=None):
+def create_horizon_api(storage, writes, request_context, llm=None, validator=None, observation=None, photo_dir=None):
     bp = Blueprint("horizon_api", __name__)
 
     def _objects_of_type(typ, actor):
@@ -125,6 +126,20 @@ def create_horizon_api(storage, writes, request_context, llm=None, validator=Non
         except ExtractionError as exc:
             return jsonify({"msg": str(exc), "code": exc.code}), exc.status
         result = build_entities(extraction, objs("Place"), objs("Person"), objs("CalendarEvent"), email, objs("Journey"))
+        if photo_dir:
+            places_map = {p.get("@id"): p for p in objs("Place") if isinstance(p, dict) and p.get("@id")}
+            journeys_map = {j.get("@id"): j for j in objs("Journey") if isinstance(j, dict) and j.get("@id")}
+            for o in result["objects"]:
+                if o.get("@type") == "Place" and o.get("@id"):
+                    places_map[o["@id"]] = o
+                elif o.get("@type") == "Journey" and o.get("@id"):
+                    journeys_map[o["@id"]] = o
+            for o in result["objects"]:
+                if o.get("@type") == "CalendarEvent":
+                    try:
+                        apply_event_photo(o, places_map, journeys_map, photo_dir)
+                    except Exception:
+                        pass
         if not result["objects"] and not result["skipped"] and not (result["journey"] or {}).get("reused"):
             return jsonify({"msg": "No new calendar details were created", "code": "HORIZON_NO_DETAILS"}), 422
         for obj in result["objects"]:
