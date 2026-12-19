@@ -343,3 +343,11 @@ into an object. Full suite **186 passed**. Credentials remain out of the object 
 Mail sidebar gained **Choose** — a folder checklist with Show all / Clear / Only INBOX and a
 server-stored selection (`GET/PUT /mail-api/preferences`, file `<storage_path>/mail-preferences.json`,
 640) so hidden folders stay hidden across phone and desktop. Chat tests 4; full suite **187 passed**.
+
+### CH-026 · 2026-12-19 · feature · Mail hidden messages and categories
+
+Right-swipe on a mail row toggles app-level hidden state (no IMAP flag changes); hidden
+identities and display categories persist in `mail-preferences.json` (`hiddenMessages`,
+`messageCategories`; defaults `[]`/`["visible"]`). Added a **Categories** button beside
+**Load older** with Visible/Hidden checkboxes and marked hidden rows; server preferences
+accept partial updates. Tests updated (187 passed).

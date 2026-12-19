@@ -72,17 +72,43 @@ def create_mail_api(config, writes):
         base = getattr(config, "storage_path", None)
         return os.path.join(base, "mail-preferences.json") if base else None
 
+    def _clean_strings(value, limit, item_len=300):
+        if not isinstance(value, list) or len(value) > limit:
+            return None
+        out = []
+        for item in value:
+            if not isinstance(item, str) or not item.strip() or len(item) > item_len:
+                return None
+            item = item.strip()
+            if item not in out:
+                out.append(item)
+        return out
+
     def _read_prefs():
+        prefs = {"visibleFolders": None, "hiddenMessages": [], "messageCategories": ["visible"]}
         path = _prefs_path()
         if path and os.path.isfile(path):
             try:
                 raw = json.load(open(path, encoding="utf-8"))
-                visible = raw.get("visibleFolders") if isinstance(raw, dict) else None
-                if isinstance(visible, list) and all(isinstance(x, str) and x for x in visible):
-                    return {"visibleFolders": visible}
+                if isinstance(raw, dict):
+                    visible = raw.get("visibleFolders")
+                    if isinstance(visible, list) and visible:
+                        cleaned = _clean_strings(visible, 200, 200)
+                        if cleaned:
+                            prefs["visibleFolders"] = cleaned
+                    hidden = raw.get("hiddenMessages")
+                    if isinstance(hidden, list):
+                        cleaned = _clean_strings(hidden, 5000)
+                        if cleaned is not None:
+                            prefs["hiddenMessages"] = cleaned
+                    cats = raw.get("messageCategories")
+                    if isinstance(cats, list):
+                        cleaned = _clean_strings(cats, 20, 40)
+                        if cleaned:
+                            prefs["messageCategories"] = cleaned
             except Exception:
                 pass
-        return {"visibleFolders": None}
+        return prefs
 
     @bp.route("/mail-api/preferences", methods=["GET"])
     @writes
@@ -93,29 +119,41 @@ def create_mail_api(config, writes):
     @writes
     def mail_preferences_put():
         data = request.get_json(silent=True) or {}
-        visible = data.get("visibleFolders")
-        if visible is not None:
-            if not isinstance(visible, list) or not visible or len(visible) > 200:
-                return jsonify({"msg": "Select at least one folder", "code": "MAIL_INPUT"}), 400
-            cleaned = []
-            for item in visible:
-                if not isinstance(item, str) or not item.strip() or len(item) > 200:
+        prefs = _read_prefs()
+        if "visibleFolders" in data:
+            visible = data.get("visibleFolders")
+            if visible is not None:
+                if not isinstance(visible, list) or not visible or len(visible) > 200:
+                    return jsonify({"msg": "Select at least one folder", "code": "MAIL_INPUT"}), 400
+                cleaned = _clean_strings(visible, 200, 200)
+                if cleaned is None or not cleaned:
                     return jsonify({"msg": "Invalid folder name", "code": "MAIL_INPUT"}), 400
-                if item not in cleaned:
-                    cleaned.append(item)
-            visible = cleaned
+                visible = cleaned
+            prefs["visibleFolders"] = visible
+        if "hiddenMessages" in data:
+            hidden = data.get("hiddenMessages")
+            cleaned = [] if hidden in (None, []) else _clean_strings(hidden, 5000)
+            if cleaned is None:
+                return jsonify({"msg": "Invalid hidden message list", "code": "MAIL_INPUT"}), 400
+            prefs["hiddenMessages"] = cleaned
+        if "messageCategories" in data:
+            cats = data.get("messageCategories")
+            cleaned = _clean_strings(cats, 20, 40)
+            if not cleaned:
+                return jsonify({"msg": "Select at least one category", "code": "MAIL_INPUT"}), 400
+            prefs["messageCategories"] = cleaned
         path = _prefs_path()
         if not path:
             return jsonify({"msg": "No storage path configured", "code": "MAIL_CONFIG"}), 500
         try:
             tmp = "%s.tmp-%d" % (path, os.getpid())
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"visibleFolders": visible}, fh, indent=2)
+                json.dump(prefs, fh, indent=2)
             os.chmod(tmp, 0o640)
             os.replace(tmp, path)
         except Exception:
             return jsonify({"msg": "Could not store folder preferences", "code": "MAIL_CONFIG"}), 500
-        return jsonify({"visibleFolders": visible}), 200
+        return jsonify(prefs), 200
 
     @bp.route("/mail-api/folders", methods=["GET"])
     @writes

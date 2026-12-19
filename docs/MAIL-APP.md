@@ -44,6 +44,17 @@ The sidebar's **Choose** button opens a checklist of all mailbox folders with
 (`{"visibleFolders": ["INBOX", "Sent", ...]}`; `null` means all), so it follows the user
 between devices. Empty selections are refused.
 
+## Hidden messages and categories
+
+A **right swipe** on a message row toggles its app-level hidden state (does not touch IMAP
+flags or folders). Hidden keys are `Message-ID` when present, otherwise `folder:uid`; they are
+stored with `hiddenMessages` and the selected display categories (`messageCategories`, default
+`["visible"]`) in `<storage_path>/mail-preferences.json` via `/mail-api/preferences`. The
+**Categories** button beside **Load older** opens checkboxes for **Visible messages** and
+**Hidden messages** (more categories can be added to the same list later); hidden messages are
+marked `hidden` and shown only when that category is enabled. Swiping a hidden message again
+unhides it.
+
 ## Read-only guarantees
 
 Every connection selects folders with `SELECT ... readonly=True`; every header and body

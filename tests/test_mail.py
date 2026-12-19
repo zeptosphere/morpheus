@@ -197,15 +197,28 @@ def test_folder_visibility_preferences(tmp_path):
     app = _app(tmp_path)
     c = app.test_client()
     r = c.get("/mail-api/preferences", headers=HDR)
-    assert r.status_code == 200 and r.get_json() == {"visibleFolders": None}
+    assert r.status_code == 200 and r.get_json()["visibleFolders"] is None
     r = c.put("/mail-api/preferences", json={"visibleFolders": ["INBOX", "Sent", "INBOX"]}, headers=HDR)
     assert r.status_code == 200
-    assert r.get_json() == {"visibleFolders": ["INBOX", "Sent"]}
+    assert r.get_json()["visibleFolders"] == ["INBOX", "Sent"]
     r = c.get("/mail-api/preferences", headers=HDR)
-    assert r.get_json() == {"visibleFolders": ["INBOX", "Sent"]}
+    assert r.get_json()["visibleFolders"] == ["INBOX", "Sent"]
     # empty selection refused
     r = c.put("/mail-api/preferences", json={"visibleFolders": []}, headers=HDR)
     assert r.status_code == 400
     # null restores all
     r = c.put("/mail-api/preferences", json={"visibleFolders": None}, headers=HDR)
-    assert r.status_code == 200 and r.get_json() == {"visibleFolders": None}
+    assert r.status_code == 200 and r.get_json()["visibleFolders"] is None
+    # hidden messages + categories persist and merge
+    r = c.put("/mail-api/preferences", json={"hiddenMessages": ["abc@example.com", "INBOX:2", "abc@example.com"]}, headers=HDR)
+    assert r.status_code == 200
+    assert r.get_json()["hiddenMessages"] == ["abc@example.com", "INBOX:2"]
+    r = c.put("/mail-api/preferences", json={"messageCategories": ["visible", "hidden"]}, headers=HDR)
+    assert r.status_code == 200
+    prefs = r.get_json()
+    assert prefs["hiddenMessages"] == ["abc@example.com", "INBOX:2"]
+    assert prefs["messageCategories"] == ["visible", "hidden"]
+    r = c.put("/mail-api/preferences", json={"hiddenMessages": []}, headers=HDR)
+    assert r.get_json()["hiddenMessages"] == []
+    r = c.put("/mail-api/preferences", json={"messageCategories": []}, headers=HDR)
+    assert r.status_code == 400
