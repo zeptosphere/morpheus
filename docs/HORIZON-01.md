@@ -314,4 +314,18 @@ there* section. Meaningful cover photos are optional fields on Journey and Possi
 `/horizon/img-*.jpg`. The shared THEME-01 tokens drive all colours. No entity model,
 projection or persistence semantics changed; the demo seed was updated and re-run.
 
+## 13. Mail to calendar (19 December 2026)
+
+Mail's reader carries a **Send to Horizon** button. It posts the selected message
+(subject, plain-text body, sender, Message-ID, received time) to
+`POST /horizon-api/from-email`; Horizon calls the configured model with the current home
+date/time and an untrusted-email data frame, validates the returned JSON, and creates
+independently persisted `Place`, `Person`, optional `Journey` and `CalendarEvent` entities
+with `source: "mail"`, `sourceMessageId` and `sourceSubject` provenance. It returns the
+created titles for the Mail status line. Re-sending the same message is idempotent for
+the same event/journey (skips duplicates). The model output is bounded and validated;
+entities cannot be chosen or written by the model. No event is created when no date/time
+can be extracted; Mail shows the honest error. The call lives only in the Horizon/Morpheus
+server module (`app/horizon/extract.py`), never in hooks or the mailbox.
+
 — Oxy

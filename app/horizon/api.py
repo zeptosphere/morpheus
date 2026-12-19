@@ -2,16 +2,18 @@
 from __future__ import annotations
 
 import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from flask import Blueprint, jsonify, request
 
 from .. import access
 from .projection import parse_date, project
+from .extract import ExtractionError, build_entities, extract_with_llm
 
 TYPES = ("CalendarEvent", "Journey", "Possibility", "Place", "Person", "CalendarProfile")
 
 
-def create_horizon_api(storage, writes, request_context):
+def create_horizon_api(storage, writes, request_context, llm=None, validator=None, observation=None):
     bp = Blueprint("horizon_api", __name__)
 
     def _objects_of_type(typ, actor):
@@ -66,6 +68,89 @@ def create_horizon_api(storage, writes, request_context):
         payload["generatedAt"] = datetime.datetime.now(datetime.timezone.utc).isoformat(
             timespec="seconds").replace("+00:00", "Z")
         return jsonify(payload), 200
+
+    def _now_iso():
+        return datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds").replace("+00:00", "Z")
+
+    @bp.route("/horizon-api/from-email", methods=["POST"])
+    @writes
+    def horizon_from_email():
+        """Extract meeting/trip details from a mail message and create Horizon entities.
+
+        The model only proposes JSON; every field is validated here and IDs, types,
+        provenance and writes are owned by this endpoint.
+        """
+        data = request.get_json(silent=True) or {}
+        subject = str(data.get("subject") or "").strip()[:500]
+        body = str(data.get("body") or "")
+        if not subject and not body.strip():
+            return jsonify({"msg": "subject or body is required", "code": "HORIZON_INPUT"}), 400
+        if body and len(body) > 16000:
+            body = body[:16000]
+        sender = str(data.get("from") or "").strip()[:300]
+        message_id = str(data.get("messageId") or "").strip()[:500]
+        received = str(data.get("receivedAt") or "").strip()[:80]
+        if llm is None:
+            return jsonify({"msg": "LLM is not configured on the server", "code": "HORIZON_LLM"}), 503
+        ctx = request_context()
+        actor = ctx.actor
+        if ctx.admin and actor in (None, "apps/horizon", "apps/mail"):
+            actor = "owner"
+
+        def objs(typ):
+            try:
+                return [o for o in storage.list({"@type": typ})
+                        if isinstance(o, dict) and access.visible(o, actor)]
+            except Exception:
+                return []
+
+        profiles = objs("CalendarProfile")
+        home_tz = "Europe/Paris"
+        if profiles and isinstance(profiles[0].get("homeTimeZone"), str) and profiles[0]["homeTimeZone"]:
+            home_tz = profiles[0]["homeTimeZone"]
+        try:
+            ZoneInfo(home_tz)
+        except (ZoneInfoNotFoundError, ValueError):
+            home_tz = "Europe/Paris"
+        now_local = datetime.datetime.now(ZoneInfo(home_tz)).strftime("%Y-%m-%d %H:%M %Z (%A)")
+        email = {"subject": subject, "body": body, "from": sender,
+                 "messageId": message_id, "receivedAt": received}
+        try:
+            extraction, usage = extract_with_llm(llm, email, now_local, home_tz)
+        except ExtractionError as exc:
+            return jsonify({"msg": str(exc), "code": exc.code}), exc.status
+        result = build_entities(extraction, objs("Place"), objs("Person"), objs("CalendarEvent"), email, objs("Journey"))
+        if not result["objects"] and not result["skipped"] and not (result["journey"] or {}).get("reused"):
+            return jsonify({"msg": "No new calendar details were created", "code": "HORIZON_NO_DETAILS"}), 422
+        for obj in result["objects"]:
+            try:
+                if validator is not None:
+                    validator.validate(obj)
+            except Exception as exc:
+                return jsonify({"msg": "The extracted details did not pass validation: %s" % str(exc)[:200],
+                                "code": "HORIZON_EXTRACTION"}), 422
+        now = _now_iso()
+        for obj in result["objects"]:
+            obj["version"] = 1
+            obj["lastModified"] = now
+            storage.save(obj)
+            if observation is not None:
+                try:
+                    observation.record_operation("create", obj["@id"], ctx,
+                                                 success=True, new=obj, entity=obj)
+                except Exception:
+                    pass
+        return jsonify({
+            "created": {
+                "journey": result["journey"],
+                "events": result["events"],
+                "places": result["places"],
+                "persons": result["persons"],
+                "skipped": result["skipped"],
+            },
+            "usage": usage,
+        }), (201 if result["objects"] else 200)
 
     @bp.route("/horizon-api/demo/reset", methods=["POST"])
     @writes

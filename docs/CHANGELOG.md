@@ -435,3 +435,10 @@ Restyled Horizon to the supplied editorial design: Today briefing, date-rail Hor
 timeline, Year mini-month map with journey bars, full-screen Journey detail with photos,
 itinerary arrival times/zones and icons. Added optional `cover` images for Journey and
 Possibility; demo seed updated and reset fixed to use owner actor.
+
+### CH-041 · 2026-12-19 · feature · Mail to Horizon extraction
+
+Added Mail reader **Send to Horizon** and `POST /horizon-api/from-email` using the server
+LLM (`app/horizon/extract.py`) to extract a meeting/trip, validate the JSON, and create
+Place/Person/Journey/CalendarEvent entities with mail provenance and idempotent re-send.
+Adds 5 tests (`tests/test_horizon_email.py`); full suite 206 passed.

@@ -200,6 +200,7 @@ def create_app(config: Config = None) -> Flask:
 
     entity_helper = EntityHelper()
     event_engine = EventEngine(storage, hook_engine=None, observer=observation)
+    llm_for_apps = make_llm(config)
     hook_engine = HookEngine(
         timeout_ms=config.hook_timeout,
         max_memory=config.max_hook_memory,
@@ -209,7 +210,7 @@ def create_app(config: Config = None) -> Flask:
             "logger": logger,
             "datetime_now": datetime.datetime.now,
             "http_get": http_get,
-            "llm": make_llm(config),
+            "llm": llm_for_apps,
             "search": make_search(config),
             "fetch_page": make_fetch(config),
             "entity": entity_helper,
@@ -1255,7 +1256,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
     app.register_blueprint(create_mail_api(config, writes, storage))
-    app.register_blueprint(create_horizon_api(storage, writes, _request_context))
+    app.register_blueprint(create_horizon_api(storage, writes, _request_context, llm=llm_for_apps, validator=validator, observation=observation))
 
     try:
         from .observability.metrics import create_metrics_bp
