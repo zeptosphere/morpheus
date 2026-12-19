@@ -320,7 +320,7 @@ html, body { background: var(--color-background) !important; }
 body { color: var(--color-text) !important; }
 ::selection { background: var(--color-primary); color: var(--color-on-primary); }
 :focus-visible { outline: 2px solid var(--color-focus) !important; outline-offset: 3px !important; }
-#zepto-theme-fab { position: fixed; left: max(.7rem, env(safe-area-inset-left)); bottom: calc(.7rem + env(safe-area-inset-bottom)); z-index: 9000; width: 2.45rem; height: 2.45rem; border-radius: 999px; border: 1px solid var(--color-control-border); background: var(--color-surface); color: var(--color-text); font: 700 .78rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing: .02em; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(0,0,0,.18); cursor: pointer; }
+#zepto-theme-fab { position: fixed; left: max(.7rem, env(safe-area-inset-left)); bottom: calc(.7rem + env(safe-area-inset-bottom)); z-index: 70; width: 2.45rem; height: 2.45rem; border-radius: 999px; border: 1px solid var(--color-control-border); background: var(--color-surface); color: var(--color-text); font: 700 .78rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing: .02em; display: grid; place-items: center; box-shadow: 0 3px 12px rgba(0,0,0,.18); cursor: pointer; }
 #zepto-theme-fab:hover { border-color: var(--color-primary); }
 .zepto-theme-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.42); display: flex; align-items: flex-end; justify-content: center; padding: 0; }
 .zepto-theme-backdrop[hidden] { display: none; }

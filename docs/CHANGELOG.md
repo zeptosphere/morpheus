@@ -467,3 +467,9 @@ the vision-capable model. Tested live with a screenshot-only body; adds 2 unit t
 
 Added a brick rounded-rectangle bed badge for hotel/stay appointments; hotel check-in/out
 titles and extracted hotel events are mapped to it, distinct from the travel plane.
+
+### CH-046 · 2026-12-19 · ui · Remove Horizon demo banner and reset control
+
+Removed the demo banner and Reset demo control from the Horizon UI; the fictional demo was
+already removed from the entity space. Demo seed/reset scripts and tests remain in the
+repository for development.
