@@ -311,3 +311,11 @@ Radar Explorer showing object counts by type, size distribution, largest objects
 summary, daily activity, X-Actor interactions in both directions, and observed objects with
 their callers/callees. Backend deployed to m1 (app backup `app-20261219-overview.tar.gz`);
 Radar Explorer static files updated. Tests: 183 passed (`tests/test_observation_overview.py`).
+
+### CH-022 · 2026-12-19 · navigation · launchpad dashboards and Iris/Shell links
+
+Launch pad gained a **Dashboards** section linking **Radar & Entity space** (`/radars/`, now the
+default Entity space tab) and **VPS dashboard** (`/dashboard/`), with Iris, Shell and VPS
+dashboard quick links in the header. Radar Explorer's header now also links Shell (with Iris
+and Launch pad), and the VPS dashboard header links Iris and Shell. Sources updated in
+`~/Dropbox/zeptosphere/{m1-launchpad,radar-explorer,vps-dashboard}` and deployed to m1 mounts.
