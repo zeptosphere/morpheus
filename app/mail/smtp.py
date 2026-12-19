@@ -1,9 +1,11 @@
 """Send mail through Infomaniak's SMTP, with threading headers and a Sent copy."""
 from __future__ import annotations
 
+import base64
 import contextlib
 import email.utils
 import imaplib
+import re
 import smtplib
 import ssl
 import time
@@ -45,7 +47,8 @@ def _clean_addresses(value, name):
     return addresses
 
 
-def build_reply(config, to, subject, body, cc="", in_reply_to="", references=None):
+def build_reply(config, to, subject, body, cc="", in_reply_to="", references=None,
+                attachments=None):
     s = smtp_settings(config)
     if not s["username"] or not s["password"]:
         raise MailError("Mail sending is not configured on the server", status=503,
@@ -80,6 +83,32 @@ def build_reply(config, to, subject, body, cc="", in_reply_to="", references=Non
         if clean_refs:
             msg["References"] = " ".join(clean_refs[-20:])
     msg.set_content(body)
+    if attachments:
+        if not isinstance(attachments, list) or len(attachments) > 10:
+            raise MailInputError("Too many attachments")
+        total = 0
+        for att in attachments:
+            if not isinstance(att, dict):
+                raise MailInputError("Invalid attachment")
+            filename = _header_value(str(att.get("filename") or ""), "Attachment filename", 200)
+            if not filename:
+                filename = "attachment"
+            ctype = str(att.get("contentType") or "application/octet-stream").split(";")[0].strip().lower()
+            if not re.match(r"^[a-z0-9.+-]+/[a-z0-9.+-]+$", ctype):
+                ctype = "application/octet-stream"
+            data = att.get("data")
+            if not isinstance(data, str) or not data:
+                raise MailInputError("Attachment data is missing")
+            try:
+                raw = base64.b64decode(data, validate=True)
+            except Exception:
+                raise MailInputError("Attachment data is not valid base64")
+            total += len(raw)
+            if len(raw) > 20 * 1024 * 1024 or total > 20 * 1024 * 1024:
+                raise MailInputError("Attachments exceed the 20 MiB limit")
+            maintype, subtype = ctype.split("/", 1)
+            msg.add_attachment(raw, maintype=maintype, subtype=subtype,
+                               filename=filename)
     return msg, to_list, cc_list
 
 
@@ -112,9 +141,11 @@ def _append_sent_copy(config, raw):
         return None
 
 
-def send_reply(config, to, subject, body, cc="", in_reply_to="", references=None):
+def send_reply(config, to, subject, body, cc="", in_reply_to="", references=None,
+               attachments=None):
     msg, to_list, cc_list = build_reply(config, to, subject, body, cc=cc,
-                                        in_reply_to=in_reply_to, references=references)
+                                        in_reply_to=in_reply_to, references=references,
+                                        attachments=attachments)
     s = smtp_settings(config)
     try:
         conn = _smtp_session(s)

@@ -401,3 +401,41 @@ def test_send_reply_builds_threaded_message_and_sends(tmp_path, monkeypatch):
     r = c.post("/mail-api/send", json={"to": "", "subject": "x", "body": "x"},
                headers=HDR)
     assert r.status_code == 400
+
+
+def test_send_new_email_with_attachment(tmp_path, monkeypatch):
+    from app.mail import smtp as mail_smtp
+    app = _app(tmp_path)
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None): pass
+        def ehlo(self): pass
+        def has_extn(self, name): return False
+        def login(self, user, password): pass
+        def send_message(self, msg): sent["msg"] = msg
+        def quit(self): pass
+
+    monkeypatch.setattr(mail_smtp.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(mail_smtp, "_append_sent_copy", lambda config, raw: "Sent")
+    import base64
+    c = app.test_client()
+    r = c.post("/mail-api/send", json={
+        "to": "alice@example.com", "subject": "New note", "body": "See attached.",
+        "attachments": [{"filename": "note.pdf", "contentType": "application/pdf",
+                         "data": base64.b64encode(b"%PDF-1.4 test").decode()}],
+    }, headers={**HDR, "X-Actor": "apps/mail"})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    msg = sent["msg"]
+    parts = list(msg.iter_attachments())
+    assert len(parts) == 1
+    assert parts[0].get_filename() == "note.pdf"
+    assert parts[0].get_content_type() == "application/pdf"
+    assert parts[0].get_payload(decode=True) == b"%PDF-1.4 test"
+    # malformed attachment is refused before SMTP
+    r = c.post("/mail-api/send", json={
+        "to": "alice@example.com", "subject": "x", "body": "x",
+        "attachments": [{"filename": "x.pdf", "contentType": "application/pdf",
+                         "data": "not base64!!"}],
+    }, headers=HDR)
+    assert r.status_code == 400

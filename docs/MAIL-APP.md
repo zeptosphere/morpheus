@@ -86,9 +86,11 @@ may go to Files/Quick Look rather than a specific installed app.
 
 ## Replying and sending
 
-The full-screen reader has a **Reply** button. It opens a compose form prefilled with the
-sender/Reply-To address and a `Re:` subject; Cc is optional. `POST /mail-api/send` builds a
-plain-text `EmailMessage` with `In-Reply-To`/`References` from the selected message and sends
+The top bar has a **New** button for a fresh email; the full-screen reader has **Reply**,
+which opens a compose form prefilled with the sender/Reply-To address and a `Re:` subject; Cc
+is optional. Both composers accept **Attach files** (up to 10 files, 20 MiB total, sent as
+base64 in the send payload). `POST /mail-api/send` builds a plain-text `EmailMessage` with
+`In-Reply-To`/`References` for replies and sends
 it through Infomaniak SMTP (`mail_smtp_host`, default `mail.infomaniak.com`; `mail_smtp_port`,
 default 587 STARTTLS; port 465 uses SSL) with the same mailbox device password. A copy is
 appended read-only-style to the **Sent** folder via IMAP APPEND after SMTP accepts the

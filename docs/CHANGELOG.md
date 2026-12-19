@@ -390,3 +390,9 @@ Added `Reply` in the full-screen reader with To/Cc/Subject/body, threaded `In-Re
 `References`, `POST /mail-api/send` via Infomaniak SMTP (587 STARTTLS, same device password),
 Sent-folder copy via IMAP APPEND, and header-injection validation. Config adds
 `mail_smtp_host`/`mail_smtp_port`. Live SMTP login verified on m1; tests 191 passed.
+
+### CH-033 · 2026-12-19 · feature · Mail New compose and outgoing attachments
+
+Added a top-bar **New** button for new mail and compose **Attach files** support (up to 10
+attachments, 20 MiB total, base64 in `/mail-api/send`, MIME `add_attachment` in SMTP message
+and Sent copy). Tests: 192 passed.

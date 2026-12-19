@@ -199,6 +199,7 @@ def create_mail_api(config, writes, storage=None):
                 cc=data.get("cc", "") or "",
                 in_reply_to=data.get("inReplyTo", "") or "",
                 references=data.get("references") or [],
+                attachments=data.get("attachments") or [],
             )
         except MailError as exc:
             return _error(exc)
