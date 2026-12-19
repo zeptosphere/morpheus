@@ -1,0 +1,159 @@
+"""Read-only mail API tests using a fake IMAP connection."""
+import contextlib
+import email.message
+
+from app.api import create_app
+from app.config import Config
+from app.mail import api as mail_api
+
+
+KEY = "dev-key-123"
+HDR = {"X-API-Key": KEY, "Content-Type": "application/json"}
+
+
+def _app(root):
+    cfg = Config()
+    cfg.storage_path = str(root)
+    cfg.schema_path = str(root) + "/schemas"
+    cfg.start_background = False
+    cfg.dev_api_key = KEY
+    cfg.mail_username = "user@example.com"
+    cfg.mail_password = "app-password"
+    cfg.observation = {"enabled": True, "storage": {"flushIntervalSeconds": 0}}
+    app = create_app(cfg)
+    app.config.update(TESTING=True)
+    return app
+
+
+def _raw_message():
+    msg = email.message.EmailMessage()
+    msg["From"] = "Alice Example <alice@example.com>"
+    msg["To"] = "Henk <mulder@skystrategy.com>"
+    msg["Cc"] = "Bob <bob@example.com>"
+    msg["Subject"] = "A test subject"
+    msg["Date"] = "Fri, 19 Dec 2026 08:00:00 +0100"
+    msg["Message-ID"] = "<abc123@example.com>"
+    msg.set_content("Hello Henk,\n\nThis is the body.")
+    msg.add_attachment(b"attachment bytes", maintype="application",
+                       subtype="pdf", filename="invoice.pdf")
+    return msg.as_bytes()
+
+
+class FakeIMAP:
+    def __init__(self):
+        self.selects = []
+        self.fetches = []
+
+    def list(self):
+        return ("OK", [b'(\\HasNoChildren) "/" "INBOX"',
+                       b'(\\HasNoChildren) "/" "Archive"'])
+
+    def status(self, mailbox, items):
+        name = mailbox.strip('"')
+        if name == "INBOX":
+            return ("OK", [b'"INBOX" (MESSAGES 2 UNSEEN 1)'])
+        return ("OK", [b'"Archive" (MESSAGES 0 UNSEEN 0)'])
+
+    def select(self, mailbox, readonly=False):
+        self.selects.append((mailbox, readonly))
+        return ("OK", [b"2"])
+
+    def uid(self, command, *args):
+        if command.upper() == "SEARCH":
+            return ("OK", [b"1 2"])
+        if command.upper() == "FETCH":
+            uid, spec = args[0], args[1]
+            self.fetches.append((uid, spec))
+            if "HEADER.FIELDS" in spec:
+                if uid == "1":
+                    raw = b"From: Alice <alice@example.com>\r\nTo: mulder@skystrategy.com\r\nSubject: Older\r\nDate: Thu, 18 Dec 2026 08:00:00 +0100\r\nMessage-ID: <old@example.com>\r\n\r\n"
+                    meta = b"1 (FLAGS (\\Seen) BODY[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)] {%d}" % len(raw)
+                else:
+                    raw = b"From: Alice <alice@example.com>\r\nTo: mulder@skystrategy.com\r\nSubject: A test subject\r\nDate: Fri, 19 Dec 2026 08:00:00 +0100\r\nMessage-ID: <abc123@example.com>\r\n\r\n"
+                    meta = b"2 (FLAGS () BODY[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)] {%d}" % len(raw)
+                return ("OK", [(meta, raw)])
+            raw = _raw_message()
+            meta = b"2 (FLAGS () BODY[] {%d}" % len(raw)
+            return ("OK", [(meta, raw)])
+        return ("OK", [b""])
+
+    def logout(self):
+        pass
+
+
+def test_mail_requires_config(tmp_path):
+    app = _app(tmp_path)
+    app.config["MORPHEUS"].mail_password = ""
+    c = app.test_client()
+    r = c.get("/mail-api/status", headers=HDR)
+    assert r.status_code == 200 and r.get_json()["configured"] is False
+    r = c.get("/mail-api/folders", headers=HDR)
+    assert r.status_code == 503 and r.get_json()["code"] == "MAIL_NOT_CONFIGURED"
+
+
+def test_mail_read_only_and_message_detail(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    fake = FakeIMAP()
+
+    @contextlib.contextmanager
+    def fake_session(config):
+        yield fake
+
+    monkeypatch.setattr(mail_api, "mail_session", fake_session)
+    c = app.test_client()
+
+    r = c.get("/mail-api/status", headers=HDR)
+    assert r.status_code == 200
+    assert r.get_json()["configured"] is True
+    assert "password" not in r.get_data(as_text=True).lower()
+
+    r = c.get("/mail-api/folders", headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    folders = r.get_json()["folders"]
+    assert [f["name"] for f in folders] == ["INBOX", "Archive"]
+    assert folders[0]["messages"] == 2 and folders[0]["unseen"] == 1
+
+    r = c.get("/mail-api/messages?folder=INBOX&limit=10", headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    data = r.get_json()
+    assert data["total"] == 2 and data["returned"] == 2
+    assert data["messages"][0]["uid"] == 2
+    assert data["messages"][0]["subject"] == "A test subject"
+    assert data["messages"][0]["unseen"] is True
+    assert data["messages"][1]["uid"] == 1 and data["messages"][1]["unseen"] is False
+    assert all(readonly for _, readonly in fake.selects)
+    assert all("PEEK" in spec for _, spec in fake.fetches)
+
+    r = c.get("/mail-api/message?folder=INBOX&uid=2", headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    msg = r.get_json()
+    assert msg["subject"] == "A test subject"
+    assert msg["from"] == "Alice Example <alice@example.com>"
+    assert "This is the body." in msg["bodyText"]
+    assert msg["attachments"][0]["filename"] == "invoice.pdf"
+    assert msg["messageId"] == "abc123@example.com"
+    assert msg["saveId"].startswith("mail/")
+    assert all("PEEK" in spec for _, spec in fake.fetches)
+
+    # invalid folder is refused
+    r = c.get("/mail-api/messages?folder=Nope", headers=HDR)
+    assert r.status_code == 400
+
+    # the frontend's save action writes an Email object through the normal API
+    object_id = msg["saveId"]
+    saved = {
+        "@context": "https://sodea.org/context/1", "@type": "Email",
+        "@id": object_id, "slug": object_id,
+        "title": msg["subject"], "from": msg["from"], "to": msg["to"],
+        "cc": msg["cc"], "mailDate": msg["date"], "messageId": msg["messageId"],
+        "folder": msg["folder"], "uid": msg["uid"],
+        "body": msg["bodyText"], "attachments": msg["attachments"], "tags": ["email"],
+    }
+    r = c.put("/objects/" + object_id, json=saved,
+              headers={**HDR, "X-Actor": "apps/mail"})
+    assert r.status_code in (200, 201), r.get_data(as_text=True)
+    r = c.get("/objects/" + object_id, headers={"X-API-Key": KEY})
+    assert r.status_code == 200
+    stored = r.get_json()
+    assert stored["@type"] == "Email" and stored["title"] == "A test subject"
+    assert stored["body"] == msg["bodyText"]

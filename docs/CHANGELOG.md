@@ -319,3 +319,14 @@ default Entity space tab) and **VPS dashboard** (`/dashboard/`), with Iris, Shel
 dashboard quick links in the header. Radar Explorer's header now also links Shell (with Iris
 and Launch pad), and the VPS dashboard header links Iris and Shell. Sources updated in
 `~/Dropbox/zeptosphere/{m1-launchpad,radar-explorer,vps-dashboard}` and deployed to m1 mounts.
+
+### CH-023 · 2026-12-19 · feature · read-only Mail app with save-to-Morpheus
+
+Added `app/mail/` (read-only IMAP via `/mail-api/status|folders|messages|message`, all with
+`SELECT readonly` and `BODY.PEEK`), config `mail_imap_host/port/username/password/timeout`,
+static `/mail/` app deployed on m1, Application `apps/mail` and registry membership, launch pad
+card, and an explicit **Save to Morpheus** action storing selected messages as `@type: Email`
+objects under `mail/…` with `X-Actor: apps/mail`. Credentials stay in m1's 640 config; the
+password is not yet entered for `mulder@skystrategy.com`. `tests/test_mail.py` 2 tests; full
+suite **185 passed**. Live IMAP flow verified read-only against Infomaniak with the agent's
+own mailbox. Docs: `docs/MAIL-APP.md`.

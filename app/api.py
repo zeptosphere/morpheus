@@ -45,6 +45,7 @@ from .graphe.policy import validate_create_payload
 from .graphe.runtime import GrapheRuntime
 from .observation.engine import ObservationEngine, normalise_actor
 from .observation.overview import build_overview
+from .mail.api import create_mail_api
 
 logger = logging.getLogger(__name__)
 
@@ -1250,6 +1251,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     # ---------------------------------------------------------------- events + metrics
     app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
+    app.register_blueprint(create_mail_api(config, writes))
 
     try:
         from .observability.metrics import create_metrics_bp

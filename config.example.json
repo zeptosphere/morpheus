@@ -42,5 +42,10 @@
       "backend": "auto",
       "flushIntervalSeconds": 5
     }
-  }
+  },
+  "mail_imap_host": "mail.infomaniak.com",
+  "mail_imap_port": 993,
+  "mail_username": "",
+  "mail_password": "",
+  "mail_timeout": 20.0
 }

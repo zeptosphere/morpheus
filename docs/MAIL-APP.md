@@ -1,0 +1,45 @@
+# Mail app — read-only mailbox viewer
+
+**19 December 2026 · implementation report · `/mail/` on m1**
+
+A read-only IMAP mail viewer behind the m1 login, with an explicit **Save to Morpheus**
+action that writes a selected message as an `Email` object in the space.
+
+## What exists
+
+- **Server module:** `app/mail/imap.py` (read-only IMAP client and MIME parsing) and
+  `app/mail/api.py` (routes registered by `create_app`):
+  - `GET /mail-api/status` — configured flag, host, port, username (never the password)
+  - `GET /mail-api/folders` — folders with message/unseen counts
+  - `GET /mail-api/messages?folder=INBOX&limit=30&before_uid=…&q=…` — envelope headers;
+    UID-based paging and IMAP `TEXT` search
+  - `GET /mail-api/message?folder=INBOX&uid=…` — headers, plain-text body (HTML converted
+    to text when no plain part exists), attachment metadata, `saveId`
+  - all routes require the write credential (owner session or API key), like statistics
+- **Config:** `mail_imap_host` (default `mail.infomaniak.com`), `mail_imap_port` (993),
+  `mail_username`, `mail_password`, `mail_timeout` (20 s). The password lives only in the
+  640 morpheus config and is never returned by an endpoint.
+- **Static app:** `~/Dropbox/zeptosphere/mail-app/` → `/srv/morpheus/m1/mounts/mail`,
+  served at `https://m1.zeptosphere.org/mail/`; Application entity `apps/mail`; member of
+  `urn:dev:apps:registry`; linked from the launch pad.
+- **Saving:** the browser `PUT`s an object to `/objects/mail/<sha1(message-id)[:16]>` with
+  `@type: Email`, `title`, `from`, `to`, `cc`, `mailDate`, `messageId`, `folder`, `uid`,
+  `body`, `attachments` metadata and `tags: ["email"]`, using the signed-in session and
+  `X-Actor: apps/mail`. Re-saving updates the same object.
+
+## Read-only guarantees
+
+Every connection selects folders with `SELECT ... readonly=True`; every header and body
+fetch uses `BODY.PEEK[...]` so opening a message never marks it `\Seen`; the app never
+moves, flags, deletes or sends mail. The live verification against Infomaniak used the
+agent's own mailbox and confirmed folder listing, read-only selection and header listing.
+
+## Verification
+
+- `tests/test_mail.py` (2 tests) uses a fake IMAP connection to check configured/unconfigured
+  behaviour, readonly selects, `BODY.PEEK` fetches, folder/message/detail endpoints, input
+  refusal and saving an `Email` object through the normal `/objects` API.
+- Full suite: **185 passed**.
+- m1: `/mail/` 200 and `/mail-api/status` 200 with `configured: false` until the mailbox app
+  password is added for `mulder@skystrategy.com`; config backup `config-20261219-mail.json`,
+  app backup `app-20261219-mail.tar.gz`.

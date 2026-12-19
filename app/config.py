@@ -38,6 +38,14 @@ class Config:
     fetch_max_chars: int = 12000
     llm_timeout: float = 40.0
 
+    # Read-only mail (IMAP over TLS). Credentials stay in the server config,
+    # never in an object, a hook or the browser.
+    mail_imap_host: str = "mail.infomaniak.com"
+    mail_imap_port: int = 993
+    mail_username: str = ""
+    mail_password: str = ""
+    mail_timeout: float = 20.0
+
     # A password turns the whole space into a login: the apps ask for it once and
     # keep a signed cookie for session_days. Empty means no login (development).
     # Static apps served under a path prefix: {"signal": "/path/to/signal"}. They sit
