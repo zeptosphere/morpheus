@@ -419,3 +419,12 @@ Added HORIZON-01 Phase 1: bounded `/horizon-api/projection` read model, static
 Horizon app with Today, Horizon, Year, Explore, Journey and event CRUD, demo
 seed/reset script and tests. Mounted at `/horizon/`, Application entity
 `apps/horizon`, launchpad card. See `docs/HORIZON-01.md`.
+
+### CH-039 · 2026-12-19 · design system · THEME-01 shared application themes
+
+Added six ApplicationTheme entities, ThemePreferences entity, ApplicationTheme schema,
+shared `/static/theme.js` resolver (validation, extension defaults and contrast-checked
+onPrimary, precedence, aliases, caching, network fallback) and a Colour scheme picker in
+all apps (app override, global default, inherit/reset, preview and save). Added six-palette
+gallery, contrast report (120 checks, 0 failures), provisioning and test scripts. See
+`docs/THEME-01.md`.

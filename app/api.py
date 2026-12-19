@@ -375,7 +375,9 @@ def create_app(config: Config = None) -> Flask:
         return sessions.valid(config, request.cookies.get(sessions.COOKIE), "owner")
 
     PASSWORD = (getattr(config, "auth_password", "") or "").strip()
-    OPEN_PATHS = ("/login", "/logout", "/health/live", "/health/ready", "/favicon.ico")
+    OPEN_PATHS = ("/login", "/logout", "/health/live", "/health/ready", "/favicon.ico",
+                  "/mail/manifest.webmanifest", "/mail/apple-touch-icon.png",
+                  "/mail/icon-192.png", "/mail/icon-512.png")
 
     def _authorised():
         """Run the write-path credential check without calling the handler.
