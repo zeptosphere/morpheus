@@ -341,4 +341,19 @@ appointments on their travel days in the Horizon timeline (the journey card rema
 additional envelope); mail extraction requires a CalendarEvent for every dated flight,
 train, hotel or travel appointment mentioned in a trip confirmation. Preview: `/horizon/icons/preview.html`.
 
+## 15. Images in mail-to-calendar (19 December 2026)
+
+Mail's **Send to Horizon** now collects inline images and image attachments from the
+selected message (up to four, JPEG/PNG/WebP/GIF, 3 MiB each and 8 MiB total), reads them
+as data URLs and sends them with the email text to `POST /horizon-api/from-email`.
+Horizon validates and re-encodes the images, passes them to the model as `image_url`
+content parts alongside the email text, and instructs the model to treat images as
+untrusted screenshot data that may contain meeting/trip details. The response reports
+`imagesUsed`; Mail shows the image count in its status line. The same JSON extraction,
+validation, entity provenance and idempotency apply. Live test: an email whose body only
+said "see the screenshot" and whose PNG contained "Dinner at Le Bistrot — Friday 15
+January 2027 · 19:30" extracted that event correctly (`imagesUsed: 1`); the test entities
+were removed afterwards. If a model/provider cannot accept image content, the request
+fails honestly through the existing extraction error path.
+
 — Oxy

@@ -455,3 +455,10 @@ Journey-linked travel events now appear as appointments on their days in the Hor
 (and Today already showed them); the mail extractor prompt requires a CalendarEvent for every
 dated flight/train/hotel in a trip confirmation. Appointment icons redesigned as larger
 rounded-rectangle gradient badges with richer white glyphs and accent details.
+
+### CH-044 · 2026-12-19 · feature · Send email images to the Horizon LLM
+
+Mail's Send to Horizon collects inline/attached images (max 4, 3 MiB each, 8 MiB total)
+and posts them with the email text; Horizon validates them and sends image_url parts to
+the vision-capable model. Tested live with a screenshot-only body; adds 2 unit tests
+(full suite 208 passed).

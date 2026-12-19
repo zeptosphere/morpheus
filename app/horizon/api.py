@@ -8,7 +8,7 @@ from flask import Blueprint, jsonify, request
 
 from .. import access
 from .projection import parse_date, project
-from .extract import ExtractionError, build_entities, extract_with_llm
+from .extract import ExtractionError, build_entities, extract_with_llm, normalize_images
 
 TYPES = ("CalendarEvent", "Journey", "Possibility", "Place", "Person", "CalendarProfile")
 
@@ -116,8 +116,12 @@ def create_horizon_api(storage, writes, request_context, llm=None, validator=Non
         now_local = datetime.datetime.now(ZoneInfo(home_tz)).strftime("%Y-%m-%d %H:%M %Z (%A)")
         email = {"subject": subject, "body": body, "from": sender,
                  "messageId": message_id, "receivedAt": received}
+        images, image_warnings = normalize_images(data.get("images") or [])
         try:
-            extraction, usage = extract_with_llm(llm, email, now_local, home_tz)
+            if images:
+                extraction, usage = extract_with_llm(llm, email, now_local, home_tz, images=images)
+            else:
+                extraction, usage = extract_with_llm(llm, email, now_local, home_tz)
         except ExtractionError as exc:
             return jsonify({"msg": str(exc), "code": exc.code}), exc.status
         result = build_entities(extraction, objs("Place"), objs("Person"), objs("CalendarEvent"), email, objs("Journey"))
@@ -150,6 +154,8 @@ def create_horizon_api(storage, writes, request_context, llm=None, validator=Non
                 "skipped": result["skipped"],
             },
             "usage": usage,
+            "imagesUsed": len(images),
+            "imageWarnings": image_warnings,
         }), (201 if result["objects"] else 200)
 
     @bp.route("/horizon-api/demo/reset", methods=["POST"])

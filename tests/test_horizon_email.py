@@ -153,3 +153,37 @@ def test_from_email_endpoint_creates_entities_and_is_idempotent(tmp_path, monkey
                         lambda *a, **k: (_ for _ in ()).throw(ExtractionError("No event details", 422, "HORIZON_NO_DETAILS")))
     r3 = c.post("/horizon-api/from-email", json=body, headers=HDR)
     assert r3.status_code == 422
+
+
+def test_normalize_images_accepts_valid_and_skips_invalid():
+    import base64
+    from app.horizon.extract import normalize_images
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 20).decode()
+    out, warnings = normalize_images([
+        {"dataUrl": "data:image/png;base64," + png},
+        {"dataUrl": "data:text/html;base64,PGgxPmhpPC9oMT4="},
+        {"dataUrl": "data:image/svg+xml;base64,PHN2Zy8+"},
+        {"dataUrl": "not a data url"},
+        {"dataUrl": "data:image/png;base64,!!!not-base64!!!"},
+    ])
+    assert len(out) == 1 and out[0].startswith("data:image/png;base64,")
+    assert len(warnings) == 4
+
+
+def test_images_are_passed_to_the_model_for_vision():
+    seen = {}
+
+    def fake(prompt, system=None, max_tokens=None, temperature=0, images=None):
+        seen["images"] = images
+        seen["prompt"] = prompt
+        return json.dumps({"journey": None, "events": [
+            {"title": "Lunch from screenshot", "category": "social", "status": "confirmed",
+             "allDay": False, "start": "2026-12-25T12:30:00+01:00",
+             "end": "2026-12-25T13:30:00+01:00", "timeZone": "Europe/Paris"}]})
+
+    out, usage = extract_with_llm(fake, {"subject": "See screenshot", "body": "Details attached"},
+                                  "2026-12-19 10:00", "Europe/Paris",
+                                  images=["data:image/png;base64,AAAA"])
+    assert seen["images"] == ["data:image/png;base64,AAAA"]
+    assert "Images attached: 1" in seen["prompt"]
+    assert out["events"][0]["title"] == "Lunch from screenshot"

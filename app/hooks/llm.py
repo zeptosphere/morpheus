@@ -29,8 +29,12 @@ def make_llm(config):
     timeout = float(getattr(config, "llm_timeout", 40) or 40)
     allowed = {m.strip() for m in (getattr(config, "llm_models", "") or default_model).split(",") if m.strip()}
 
-    def llm(prompt, system=None, max_tokens=None, model=None, temperature=0.2, web=False):
-        """Ask the model. Returns text. `llm.last` says what it cost."""
+    def llm(prompt, system=None, max_tokens=None, model=None, temperature=0.2, web=False, images=None):
+        """Ask the model. Returns text. `llm.last` says what it cost.
+
+        `images` is an optional list of data URLs (data:image/...;base64,...) or
+        https URLs; the caller decides which images are safe to attach.
+        """
         if not api_key:
             raise LLMError("llm: no API key is configured on the server")
         # web=True declares DeepSeek's own server tools: the model decides what to
@@ -42,7 +46,18 @@ def make_llm(config):
         messages = []
         if system:
             messages.append({"role": "system", "content": str(system)})
-        messages.append({"role": "user", "content": str(prompt)})
+        if images and not web:
+            content = [{"type": "text", "text": str(prompt)}]
+            for img in images:
+                url = img.get("dataUrl") or img.get("url") if isinstance(img, dict) else img
+                if not isinstance(url, str):
+                    continue
+                if not (url.startswith("data:image/") or url.startswith("https://") or url.startswith("http://")):
+                    continue
+                content.append({"type": "image_url", "image_url": {"url": url}})
+            messages.append({"role": "user", "content": content})
+        else:
+            messages.append({"role": "user", "content": str(prompt)})
 
         payload = {"model": chosen, "messages": messages, "temperature": float(temperature),
                    "max_tokens": int(max_tokens or default_max), "stream": False}
@@ -95,6 +110,7 @@ def make_llm(config):
             "totalTokens": usage.get("total_tokens"),
             "cachedTokens": usage.get("prompt_cache_hit_tokens"),
             "toolUse": usage.get("server_tool_use"),
+            "images": len(images) if images and not web else 0,
         }
         return text
 
