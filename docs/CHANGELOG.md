@@ -442,3 +442,9 @@ Added Mail reader **Send to Horizon** and `POST /horizon-api/from-email` using t
 LLM (`app/horizon/extract.py`) to extract a meeting/trip, validate the JSON, and create
 Place/Person/Journey/CalendarEvent entities with mail provenance and idempotent re-send.
 Adds 5 tests (`tests/test_horizon_email.py`); full suite 206 passed.
+
+### CH-042 · 2026-12-19 · ui · Horizon appointment-type coloured icons
+
+Added six coloured SVG category badges (travel, social, health, cultural, professional,
+personal) and displayed them on events in Today, Horizon, Journey itinerary and event
+detail; preview sheet at `/horizon/icons/preview.html`.

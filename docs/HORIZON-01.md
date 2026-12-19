@@ -328,4 +328,14 @@ entities cannot be chosen or written by the model. No event is created when no d
 can be extracted; Mail shows the honest error. The call lives only in the Horizon/Morpheus
 server module (`app/horizon/extract.py`), never in hooks or the mailbox.
 
+## 14. Appointment-type icon set (19 December 2026)
+
+Six coloured SVG badges were created under `horizon/icons/` — travel (amber plane), social
+(plum utensils), health (teal cross), cultural (violet museum), professional (blue
+briefcase), personal (olive mountain). Each file is a self-contained 48 px circular badge
+with a white glyph so it stays legible across every THEME-01 palette; the glyph shape is
+distinct as well as the colour. They are used on every calendar event in Today, the
+Horizon timeline, the Journey itinerary and the event detail header, with personal as the
+fallback for unknown categories. Preview: `/horizon/icons/preview.html`.
+
 — Oxy
