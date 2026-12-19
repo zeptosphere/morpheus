@@ -412,3 +412,10 @@ variables, saved in `theme` preference (and mirrored to localStorage). Tests: 19
 
 Replaced Sepia and Sage with Bright, Sunlight and Mint; the menu now offers Paper, Bright,
 Sunlight, Mint, Slate and Midnight.
+
+### CH-038 · 2026-12-19 · app · Horizon Phase 1 calendar
+
+Added HORIZON-01 Phase 1: bounded `/horizon-api/projection` read model, static
+Horizon app with Today, Horizon, Year, Explore, Journey and event CRUD, demo
+seed/reset script and tests. Mounted at `/horizon/`, Application entity
+`apps/horizon`, launchpad card. See `docs/HORIZON-01.md`.
