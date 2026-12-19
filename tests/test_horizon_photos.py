@@ -56,3 +56,16 @@ def test_journey_target_city_and_hotel():
     assert t["key"] == "city:london"
     t = journey_photo_target({"title": "Colombo stay at Galle Face Hotel"})
     assert t["key"] == "hotel:galle face hotel"
+
+
+def test_hotel_target_falls_back_to_destination_city_with_diacritics():
+    t = event_photo_target(
+        {"title": "Hotel Villa Singala check-in", "category": "travel", "icon": "hotel",
+         "place": "hp", "journey": "hj"},
+        places_by_id={"hp": {"name": "Hotel Villa Singala",
+                             "address": "Carrer del Far, 0, Port de Pollenca, Islas Baleares, 07470, Spain"}},
+        journeys_by_id={"hj": {"title": "Stay at Hotel Villa Singala, Port de Pollença"}},
+    )
+    assert t["key"] == "hotel:hotel villa singala"
+    assert t["fallback"]["key"] == "city:port de pollenca"
+    assert t["fallback"]["name"] == "Port de Pollença"

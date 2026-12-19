@@ -526,3 +526,11 @@ Journey entities now carry covers (destination city, or hotel for stays); compac
 "Coming up · Confirmed" panel shows a rounded thumbnail and the Horizon "Journey ·
 Confirmed" panel uses the photo full-bleed. Backfilled all 6 existing journeys; new
 mail-extracted journeys enriched automatically. Adds journey target test (217 passed).
+
+### CH-054 · 2026-12-19 · fix · Hotel with no Wikimedia photo falls back to destination city
+
+Hotel events and journeys now carry a destination-city fallback parsed from the journey title
+("Stay at Hotel X, City") or the place address. When no hotel image is found, the city photo
+is used instead. Added Port de Pollença photo for Hotel Villa Singala (Aug 2027) and
+backfilled its check-in/check-out events and journey. Accent-insensitive photo keys fixed.
+Adds fallback test (full suite 218 passed).
