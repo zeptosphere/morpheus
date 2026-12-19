@@ -480,3 +480,10 @@ Fixed eventIconKey returning glyph names instead of badge keys, which had made m
 types fall back to the Personal icon. All categories now render their own badge; cultural
 events (exhibitions, museums, festivals, concerts, arts) show the violet museum badge, with
 title keyword fallback when a category is missing or personal.
+
+### CH-048 · 2026-12-19 · ui · Year view shows the year in detail
+
+Added a visible "The year in detail" list under the mini-month map, grouped by month with
+date, appointment badge, title, time and place for every event, plus journeys with cover
+thumbnail/dates; tapping opens the event or journey. Mini-month summaries are visible
+again instead of screen-reader-only.
