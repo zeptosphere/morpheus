@@ -50,10 +50,12 @@ A **right swipe** on a message row toggles its app-level hidden state (does not 
 flags or folders). Hidden keys are `Message-ID` when present, otherwise `folder:uid`; they are
 stored with `hiddenMessages` and the selected display categories (`messageCategories`, default
 `["visible"]`) in `<storage_path>/mail-preferences.json` via `/mail-api/preferences`. The
-**Categories** button beside **Load older** opens checkboxes for **Visible messages** and
-**Hidden messages** (more categories can be added to the same list later); hidden messages are
-marked `hidden` and shown only when that category is enabled. Swiping a hidden message again
-unhides it.
+**Categories** button beside **Load older** opens checkboxes for **Visible messages**,
+**Hidden messages** and **Month — last 30 days only** (more categories can be added to the
+same list later). Visible/Hidden select the visibility set; **month** is an AND date filter
+(messages dated within the last 30 days, based on the message `Date` header). Hidden messages
+are marked `hidden` and shown only when that category is enabled. Swiping a hidden message
+again unhides it.
 
 ## Read-only guarantees
 

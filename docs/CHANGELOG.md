@@ -351,3 +351,9 @@ identities and display categories persist in `mail-preferences.json` (`hiddenMes
 `messageCategories`; defaults `[]`/`["visible"]`). Added a **Categories** button beside
 **Load older** with Visible/Hidden checkboxes and marked hidden rows; server preferences
 accept partial updates. Tests updated (187 passed).
+
+### CH-027 · 2026-12-19 · feature · Mail “month” category
+
+Added the **Month — last 30 days only** category (`month`) to the Mail Categories menu. It is
+an AND date filter over the message Date header (invalid dates excluded when active) and
+combines with Visible/Hidden visibility selections.
