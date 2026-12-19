@@ -332,6 +332,7 @@ def list_messages(conn, folder, limit=DEFAULT_LIST_LIMIT, before_uid=None, query
         item["folder"] = folder
         item["flags"] = flags
         item["unseen"] = not any(f.lower() == "\\seen" for f in flags)
+        item["saveId"] = save_id_for(item.get("messageId"), folder, uid)
         messages.append(item)
     return {
         "folder": folder,
@@ -462,6 +463,11 @@ def _body_and_attachments(msg):
     return ("\n\n".join(text_parts), "\n\n".join(html_parts), attachments, inline_images)
 
 
+def save_id_for(message_id, folder, uid):
+    basis = (message_id or ("%s:%s" % (folder, uid)))
+    return "mail/" + hashlib.sha1(basis.encode("utf-8", "replace")).hexdigest()[:16]
+
+
 def get_message(conn, folder, uid):
     try:
         uid = int(uid)
@@ -498,8 +504,7 @@ def get_message(conn, folder, uid):
     if truncated:
         body = body[:MAX_BODY_CHARS]
     message_id = summary.get("messageId") or ""
-    basis = message_id or ("%s:%s" % (folder, uid))
-    save_id = "mail/" + hashlib.sha1(basis.encode("utf-8", "replace")).hexdigest()[:16]
+    save_id = save_id_for(message_id, folder, uid)
     refs = msg.get("References") or ""
     return {
         "uid": uid,

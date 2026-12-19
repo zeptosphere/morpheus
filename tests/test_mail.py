@@ -350,3 +350,7 @@ def test_saved_email_references_pdf_uploaded_as_media(tmp_path, monkeypatch):
     assert saved["attachments"][0]["media"] == media["slug"]
     served = c.get(media["url"], headers={"X-API-Key": KEY})
     assert served.status_code == 200 and served.data == raw.data
+    listing = c.get("/mail-api/messages?folder=INBOX&limit=10", headers=HDR).get_json()
+    by_uid = {m["uid"]: m for m in listing["messages"]}
+    assert by_uid[2]["saved"] is True and by_uid[2]["saveId"] == msg["saveId"]
+    assert by_uid[1]["saved"] is False

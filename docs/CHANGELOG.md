@@ -377,3 +377,9 @@ Saving a mail now uploads supported attachments (PDF and images, ≤40 MiB) to `
 adds `media`/`mediaUrl`/`sha256` to each attachment entry plus a top-level `media` reference
 array on the `Email` object; unsupported attachment types remain metadata-only with a notice.
 Tests: 190 passed.
+
+### CH-031 · 2026-12-19 · feature · Mail Morpheus category (saved messages)
+
+Added the **Morpheus — saved messages** category; `GET /mail-api/messages` now includes
+`saveId` and `saved` (checked against the object store), and the list updates a saved flag
+immediately after Save to Morpheus. Tests: 190 passed.

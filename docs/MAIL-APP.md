@@ -55,11 +55,13 @@ flags or folders). Hidden keys are `Message-ID` when present, otherwise `folder:
 stored with `hiddenMessages` and the selected display categories (`messageCategories`, default
 `["visible"]`) in `<storage_path>/mail-preferences.json` via `/mail-api/preferences`. The
 **Categories** button beside **Load older** opens checkboxes for **Visible messages**,
-**Hidden messages** and **Month — last 30 days only** (more categories can be added to the
-same list later). Visible/Hidden select the visibility set; **month** is an AND date filter
+**Hidden messages**, **Month — last 30 days only** and **Morpheus — saved messages** (more
+categories can be added to the same list later). Visible/Hidden select the visibility set; **month** is an AND date filter
 (messages dated within the last 30 days, based on the message `Date` header). Hidden messages
 are marked `hidden` and shown only when that category is enabled. Swiping a hidden message
-again unhides it.
+again unhides it. **Morpheus** shows only messages whose corresponding `mail/<saveId>` Email
+object exists in the space; message lists carry `saveId`/`saved` flags computed server-side
+from the object store, and saving a message marks it immediately.
 
 ## HTML bodies and images
 

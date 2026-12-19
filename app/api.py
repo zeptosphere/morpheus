@@ -1251,7 +1251,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
     # ---------------------------------------------------------------- events + metrics
     app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))
     app.register_blueprint(create_migrations_api(storage, writes, hook_engine=hook_engine, validator=validator))
-    app.register_blueprint(create_mail_api(config, writes))
+    app.register_blueprint(create_mail_api(config, writes, storage))
 
     try:
         from .observability.metrics import create_metrics_bp

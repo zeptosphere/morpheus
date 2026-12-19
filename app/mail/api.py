@@ -12,7 +12,7 @@ from .imap import (
 )
 
 
-def create_mail_api(config, writes):
+def create_mail_api(config, writes, storage=None):
     bp = Blueprint("mail_api", __name__)
 
     def _error(exc):
@@ -173,10 +173,19 @@ def create_mail_api(config, writes):
         query = request.args.get("q") or ""
         try:
             with mail_session(config) as conn:
-                return jsonify(list_messages(conn, folder, limit=limit,
-                                             before_uid=before, query=query)), 200
+                result = list_messages(conn, folder, limit=limit,
+                                       before_uid=before, query=query)
         except MailError as exc:
             return _error(exc)
+        for item in result.get("messages", []):
+            saved = False
+            if storage is not None:
+                try:
+                    saved = storage.load(item.get("saveId")) is not None
+                except Exception:
+                    saved = False
+            item["saved"] = saved
+        return jsonify(result), 200
 
     @bp.route("/mail-api/part", methods=["GET"])
     @writes
