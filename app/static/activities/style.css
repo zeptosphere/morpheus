@@ -192,7 +192,7 @@ button[disabled] { opacity: .45; cursor: default; }
 .tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tabs button span { opacity: .7; }
 
-.actions { margin: .55rem 0 0; }
+.actions { margin: .55rem 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .actions .save {
   margin: 0;
   width: auto;
@@ -206,6 +206,19 @@ button[disabled] { opacity: .45; cursor: default; }
 }
 .actions .save.saved { background: var(--copper); color: var(--paper); }
 .actions .save[disabled] { opacity: .6; }
+.actions .horizon {
+  margin: 0;
+  width: auto;
+  padding: .35rem .75rem;
+  font-size: .62rem;
+  letter-spacing: .1em;
+  background: none;
+  color: var(--ink);
+  border: 1px solid var(--ink-soft);
+  border-radius: 999px;
+}
+.actions .horizon.added { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.actions .horizon[disabled] { opacity: .6; }
 
 #savedlabel { margin-top: 1.2rem; }
 .saved-item .links .slug {

@@ -357,4 +357,15 @@ January 2027 · 19:30" extracted that event correctly (`imagesUsed: 1`); the tes
 were removed afterwards. If a model/provider cannot accept image content, the request
 fails honestly through the existing extraction error path.
 
+## 16. Activities → Horizon possibilities (19 December 2026)
+
+The Nearby/Activities app has a **to Horizon** button on every result alongside "save as
+note". It creates (or updates idempotently) a `Possibility` entity at
+`horizon/possibility/<slug>-<hash>` with title, description, opening hours (the result's
+when text), valid date when `whenISO` is present, source URL, kind and Nearby provenance.
+It links to an existing `Place` by matching name, or creates `horizon/place/<slug>-<hash>`
+from the result's `where`. Horizon's Possibilities list and the Today/Explore views then
+show it with the usual Schedule / Edit / Dismiss controls. The button reports
+"in Horizon ✓" when saved.
+
 — Oxy

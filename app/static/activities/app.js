@@ -127,6 +127,94 @@ async function saveResult(item, request, button) {
   }
 }
 
+async function findOrCreatePlace(item, request) {
+  const where = String(item.where || "").trim();
+  if (!where) return null;
+  try {
+    const res = await fetch("/objects?type=Place", { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
+    if (res.ok) {
+      const data = await res.json();
+      const hit = (data["@graph"] || []).find((p) => String(p.name || "").trim().toLowerCase() === where.toLowerCase());
+      if (hit && hit["@id"]) return hit["@id"];
+    }
+  } catch (_) { /* fall through to creating one */ }
+  const slug = "horizon/place/" + slugify(where) + "-" + hashOf(where);
+  const body = {
+    "@context": "https://sodea.org/context/1",
+    "@type": "Place",
+    slug,
+    name: where,
+    address: where,
+    source: { app: "Nearby", query: { topic: (request || {}).topic, location: (request || {}).location } },
+  };
+  const res = await fetch("/objects/" + slug, {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/ld+json", "X-Actor": ACTOR },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error("place save failed: " + res.status);
+  const saved = await res.json().catch(() => ({}));
+  return saved["@id"] || slug;
+}
+
+async function addToHorizon(item, request, button) {
+  if (button) { button.disabled = true; button.textContent = "adding…"; }
+  try {
+    const placeId = await findOrCreatePlace(item, request);
+    const slug = "horizon/possibility/" + slugify(item.title) + "-" +
+      hashOf([item.title, item.when, item.where].join("|"));
+    const iso = String(item.whenISO || "");
+    const dateMatch = iso.match(/^\d{4}-\d{2}-\d{2}/);
+    const askedAt = (request || {}).askedAt || "";
+    const sourceLine = "From Nearby: " + ((request || {}).topic || "activity") + " near " +
+      ((request || {}).location || "?") + (((request || {}).radiusKm) ? " (" + request.radiusKm + " km)" : "") +
+      (askedAt ? ", asked " + askedAt.slice(0, 16) : "") + ".";
+    const body = {
+      "@context": "https://sodea.org/context/1",
+      "@type": "Possibility",
+      slug,
+      title: item.title || "Activity",
+      description: item.note || [item.kind, item.where].filter(Boolean).join(" · ") || "An activity from Nearby.",
+      status: "saved",
+      sourceUrl: item.url || null,
+      openingHours: item.when || null,
+      kind: item.kind || null,
+      note: sourceLine,
+      source: {
+        app: "Nearby",
+        url: item.url || null,
+        query: { topic: (request || {}).topic, location: (request || {}).location, radiusKm: (request || {}).radiusKm },
+        foundAt: askedAt || null,
+      },
+      savedAt: new Date().toISOString(),
+    };
+    if (placeId) body.place = placeId;
+    if (dateMatch) { body.validFrom = dateMatch[0]; body.validTo = dateMatch[0]; }
+    const res = await fetch("/objects/" + slug, {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/ld+json", "X-Actor": ACTOR },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error("Horizon save failed: " + res.status);
+    if (button) {
+      button.textContent = "in Horizon ✓";
+      button.classList.add("added");
+      button.disabled = false;
+      button.title = "Saved as a Horizon possibility";
+    }
+    return slug;
+  } catch (err) {
+    if (button) {
+      button.textContent = "could not add";
+      button.disabled = false;
+      button.title = err.message || String(err);
+    }
+    throw err;
+  }
+}
+
 async function loadSaved() {
   try {
     const res = await fetch("/objects?tag=activities", { credentials: "same-origin", cache: "no-store", headers: { "X-Actor": ACTOR } });
@@ -248,6 +336,13 @@ function render(obj) {
     save.textContent = "save as note";
     save.addEventListener("click", () => saveResult(item, obj.request || {}, save));
     actions.append(save);
+    const hz = document.createElement("button");
+    hz.type = "button";
+    hz.className = "horizon";
+    hz.textContent = "to Horizon";
+    hz.title = "Add this activity to the Possibilities list in Horizon";
+    hz.addEventListener("click", () => { addToHorizon(item, obj.request || {}, hz).catch(() => {}); });
+    actions.append(hz);
     li.append(actions);
 
     if (item.dateUnverified) {

@@ -494,3 +494,11 @@ Year view reduced to text-free mini-month grids with day-background colours by a
 type (journey days amber); circles/dots/bars and all explanatory text removed. Clicking a
 month name opens a month view (calendar with coloured days + event/journey list); clicking
 there opens the event or journey.
+
+### CH-050 · 2026-12-19 · feature · Nearby activities "to Horizon" button
+
+Each Nearby result now has a "to Horizon" button that saves the activity as a Horizon
+Possibility entity (title, description/note, source URL, opening hours, valid date, kind,
+Nearby provenance) and links/creates a Place entity from the result's location. Idempotent
+per activity; the button shows "in Horizon ✓". Verified live: test possibility appeared in
+the Horizon projection and Explore list; test entities removed.
