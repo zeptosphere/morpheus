@@ -332,10 +332,13 @@ server module (`app/horizon/extract.py`), never in hooks or the mailbox.
 
 Six coloured SVG badges were created under `horizon/icons/` — travel (amber plane), social
 (plum utensils), health (teal cross), cultural (violet museum), professional (blue
-briefcase), personal (olive mountain). Each file is a self-contained 48 px circular badge
-with a white glyph so it stays legible across every THEME-01 palette; the glyph shape is
-distinct as well as the colour. They are used on every calendar event in Today, the
+briefcase), personal (olive mountain). Each file is a self-contained 64 px rounded-rectangle badge
+(gradient fill, white glyph with a small accent) so it stays legible across every THEME-01
+palette; the glyph shape is distinct as well as the colour. They were enlarged in the UI. They are used on every calendar event in Today, the
 Horizon timeline, the Journey itinerary and the event detail header, with personal as the
-fallback for unknown categories. Preview: `/horizon/icons/preview.html`.
+fallback for unknown categories. Journey-linked travel events are now also shown as
+appointments on their travel days in the Horizon timeline (the journey card remains an
+additional envelope); mail extraction requires a CalendarEvent for every dated flight,
+train, hotel or travel appointment mentioned in a trip confirmation. Preview: `/horizon/icons/preview.html`.
 
 — Oxy

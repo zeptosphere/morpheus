@@ -448,3 +448,10 @@ Adds 5 tests (`tests/test_horizon_email.py`); full suite 206 passed.
 Added six coloured SVG category badges (travel, social, health, cultural, professional,
 personal) and displayed them on events in Today, Horizon, Journey itinerary and event
 detail; preview sheet at `/horizon/icons/preview.html`.
+
+### CH-043 · 2026-12-19 · ui · Journey travel events on calendar days and bigger rounded icon badges
+
+Journey-linked travel events now appear as appointments on their days in the Horizon timeline
+(and Today already showed them); the mail extractor prompt requires a CalendarEvent for every
+dated flight/train/hotel in a trip confirmation. Appointment icons redesigned as larger
+rounded-rectangle gradient badges with richer white glyphs and accent details.

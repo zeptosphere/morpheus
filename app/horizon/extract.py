@@ -67,8 +67,11 @@ Rules:
 - Resolve relative dates ("tomorrow", "next Friday") against the current date supplied by the user.
 - Use the home time zone when the email gives no zone. Keep flight departure and arrival zones
   independently in timeZone and endTimeZone; preserve overnight arrivals with the correct date.
-- If the email is a trip/hotel/flight confirmation, create a journey and include its relevant
-  transport/stay/appointment events; otherwise journey may be null.
+- If the email is a trip/hotel/flight confirmation, create a journey AND a CalendarEvent for
+  EVERY dated flight, train, transfer, hotel check-in/out or other travel appointment mentioned
+  in it; a journey alone without those travel events is never sufficient when the email gives
+  their dates or times. Link each such event to the journey via its dates; otherwise journey
+  may be null.
 - If no date or time can be determined, return {"journey": null, "events": []} rather than guessing.
 - If a detail is uncertain, set status "tentative". Never invent booking references or locations.
 - Maximum 8 events. Keep titles short, human and factual.
