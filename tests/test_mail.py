@@ -312,3 +312,41 @@ def test_attachment_endpoint_serves_file(tmp_path, monkeypatch):
     r = c.get("/mail-api/attachment?folder=INBOX&uid=2&part=1",
               headers={"X-API-Key": KEY})
     assert r.status_code == 404
+
+
+def test_saved_email_references_pdf_uploaded_as_media(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+
+    @contextlib.contextmanager
+    def fake_session(config):
+        yield FakeIMAP()
+
+    monkeypatch.setattr(mail_api, "mail_session", fake_session)
+    c = app.test_client()
+    msg = c.get("/mail-api/message?folder=INBOX&uid=2", headers=HDR).get_json()
+    att = msg["attachments"][0]
+    raw = c.get(f"/mail-api/attachment?folder=INBOX&uid=2&part={att['part']}",
+                headers={"X-API-Key": KEY})
+    assert raw.status_code == 200
+    up = c.post("/media", data=raw.data, headers={
+        "X-API-Key": KEY, "Content-Type": "application/pdf",
+        "X-Filename": att["filename"], "X-Actor": "apps/mail"})
+    assert up.status_code == 201, up.get_data(as_text=True)
+    media = up.get_json()
+    assert media["slug"].startswith("media/")
+    assert media["url"].startswith("/media/") and media["url"].endswith(".pdf")
+    email = {
+        "@context": "https://sodea.org/context/1", "@type": "Email",
+        "@id": msg["saveId"], "slug": msg["saveId"],
+        "title": msg["subject"], "body": msg["bodyText"],
+        "attachments": [{**att, "media": media["slug"], "mediaUrl": media["url"]}],
+        "media": [media["slug"]], "tags": ["email"],
+    }
+    r = c.put("/objects/" + msg["saveId"], json=email,
+              headers={**HDR, "X-Actor": "apps/mail"})
+    assert r.status_code in (200, 201), r.get_data(as_text=True)
+    saved = c.get("/objects/" + msg["saveId"], headers={"X-API-Key": KEY}).get_json()
+    assert saved["media"] == [media["slug"]]
+    assert saved["attachments"][0]["media"] == media["slug"]
+    served = c.get(media["url"], headers={"X-API-Key": KEY})
+    assert served.status_code == 200 and served.data == raw.data

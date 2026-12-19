@@ -24,8 +24,12 @@ action that writes a selected message as an `Email` object in the space.
   `urn:dev:apps:registry`; linked from the launch pad.
 - **Saving:** the browser `PUT`s an object to `/objects/mail/<sha1(message-id)[:16]>` with
   `@type: Email`, `title`, `from`, `to`, `cc`, `mailDate`, `messageId`, `folder`, `uid`,
-  `body`, `attachments` metadata and `tags: ["email"]`, using the signed-in session and
-  `X-Actor: apps/mail`. Re-saving updates the same object.
+  `body`, `attachments` and `tags: ["email"]`, using the signed-in session and
+  `X-Actor: apps/mail`. Supported attachment types (images and PDF, ≤40 MiB) are fetched from
+  `/mail-api/attachment` and uploaded to `/media` as content-addressed Media objects; each
+  attachment entry gains `media`, `mediaUrl` and `sha256`, and the Email carries a top-level
+  `media: ["media/…"]` reference list. Unsupported types stay metadata-only with a notice.
+  Re-saving updates the same Email and reuses the same Media bytes.
 
 ## Setting the password from the phone
 
@@ -66,7 +70,7 @@ MIME images (`cid:`) are rewritten to `GET /mail-api/part?folder=…&uid=…&par
 image bytes read-only with `BODY.PEEK[]` (non-image parts are refused). The server sanitizer
 strips scripts, frames, objects, forms, meta/link/base tags, event handlers and `javascript:`
 URLs; images get `referrerpolicy="no-referrer"`. Plain-text bodies keep the existing `<pre>`
-view. Saving to Morpheus still stores the plain-text body.
+view. Saving to Morpheus still stores the plain-text body (with HTML body/images not copied).
 
 ## Attachments
 

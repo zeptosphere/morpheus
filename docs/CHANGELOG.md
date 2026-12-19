@@ -370,3 +370,10 @@ images display. Added read-only `/mail-api/part` (image parts only, `BODY.PEEK[]
 Attachment metadata is now clickable; `/mail-api/attachment` returns the file bytes read-only
 (PEEK) with its content type and filename, inline for PDF/images/Office and forced download for
 HTML/SVG/XML/JS. Tests: 189 passed.
+
+### CH-030 · 2026-12-19 · feature · Saved Email uploads PDFs/images as Media references
+
+Saving a mail now uploads supported attachments (PDF and images, ≤40 MiB) to `/media` and
+adds `media`/`mediaUrl`/`sha256` to each attachment entry plus a top-level `media` reference
+array on the `Email` object; unsupported attachment types remain metadata-only with a notice.
+Tests: 190 passed.
