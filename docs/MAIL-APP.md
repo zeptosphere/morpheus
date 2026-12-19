@@ -97,6 +97,20 @@ appended read-only-style to the **Sent** folder via IMAP APPEND after SMTP accep
 message; failure to copy does not unsend. Header injection is refused and inputs are bounded.
 SMTP login was verified live on m1 without sending a message.
 
+## Reply all
+
+The reader has **Reply all**: To is the Reply-To/sender plus the original To recipients
+(missing own address and duplicates), and Cc is the original Cc; threading headers are the
+same as Reply.
+
+## New-mail polling
+
+Every 10 seconds the app asks `GET /mail-api/poll?folders=…` for STATUS of the visible folders
+on one read-only IMAP connection (`MESSAGES`, `UNSEEN`, `UIDNEXT`; no SELECT change, no
+message marks). When a count or latest UID increases, sidebar counts refresh; if the user is
+at the top of that folder with no reader/compose open, the list reloads, otherwise a “New
+mail” notice appears. Polling pauses while the tab is hidden and resumes on visibility.
+
 ## Read-only guarantees
 
 Reading stays read-only; sending and the Sent copy are explicit user actions from the Reply

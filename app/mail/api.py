@@ -8,7 +8,7 @@ from flask import Blueprint, Response, jsonify, request
 
 from .imap import (
     DEFAULT_LIST_LIMIT, MailError, get_attachment_part, get_message, get_message_part,
-    is_configured, list_folders, list_messages, mail_session, mail_settings,
+    is_configured, list_folders, list_messages, mail_session, mail_settings, poll_folders,
 )
 from .smtp import send_reply
 
@@ -187,6 +187,23 @@ def create_mail_api(config, writes, storage=None):
                     saved = False
             item["saved"] = saved
         return jsonify(result), 200
+
+    @bp.route("/mail-api/poll", methods=["GET"])
+    @writes
+    def mail_poll():
+        raw = request.args.get("folders") or request.args.get("folder") or "INBOX"
+        folders = []
+        for item in raw.split(","):
+            item = item.strip()
+            if item and item not in folders:
+                folders.append(item)
+        if not folders or len(folders) > 25:
+            return jsonify({"msg": "Provide 1 to 25 folders", "code": "MAIL_INPUT"}), 400
+        try:
+            with mail_session(config) as conn:
+                return jsonify({"folders": poll_folders(conn, folders)}), 200
+        except MailError as exc:
+            return _error(exc)
 
     @bp.route("/mail-api/send", methods=["POST"])
     @writes

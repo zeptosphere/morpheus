@@ -396,3 +396,9 @@ Sent-folder copy via IMAP APPEND, and header-injection validation. Config adds
 Added a top-bar **New** button for new mail and compose **Attach files** support (up to 10
 attachments, 20 MiB total, base64 in `/mail-api/send`, MIME `add_attachment` in SMTP message
 and Sent copy). Tests: 192 passed.
+
+### CH-034 · 2026-12-19 · feature · Mail Reply all and 10-second new-mail polling
+
+Added **Reply all** (addresses deduplicated and own address excluded) and `GET /mail-api/poll`
+(read-only STATUS of visible folders on one IMAP connection, every 10 s; auto-reload at top or
+new-mail notice; pauses when hidden). Tests: 193 passed.

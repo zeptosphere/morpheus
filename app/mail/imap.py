@@ -183,6 +183,34 @@ def list_folders(conn):
     return rows
 
 
+def poll_folders(conn, folders):
+    """Cheap read-only status for a handful of folders (SELECT is not changed)."""
+    names = set(_folder_names(conn))
+    rows = []
+    for folder in folders:
+        if not isinstance(folder, str) or folder not in names:
+            continue
+        row = {"folder": folder, "messages": None, "unseen": None,
+               "uidNext": None, "latestUid": None}
+        typ, data = conn.status(_quote(folder), "(MESSAGES UNSEEN UIDNEXT)")
+        if typ == "OK":
+            text = " ".join(
+                (x.decode("utf-8", "replace") if isinstance(x, bytes) else str(x))
+                for x in data if x is not None)
+            mm = re.search(r"MESSAGES\s+(\d+)", text)
+            mu = re.search(r"UNSEEN\s+(\d+)", text)
+            mn = re.search(r"UIDNEXT\s+(\d+)", text)
+            if mm:
+                row["messages"] = int(mm.group(1))
+            if mu:
+                row["unseen"] = int(mu.group(1))
+            if mn:
+                row["uidNext"] = int(mn.group(1))
+                row["latestUid"] = int(mn.group(1)) - 1
+        rows.append(row)
+    return rows
+
+
 def select_readonly(conn, folder):
     typ, data = conn.select(_quote(folder), readonly=True)
     if typ != "OK":

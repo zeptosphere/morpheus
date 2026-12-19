@@ -51,8 +51,8 @@ class FakeIMAP:
     def status(self, mailbox, items):
         name = mailbox.strip('"')
         if name == "INBOX":
-            return ("OK", [b'"INBOX" (MESSAGES 2 UNSEEN 1)'])
-        return ("OK", [b'"Archive" (MESSAGES 0 UNSEEN 0)'])
+            return ("OK", [b'"INBOX" (MESSAGES 2 UNSEEN 1 UIDNEXT 3)'])
+        return ("OK", [b'"Archive" (MESSAGES 0 UNSEEN 0 UIDNEXT 1)'])
 
     def select(self, mailbox, readonly=False):
         self.selects.append((mailbox, readonly))
@@ -439,3 +439,16 @@ def test_send_new_email_with_attachment(tmp_path, monkeypatch):
                          "data": "not base64!!"}],
     }, headers=HDR)
     assert r.status_code == 400
+
+
+def test_poll_folders_status(tmp_path, monkeypatch):
+    app = _app(tmp_path)
+    monkeypatch.setattr(mail_api, "mail_session", lambda config: contextlib.nullcontext(FakeIMAP()))
+    c = app.test_client()
+    r = c.get("/mail-api/poll?folders=INBOX,Archive,Nope", headers=HDR)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    rows = {row["folder"]: row for row in r.get_json()["folders"]}
+    assert set(rows) == {"INBOX", "Archive"}
+    assert rows["INBOX"]["messages"] == 2 and rows["INBOX"]["unseen"] == 1
+    assert rows["INBOX"]["latestUid"] == 2 and rows["INBOX"]["uidNext"] == 3
+    assert rows["Archive"]["messages"] == 0
