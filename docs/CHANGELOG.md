@@ -615,3 +615,13 @@ Reset. Static source in `~/Dropbox/zeptosphere/autonomous-panel`, mounted at
 `/srv/morpheus/m1/mounts/autonomous`. Added m1 static route/outbound target and m2 inbound
 target for the Monitor so m1 resolves and patches it over SYM.
 
+### CH-014 · 2026-12-20 · dashboard · Graphe off and apps by server
+
+Graphe is discontinued: `graphe.enabled` is false in m1, m2 and m3 configs (backups
+`config-before-graphe-off-20261220.json`), and the Graphe approvals section, nav link and
+fetch logic were removed from the VPS dashboard. The dashboard now has an "Apps by server"
+panel built from the collector: m1 shows its nine mounted apps (`/autonomous/`, `/daily/`,
+`/dashboard/`, `/horizon/`, `/launchpad/`, `/mail/`, `/messenger/`, `/radars/`,
+`/signal/`); m2 and m3 have no mounts (Iris remains built in). Collector backup:
+`m1/backups/m1-dashboard-collect-before-apps-20261220.py`.
+
