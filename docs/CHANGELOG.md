@@ -607,3 +607,11 @@ m2's background scheduler. Result: sensor 18→28 over 25 s, alarm raised once a
 monitor completed with 8 observations and no failures, with no client running. Details:
 `docs/AUTONOMOUS-ENTITIES.md`.
 
+### CH-013 · 2026-12-20 · app · autonomous entities control panel
+
+Added `/autonomous/` on m1: live cards for DemoSensor (m1), DemoMonitor (m2) and DemoAlarm
+(m1), interaction arrows, 1 s polling, threshold control, Start demo (reset/arm/start) and
+Reset. Static source in `~/Dropbox/zeptosphere/autonomous-panel`, mounted at
+`/srv/morpheus/m1/mounts/autonomous`. Added m1 static route/outbound target and m2 inbound
+target for the Monitor so m1 resolves and patches it over SYM.
+

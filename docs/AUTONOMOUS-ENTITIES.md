@@ -29,3 +29,18 @@ and `arm`; the two servers' schedulers drove the whole sequence.
 
 The Monitor stopped ticking once `state` became `complete`; observations remained 8.
 No scheduler/hook errors appeared in either service journal.
+
+## Panel (20 December 2026)
+
+A live control panel is mounted on m1 at `https://m1.zeptosphere.org/autonomous/`
+(source `~/Dropbox/zeptosphere/autonomous-panel/`, deployed to
+`/srv/morpheus/m1/mounts/autonomous`). It polls the three objects each second while visible
+and shows the Sensor → Monitor → Alarm flow. Controls: threshold (applied to both monitor
+and alarm), Start demo (reset + arm + start), and Reset (idle, 18 °C; threshold preserved).
+
+To let the m1 page read and reset the m2 Monitor, m1 got a static SYM route to the Monitor
+(m1 route + outbound target; m2 inbound target). Backups:
+`m1/backups/config-before-monitor-route-20261220.json`,
+`m2/backups/config-before-monitor-route-20261220.json`,
+`m1/backups/config-before-autonomous-panel-20261220.json`.
+
