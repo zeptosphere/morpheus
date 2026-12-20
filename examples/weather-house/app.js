@@ -23,7 +23,7 @@ const SCENE = {
   rain: ['Rain', 'Drizzle', 'Rain showers', 'Thunderstorm'],
   snow: ['Snow', 'Snow showers'],
 };
-const state = { weather: null, house: null, couple: null, lastSecond: null, locationBusy: false };
+const state = { weather: null, house: null, couple: null, lastSecond: null, locationBusy: false, phase: 'day', scenePlace: null };
 const $ = (id) => document.getElementById(id);
 
 function fmtClock(d) {
@@ -59,12 +59,14 @@ function tickClock() {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
 
-  const hour = now.getHours() + now.getMinutes() / 60;
+  const hour = placeHour(currentPlaceKey());
   let phase = 'night';
   if (hour >= 5 && hour < 7.5) phase = 'dawn';
   else if (hour >= 7.5 && hour < 17) phase = 'day';
   else if (hour >= 17 && hour < 20) phase = 'dusk';
   for (const p of ['dawn', 'day', 'dusk', 'night']) document.body.classList.toggle('phase-' + p, p === phase);
+  state.phase = phase;
+  applyPlacePalette(phase);
   let x, y;
   if (phase === 'night') {
     const t = (hour >= 20 ? hour - 20 : hour + 4) / 12;
@@ -79,6 +81,22 @@ function tickClock() {
   }
   document.documentElement.style.setProperty('--orb-x', x.toFixed(1) + '%');
   document.documentElement.style.setProperty('--orb-y', y.toFixed(1) + '%');
+}
+
+function placeHour(key) {
+  const place = PLACES.find((p) => p.key === key);
+  const now = new Date();
+  if (!place || !place.tz) return now.getHours() + now.getMinutes() / 60;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: place.tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(now);
+    const h = Number((parts.find((p) => p.type === 'hour') || {}).value || 0) % 24;
+    const m = Number((parts.find((p) => p.type === 'minute') || {}).value || 0);
+    return h + m / 60;
+  } catch (e) {
+    return now.getHours() + now.getMinutes() / 60;
+  }
 }
 
 function conditionIcon(code) {
@@ -207,6 +225,41 @@ function renderWeather(w) {
   document.body.classList.toggle('wind-on', wind >= 28);
   document.body.classList.toggle('wind-strong', wind >= 45);
   document.body.classList.toggle('wind-lines-on', wind >= 28);
+
+  ensureScene();
+  applyPlacePalette(state.phase || 'day');
+}
+
+function currentPlaceKey() {
+  const w = state.weather || {};
+  let key = w.place;
+  if (!PLACES.some((p) => p.key === key)) {
+    const found = PLACES.find((p) => p.label === w.location);
+    key = found ? found.key : 'divonne';
+  }
+  return key;
+}
+
+function ensureScene() {
+  const key = currentPlaceKey();
+  const host = $('scene-svg');
+  if (!host || !window.WEATHER_HOUSE_SCENES) return;
+  if (state.scenePlace === key && host.firstChild) return;
+  host.innerHTML = window.WEATHER_HOUSE_SCENES.build(key);
+  state.scenePlace = key;
+  for (const p of PLACES) document.body.classList.toggle('place-' + p.key, p.key === key);
+  host.setAttribute('aria-label', (window.WEATHER_HOUSE_SCENES.scenes[key] || {}).caption || 'A little house in the landscape');
+}
+
+function applyPlacePalette(phase) {
+  const key = currentPlaceKey();
+  const defs = window.WEATHER_HOUSE_SCENES && window.WEATHER_HOUSE_SCENES.scenes[key];
+  if (!defs || !defs.sky) return;
+  const sky = defs.sky[phase] || defs.sky.day;
+  const root = document.documentElement.style;
+  root.setProperty('--sky-top', sky[0]);
+  root.setProperty('--sky-mid', sky[1]);
+  root.setProperty('--sky-low', sky[2]);
 }
 
 function latestDeparture(house, couple) {
@@ -248,11 +301,14 @@ function renderHouse(house, couple) {
   const outside = h.occupancy === 'outdoors';
   document.body.classList.toggle('outside', outside);
 
-  setText('house-name', h.name || 'The little chalet');
+  const placeKey = currentPlaceKey();
+  const sceneDef = window.WEATHER_HOUSE_SCENES && window.WEATHER_HOUSE_SCENES.scenes ? window.WEATHER_HOUSE_SCENES.scenes[placeKey] : null;
+  setText('house-name', (sceneDef && sceneDef.houseName) || h.name || 'The little chalet');
 
-  const where = h.occupancy === 'outdoors' ? 'out in the Alpine air' :
-    h.occupancy === 'leaving' ? 'stepping onto the porch' : 'indoors by the fire';
-  setText('house-state', h.location ? (h.location + ' · ' + where) : where);
+  const where = h.occupancy === 'outdoors' ? 'out in the fresh air' :
+    h.occupancy === 'leaving' ? 'stepping onto the porch' : ((sceneDef && sceneDef.indoor) || 'indoors');
+  const caption = (sceneDef && sceneDef.caption) || h.location || '';
+  setText('house-state', caption ? (caption + ' · ' + where) : where);
 
   const dep = latestDeparture(h, couple);
   applyClothingVisual(dep);

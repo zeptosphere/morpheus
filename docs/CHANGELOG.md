@@ -666,3 +666,17 @@ with `timezone=auto` and takes the forecast start from `current.time`.
 side. Verified Bangkok (28.6 °C clear) and back to Divonne live; demo state
 reset to Divonne, indoor, no departures.
 
+### CH-019 · 2026-12-20 · app · Weather House scenes adapt to location
+
+Each weather location now has its own scene in `scenes.js`: Alpine chalet and
+snow (Divonne; Tannay with Lake Geneva), brick Meuse house (Namur), London
+terrace with Big Ben and the Eye, Amsterdam canal gables and bridge, Cap Ferrat
+villa with sea and cypress, Pollensa whitewashed beach villa, Seville courtyard
+with orange tree and Giralda, and Bangkok teak house with palms, river and wat
+spires. The page uses the selected place's IANA timezone for the scene's
+lighting, sun/moon position and sky palette, while the Nixie clock remains on
+the viewer's clock. Scene SVG is generated from `scenes.js`; the door and couple
+remain common coordinates so House occupancy and Departure clothing still drive
+them. Scene container aspect adjusted so edge landmarks are not cropped on a
+phone. Verified all nine scenes; demo reset to Divonne, normal, indoors, live.
+

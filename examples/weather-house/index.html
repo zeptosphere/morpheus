@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17120e">
 <title>Zeptosphere · The Weather House</title>
-<link rel="stylesheet" href="style.css?v=20261220c">
+<link rel="stylesheet" href="style.css?v=20261220i">
 </head>
 <body class="phase-day wx-cloudy">
 <div class="ambient"></div>
@@ -70,199 +70,7 @@
       <div class="wind-lines" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="flash" aria-hidden="true"></div>
 
-      <svg class="alpine" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A little chalet in a snowy Alpine meadow">
-        <defs>
-          <linearGradient id="farMtn" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#9ca9b8"/>
-            <stop offset="55%" stop-color="#7e8ea2"/>
-            <stop offset="100%" stop-color="#596b80"/>
-          </linearGradient>
-          <linearGradient id="nearMtn" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#74879a"/>
-            <stop offset="100%" stop-color="#40536a"/>
-          </linearGradient>
-          <linearGradient id="snowBank" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#f4f1e8"/>
-            <stop offset="100%" stop-color="#cfd6dc"/>
-          </linearGradient>
-          <linearGradient id="wallWood" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#7c5034"/>
-            <stop offset="100%" stop-color="#513021"/>
-          </linearGradient>
-          <linearGradient id="roofSnow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fffdf7"/>
-            <stop offset="100%" stop-color="#cdd7e1"/>
-          </linearGradient>
-          <radialGradient id="windowWarm" cx="50%" cy="45%" r="65%">
-            <stop offset="0%" stop-color="#fff3b5"/>
-            <stop offset="55%" stop-color="#f4b64e"/>
-            <stop offset="100%" stop-color="#bd6d26"/>
-          </radialGradient>
-          <linearGradient id="doorWood" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#4a2d1e"/>
-            <stop offset="55%" stop-color="#6e472e"/>
-            <stop offset="100%" stop-color="#3d2519"/>
-          </linearGradient>
-          <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="8" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-          <filter id="tinyGlow" x="-80%" y="-80%" width="260%" height="260%">
-            <feGaussianBlur stdDeviation="3" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-
-        <!-- far ridge -->
-        <path d="M0 315 L105 250 L190 267 L295 176 L382 232 L468 184 L570 255 L668 210 L770 262 L880 188 L980 244 L1085 204 L1200 257 L1200 600 L0 600 Z" fill="url(#farMtn)" opacity=".85"/>
-        <path d="M295 176 L330 215 L312 231 L290 216 L270 231 L258 212 Z" fill="#e9eef3" opacity=".8"/>
-        <path d="M468 184 L505 215 L484 234 L460 218 L440 230 L432 213 Z" fill="#eef2f5" opacity=".75"/>
-        <path d="M880 188 L916 219 L894 236 L870 220 L850 232 L842 214 Z" fill="#eef2f5" opacity=".75"/>
-
-        <!-- near ridge -->
-        <path d="M0 378 L140 305 L248 334 L360 271 L474 336 L590 295 L715 353 L838 301 L955 349 L1068 310 L1200 365 L1200 600 L0 600 Z" fill="url(#nearMtn)"/>
-        <path d="M360 271 L396 305 L374 322 L352 306 L333 318 L326 300 Z" fill="#f3f6f8" opacity=".72"/>
-
-        <!-- snow meadow -->
-        <path d="M0 425 C160 390 280 402 430 418 C610 437 740 388 910 409 C1040 424 1130 410 1200 400 L1200 600 L0 600 Z" fill="url(#snowBank)"/>
-        <path d="M0 505 C190 470 310 492 470 515 C650 541 860 490 1010 512 C1100 525 1160 520 1200 515 L1200 600 L0 600 Z" fill="#f6f4ee" opacity=".7"/>
-
-        <!-- pine trees -->
-        <g class="pines pine-group-left">
-          <g class="pine-sway">
-            <path d="M126 416 L152 318 L178 416 Z" fill="#243d37"/>
-            <path d="M133 374 L152 300 L171 374 Z" fill="#2e4b43"/>
-            <path d="M140 338 L152 284 L164 338 Z" fill="#38594e"/>
-            <rect x="149" y="410" width="6" height="22" fill="#3a2b21"/>
-          </g>
-          <g class="pine-sway slow">
-            <path d="M78 436 L100 354 L122 436 Z" fill="#1f3631"/>
-            <path d="M84 398 L100 335 L116 398 Z" fill="#28453c"/>
-            <rect x="97" y="431" width="5" height="18" fill="#3a2b21"/>
-          </g>
-          <g class="pine-sway slower">
-            <path d="M190 438 L214 348 L238 438 Z" fill="#274039"/>
-            <path d="M197 395 L214 326 L231 395 Z" fill="#345247"/>
-            <rect x="211" y="433" width="6" height="20" fill="#3a2b21"/>
-          </g>
-        </g>
-        <g class="pines pine-group-right">
-          <g class="pine-sway">
-            <path d="M1018 432 L1048 326 L1078 432 Z" fill="#223a34"/>
-            <path d="M1027 390 L1048 304 L1069 390 Z" fill="#2c4940"/>
-            <rect x="1045" y="426" width="7" height="22" fill="#3a2b21"/>
-          </g>
-          <g class="pine-sway slow">
-            <path d="M1082 446 L1108 358 L1134 446 Z" fill="#28433b"/>
-            <path d="M1090 404 L1108 336 L1126 404 Z" fill="#36544a"/>
-            <rect x="1105" y="441" width="6" height="20" fill="#3a2b21"/>
-          </g>
-          <g class="pine-sway slower">
-            <path d="M936 448 L958 374 L980 448 Z" fill="#203832"/>
-            <path d="M942 411 L958 351 L974 411 Z" fill="#2d4b41"/>
-            <rect x="955" y="443" width="5" height="17" fill="#3a2b21"/>
-          </g>
-        </g>
-
-        <!-- little path from the door -->
-        <path d="M640 414 C606 452 542 494 462 566 C455 573 468 580 480 575 C556 543 625 481 668 423 Z" fill="#e6e1d5" opacity=".55"/>
-        <path d="M642 417 C610 452 550 493 478 556" fill="none" stroke="#c7c1b4" stroke-width="2" stroke-dasharray="2 12" opacity=".7"/>
-
-        <!-- fence -->
-        <g class="fence" stroke="#6b5947" stroke-linecap="round" opacity=".8">
-          <path d="M406 488 L690 488 M420 480 L420 502 M460 480 L460 500 M500 480 L500 498 M540 480 L540 496" fill="none" stroke-width="4"/>
-          <path d="M430 476 L430 504 M450 476 L450 504 M470 476 L470 504 M490 476 L490 504 M510 476 L510 504 M530 476 L530 504" fill="none" stroke-width="2" opacity=".5"/>
-        </g>
-
-        <!-- chalet -->
-        <g class="chalet">
-          <!-- chimney and smoke -->
-          <rect x="712" y="254" width="26" height="58" fill="#6d5647"/>
-          <rect x="706" y="250" width="38" height="10" rx="3" fill="#e8edf1"/>
-          <g class="smoke" aria-hidden="true">
-            <circle cx="726" cy="242" r="7"/>
-            <circle cx="733" cy="228" r="9"/>
-            <circle cx="722" cy="214" r="6"/>
-            <circle cx="738" cy="203" r="8"/>
-          </g>
-          <!-- main walls -->
-          <path d="M556 312 L746 312 L746 432 L556 432 Z" fill="url(#wallWood)"/>
-          <path d="M556 312 L746 312 L754 432 L548 432 Z" fill="#3e2a1d" opacity=".25"/>
-          <!-- timbers -->
-          <g stroke="#3d281b" stroke-width="3" opacity=".55">
-            <path d="M556 354 L746 354 M556 396 L746 396 M604 312 L604 432 M652 312 L652 432 M700 312 L700 432"/>
-          </g>
-          <!-- roof with snow -->
-          <path d="M520 316 L650 226 L798 316 Z" fill="#3a2a21"/>
-          <path d="M512 316 C560 270 602 238 650 214 C698 238 744 272 806 316 C764 300 720 286 650 286 C592 286 550 300 512 316 Z" fill="url(#roofSnow)"/>
-          <path d="M532 309 C574 272 610 250 650 230 C690 250 728 276 776 309 C740 298 700 294 650 294 C602 294 566 299 532 309 Z" fill="#ffffff" opacity=".6"/>
-          <!-- eaves -->
-          <path d="M514 316 L806 316 L798 328 L522 328 Z" fill="#2d1f17"/>
-          <!-- windows -->
-          <g class="windows">
-            <rect x="574" y="346" width="42" height="42" rx="4" fill="url(#windowWarm)" filter="url(#softGlow)"/>
-            <path d="M595 346 L595 388 M574 367 L616 367" stroke="#433023" stroke-width="3"/>
-            <rect x="690" y="346" width="42" height="42" rx="4" fill="url(#windowWarm)" filter="url(#softGlow)"/>
-            <path d="M711 346 L711 388 M690 367 L732 367" stroke="#433023" stroke-width="3"/>
-          </g>
-          <!-- door frame and doorway -->
-          <rect x="626" y="354" width="50" height="78" rx="3" fill="#2b1c14"/>
-          <rect x="629" y="357" width="44" height="75" fill="#1c130e"/>
-          <g id="door-panel">
-            <rect x="629" y="357" width="44" height="75" rx="2" fill="url(#doorWood)"/>
-            <rect x="636" y="365" width="30" height="24" rx="2" fill="#5b3a25" opacity=".7"/>
-            <rect x="636" y="397" width="30" height="26" rx="2" fill="#5b3a25" opacity=".7"/>
-            <circle cx="664" cy="396" r="2.6" fill="#d8b06a"/>
-          </g>
-          <!-- step -->
-          <rect x="618" y="431" width="66" height="9" rx="3" fill="#8d7b67"/>
-          <!-- lantern -->
-          <g class="lantern" filter="url(#tinyGlow)">
-            <line x1="684" y1="330" x2="684" y2="342" stroke="#2b1c14" stroke-width="2"/>
-            <rect x="678" y="342" width="12" height="16" rx="3" fill="#f6c869"/>
-            <rect x="676" y="341" width="16" height="4" rx="2" fill="#3a2a21"/>
-          </g>
-        </g>
-
-        <!-- the couple (presentation reflects entities; no clothing decision is made here) -->
-        <g transform="translate(638 402)">
-        <g id="couple" class="couple" aria-label="The couple">
-          <g class="figure figure-lea">
-            <ellipse cx="0" cy="29" rx="13" ry="4" fill="#1d2429" opacity=".25"/>
-            <path class="coat" d="M-10 6 C-11 -6 -7 -14 0 -14 C7 -14 11 -6 10 6 L8 22 L-8 22 Z"/>
-            <circle class="head" cx="0" cy="-20" r="7"/>
-            <path class="hat" d="M-8 -24 C-6 -32 6 -32 8 -24 Z"/>
-            <rect class="leg l1" x="-6" y="21" width="4" height="11" rx="2"/>
-            <rect class="leg l2" x="2" y="21" width="4" height="11" rx="2"/>
-            <g class="umbrella">
-              <path d="M0 14 L0 -34" stroke="#3b3b3b" stroke-width="2"/>
-              <path d="M-18 -30 C-14 -46 14 -46 18 -30 Z" fill="#c4513f"/>
-            </g>
-            <g class="sunglasses">
-              <rect x="-6" y="-22" width="12" height="4" rx="2" fill="#1c1d21"/>
-            </g>
-          </g>
-          <g class="figure figure-tomas" transform="translate(19, 0)">
-            <ellipse cx="0" cy="29" rx="13" ry="4" fill="#1d2429" opacity=".25"/>
-            <path class="coat" d="M-11 6 C-12 -6 -8 -14 0 -14 C8 -14 12 -6 11 6 L9 22 L-9 22 Z"/>
-            <circle class="head" cx="0" cy="-20" r="7"/>
-            <path class="hat" d="M-8 -24 C-6 -32 6 -32 8 -24 Z"/>
-            <rect class="leg l1" x="-6" y="21" width="4" height="11" rx="2"/>
-            <rect class="leg l2" x="2" y="21" width="4" height="11" rx="2"/>
-            <g class="umbrella">
-              <path d="M0 14 L0 -34" stroke="#3b3b3b" stroke-width="2"/>
-              <path d="M-18 -30 C-14 -46 14 -46 18 -30 Z" fill="#394d66"/>
-            </g>
-            <g class="sunglasses">
-              <rect x="-6" y="-22" width="12" height="4" rx="2" fill="#1c1d21"/>
-            </g>
-          </g>
-        </g>
-        </g>
-
-        <!-- foreground snow drift -->
-        <path d="M0 568 C220 540 390 566 600 574 C800 582 1000 548 1200 558 L1200 600 L0 600 Z" fill="#fbfaf5"/>
-      </svg>
+      <svg class="alpine" id="scene-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A little house in the landscape"></svg>
     </div>
 
     <div class="scene-caption">
@@ -282,7 +90,8 @@
   <span>Weather from Open-Meteo via <strong>Weather</strong> on m1 · House, Couple and Wardrobe on m2</span>
   <span id="foot-entity">—</span>
 </footer>
-<script src="config.js?v=20261220f"></script>
-<script src="app.js?v=20261220f"></script>
+<script src="config.js?v=20261220i"></script>
+<script src="scenes.js?v=20261220i"></script>
+<script src="app.js?v=20261220i"></script>
 </body>
 </html>

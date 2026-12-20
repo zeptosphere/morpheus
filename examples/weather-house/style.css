@@ -291,7 +291,7 @@ main {
 }
 .sky {
   position: relative;
-  height: clamp(330px, 46vw, 560px);
+  height: clamp(230px, 44vw, 560px);
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 100%);
   transition: background 3s ease;
 }
@@ -535,7 +535,7 @@ body.outside .figure-tomas { animation: step-bob 1.6s ease-in-out infinite; anim
   .tube .digit { font-size: clamp(34px, 11vw, 56px); }
   .clock { gap: 3px; }
   .scene { border-radius: 18px; }
-  .sky { height: clamp(260px, 78vw, 420px); }
+  .sky { height: clamp(210px, 54vw, 330px); }
   .scene-caption { padding: 11px 13px 12px; }
   .caption-title { font-size: 16px; }
   .foot { padding-inline: 14px; }

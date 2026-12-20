@@ -103,6 +103,14 @@ MORPHEUS_URL=https://m2.zeptosphere.org ... python3 inspect_departures.py --limi
 - animates the door and couple from House occupancy and shows the outfits
   recorded on the latest Departure;
 - shows rain, snow, cloud, wind and time-of-day from the Weather entity;
+- adapts the whole scene to the selected place (`scenes.js`): Alpine chalet and
+  snowy meadow (Divonne, Tannay with Lake Geneva), brick house above the Meuse
+  (Namur), London terrace with Big Ben and the Eye, Amsterdam canal gables and
+  bridge, ochre villa with sea and cypresses (Saint-Jean-Cap-Ferrat), whitewashed
+  villa on a Pollensa beach, Seville courtyard with orange tree and Giralda,
+  and a teak stilt house by a Bangkok river with palms and temple spires;
+- uses the selected place's local time for its lighting and sun/moon position
+  (the Nixie tubes stay on the viewer's clock);
 - refuses to present a stale observation as current.
 
 ## What was verified live (20 December 2026)
