@@ -403,4 +403,9 @@ SYM-02 was deployed to the live VPS pair and exercised with the hosted Messenger
   created on m2 and is absent from m1.
 - **m3:** restarted with the same updated application code; configuration unchanged (static
   SYM-01 only).
+- **m2 public entry (20 Dec 2026):** `m2.zeptosphere.org` now has an Infomaniak A record to
+  `54.36.190.173`; Caddy serves it over HTTPS with a Let's Encrypt certificate and proxies to
+  `127.0.0.1:8002`. m2 has a login gate using the same owner password as m1 (plus its own session
+  secret); peer SYM-02 endpoints remain authenticated by peer credentials and are reachable, so
+  m1↔m2 operations still work. Caddy backup: `m1/backups/Caddyfile-before-m2-20261220`.
 

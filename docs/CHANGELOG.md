@@ -581,3 +581,10 @@ introduction), and migrated the hosted Messenger app to mailbox discovery with r
 room list spans m1's existing rooms and the m2-hosted room; messages read from/created on m2
 through m1 with no m1 shadow objects. Live-main suite: **233 passed**; backups and exact
 objects in `docs/SYM-02.md` §11.
+
+### CH-010 · 2026-12-20 · deployment · m2.zeptosphere.org public with login gate
+
+Added Infomaniak DNS record `m2.zeptosphere.org A 54.36.190.173`, enabled the Caddy site for
+m2 (HTTPS certificate issued), and enabled the owner password gate on m2 (same password as m1,
+separate session secret). Unauthenticated `/objects` is refused/redirected; authenticated
+requests and the m1↔m2 SYM-02 peer operations work. Caddyfile backup in `m1/backups/`.
