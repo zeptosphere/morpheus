@@ -625,3 +625,11 @@ panel built from the collector: m1 shows its nine mounted apps (`/autonomous/`, 
 `/signal/`); m2 and m3 have no mounts (Iris remains built in). Collector backup:
 `m1/backups/m1-dashboard-collect-before-apps-20261220.py`.
 
+### CH-015 · 2026-12-20 · dashboard · apps list includes built-in demo apps
+
+Apps by server now probes and lists both mounted and built-in apps. m1 built-ins: iris,
+notes, shell, edit, activities, inspire, library, map, portfolio, laws. m2/m3 built-ins:
+iris, shell, edit, activities, inspire, library, portfolio, laws (notes and map are 404
+there). Mounted: m1's nine mounts, none on m2/m3. `apps` JSON now also carries `mounted`,
+`builtin` and combined `apps` lists.
+
