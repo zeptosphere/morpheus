@@ -642,3 +642,15 @@ button instead of Refresh) and no notes/map. Replaced it with m1's app package (
 all ten built-ins answer 200 on m1, m2 and m3; the dashboard apps panel now shows the same
 built-in set on each server.
 
+### CH-017 · 2026-12-20 · app · The Weather House
+
+Added the Weather House demonstration: Weather on m1 (Open-Meteo, 15-minute
+scheduled `onTick` via `http_get`, stale-safe failure handling); House, Couple,
+Wardrobe and Departure on m2 (5 s House schedule, 5-minute normal departures,
+75 s outings, clothing rules and two variants per band, canonical UUID
+Departures); cross-server Couple→Weather GET via static SYM; m1 static routes
+for the presentation app. Added `weather-house` mount on m1 and the Nixie-clock
+Alpine scene at `/weather-house/`. Scripts and source are in
+`examples/weather-house/` and `~/Dropbox/zeptosphere/weather-house/`. Normal
+mode restored (real weather, 300 s departures); history reset for a clean start.
+
