@@ -561,3 +561,12 @@ log) and reuses the full-log summary when a window covers the whole log. Verifie
 The visit traffic chart is no longer always per hour: Day shows 24 hourly bars, Week and
 Month show per-day bars, and Year and All time aggregate daily data into per-month bars.
 The heading changes accordingly; labels fit small screens.
+
+### CH-059 · 2026-12-20 · feature · Python Entity SDK live and hosted Messenger app
+
+Validated the supplied Zeptosphere Python SDK against live m1 (7 unit tests, SDK smoke test,
+two-instance messenger restart test, independent RoomAnalysis). Added a hosted Messenger app at
+`/messenger/` behind the m1 login using existing `/objects` APIs, mount `messenger`, launchpad
+card under Experiments, Application `apps/messenger`, and a seeded **Zeptosphere lab** room with
+three messages and a RoomAnalysis. SDK copied to `~/Dropbox/zeptosphere/python-sdk/`.
+Report `docs/MESSENGER-APP.md`.
