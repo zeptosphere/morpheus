@@ -227,6 +227,31 @@ def run(obj, params, save, load, delete):
     if chosen is None:
         chosen = {"id": "casual", "label": "Casual clothes", "variants": [{}]}
 
+    # Night hours: nightwear replaces the daytime band; weather accessories still apply.
+    ct = str(weather.get("currentTime") or "")
+    local_hour = None
+    if len(ct) >= 13 and ct[10:11] == "T":
+        try:
+            local_hour = int(ct[11:13])
+        except Exception:
+            local_hour = None
+    if local_hour is None:
+        local_hour = datetime_now().hour
+    night_start = int(rules.get("nightStartHour") if rules.get("nightStartHour") is not None else 23)
+    night_end = int(rules.get("nightEndHour") if rules.get("nightEndHour") is not None else 7)
+    if night_start > night_end:
+        is_night = local_hour >= night_start or local_hour < night_end
+    else:
+        is_night = night_start <= local_hour < night_end
+    if is_night:
+        night_band = None
+        for band in bands:
+            if isinstance(band, dict) and band.get("id") == "nightwear":
+                night_band = band
+                break
+        if night_band is not None:
+            chosen = night_band
+
     variants = chosen.get("variants") or [{}]
     variant_index = occurrence % len(variants)
     variant = variants[variant_index] if variants else {}
@@ -243,11 +268,11 @@ def run(obj, params, save, load, delete):
     sunny_codes = rules.get("sunnyCodes") or []
     is_snow = (code in snow_codes) or code in (71, 73, 75, 77, 85, 86)
     if is_snow:
-        if chosen.get("id") != "winter":
+        if chosen.get("id") not in ("winter", "nightwear"):
             keys.append("winter")
     elif (code in rain_codes) or code >= 95 or precip > float(rules.get("rainPrecipitationMm") or 0.2):
         keys.append("rain")
-    if temp >= float(rules.get("sunglassesMinApparent") or 16) and (code in sunny_codes):
+    if chosen.get("id") != "nightwear" and temp >= float(rules.get("sunglassesMinApparent") or 16) and (code in sunny_codes):
         keys.append("sun")
     if wind >= float(rules.get("windyKmh") or 28):
         keys.append("wind")
@@ -273,6 +298,8 @@ def run(obj, params, save, load, delete):
         "windSpeed": weather.get("windSpeed"),
         "observedAt": weather.get("lastSuccessAt"),
         "source": weather.get("location"),
+        "localHour": local_hour,
+        "night": is_night,
     }
     selection = {
         "band": chosen.get("id"),
@@ -299,54 +326,6 @@ def _departure_id(house_id, count, epoch):
     hx = "%016x%016x" % (seed_a, seed_b)
     hx = hx[0:12] + "4" + hx[13:16] + "8" + hx[17:32]
     return "urn:uuid:%s-%s-%s-%s-%s" % (hx[0:8], hx[8:12], hx[12:16], hx[16:20], hx[20:32])
-
-def _stay_in_reason(obj, weather):
-    if weather.get("available") is not True or weather.get("stale") is not False:
-        return "weather is stale — staying in"
-    ct = str(weather.get("currentTime") or "")
-    hour = None
-    if len(ct) >= 13 and ct[10:11] == "T":
-        try:
-            hour = int(ct[11:13])
-        except Exception:
-            hour = None
-    if hour is None:
-        hour = datetime_now().hour
-    start = int(obj.get("quietStartHour") if obj.get("quietStartHour") is not None else 23)
-    end = int(obj.get("quietEndHour") if obj.get("quietEndHour") is not None else 7)
-    if start > end:
-        quiet = hour >= start or hour < end
-    else:
-        quiet = start <= hour < end
-    if quiet:
-        return "night — staying in"
-    try:
-        code = int(weather.get("weatherCode") or 0)
-    except Exception:
-        code = 0
-    if code >= 95:
-        return "thunderstorm — staying in"
-    if code in (65, 67, 82):
-        return "heavy rain — staying in"
-    if code in (75, 77, 86):
-        return "heavy snow — staying in"
-    try:
-        wind = float(weather.get("windSpeed") or 0)
-    except Exception:
-        wind = 0.0
-    if wind >= float(obj.get("maxWindKmh") if obj.get("maxWindKmh") is not None else 45):
-        return "strong wind — staying in"
-    feel = weather.get("apparentTemperature")
-    if feel is not None:
-        try:
-            feel = float(feel)
-            if feel <= float(obj.get("minApparentTemperature") if obj.get("minApparentTemperature") is not None else -8):
-                return "bitter cold — staying in"
-            if feel >= float(obj.get("maxApparentTemperature") if obj.get("maxApparentTemperature") is not None else 33):
-                return "heat — staying in"
-        except Exception:
-            pass
-    return None
 
 def run(obj, params, save, load, delete):
     now = datetime_now()
@@ -396,27 +375,6 @@ def run(obj, params, save, load, delete):
 
     next_epoch = float(obj.get("nextDepartureEpoch") or 0)
     if next_epoch and epoch < next_epoch:
-        return
-
-    # Check the place's own weather and local time before stepping out.
-    try:
-        weather_now = entity.get(obj["weather"])
-    except Exception as exc:
-        obj["skippedCount"] = int(obj.get("skippedCount") or 0) + 1
-        obj["lastSkipReason"] = "weather unavailable — staying in"
-        obj["lastError"] = str(exc)[:300]
-        obj["nextDepartureEpoch"] = epoch + interval
-        save(obj)
-        return
-    if not isinstance(weather_now, dict):
-        weather_now = {}
-    stay_reason = _stay_in_reason(obj, weather_now)
-    if stay_reason:
-        obj["skippedCount"] = int(obj.get("skippedCount") or 0) + 1
-        obj["lastSkipReason"] = stay_reason
-        obj["lastError"] = stay_reason
-        obj["nextDepartureEpoch"] = epoch + interval
-        save(obj)
         return
 
     # One scheduler thread, but persist 'leaving' before the remote call so a
@@ -573,6 +531,8 @@ def documents(ids, accelerated=False):
             "sunnyCodes": [0, 1, 2],
             "sunglassesMinApparent": 16,
             "windyKmh": 28,
+            "nightStartHour": 23,
+            "nightEndHour": 7,
         },
         "bands": [
             {"id": "summer", "label": "Summer clothes", "minApparent": 20,
@@ -595,6 +555,11 @@ def documents(ids, accelerated=False):
                  {"Léa": "long winter coat, wool hat and boots", "Tomas": "heavy coat, beanie and boots"},
                  {"Léa": "padded coat, fur hat and snow boots", "Tomas": "parka, wool hat and boots"},
              ]},
+            {"id": "nightwear", "label": "Night clothes", "minApparent": -1000,
+             "variants": [
+                 {"Léa": "striped pyjamas and slippers", "Tomas": "checked pyjamas and slippers"},
+                 {"Léa": "flannel nightdress and wool slippers", "Tomas": "flannel pyjamas and a dressing gown"},
+             ]},
         ],
         "accessories": {
             "rain": {"label": "Raincoats and umbrellas",
@@ -616,9 +581,7 @@ def documents(ids, accelerated=False):
         "departureIntervalSeconds": 20 if accelerated else 300,
         "outingDurationSeconds": 10 if accelerated else 75,
         "departureCount": 0, "skippedCount": 0,
-        "quietStartHour": 23, "quietEndHour": 7,
-        "maxWindKmh": 45, "minApparentTemperature": -8, "maxApparentTemperature": 33,
-        "outdoorPolicy": "daylight and fair weather; in by 23:00, out after 07:00",
+        "outdoorPolicy": "always out; the Couple chooses nightwear during night hours",
         "lastDepartureAt": None, "lastReturnedAt": None,
         "currentDepartureId": None,
         "nextDepartureEpoch": 0, "returnAtEpoch": 0, "leavingAtEpoch": 0,

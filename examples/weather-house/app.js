@@ -302,7 +302,7 @@ function applyClothingVisual(departure) {
   const outfits = departure && departure.outfits ? Object.values(departure.outfits).join(' ').toLowerCase() : '';
   const text = items + ' ' + outfits;
   const band = departure && departure.band ? departure.band : '';
-  for (const c of ['clothed-summer', 'clothed-casual', 'clothed-jackets', 'clothed-winter']) document.body.classList.remove(c);
+  for (const c of ['clothed-summer', 'clothed-casual', 'clothed-jackets', 'clothed-winter', 'clothed-nightwear']) document.body.classList.remove(c);
   if (band) document.body.classList.add('clothed-' + band);
   document.body.classList.toggle('has-umbrella', /raincoat|umbrella/.test(text));
   document.body.classList.toggle('has-sunglasses', /sunglasses/.test(text));
@@ -311,6 +311,7 @@ function applyClothingVisual(departure) {
     casual: ['#8f9a6d', '#5f7488'],
     jackets: ['#9a644d', '#40546b'],
     winter: ['#7a3f37', '#344a5c'],
+    nightwear: ['#7d6a8a', '#566b86'],
   };
   const pair = colors[band] || ['#9a5a4c', '#42556b'];
   document.documentElement.style.setProperty('--lea-coat', pair[0]);
@@ -329,13 +330,7 @@ function renderHouse(house, couple) {
   const where = h.occupancy === 'outdoors' ? 'out in the fresh air' :
     h.occupancy === 'leaving' ? 'stepping onto the porch' : ((sceneDef && sceneDef.indoor) || 'indoors');
   const caption = (sceneDef && sceneDef.caption) || h.location || '';
-  const qs = Number(h.quietStartHour !== undefined && h.quietStartHour !== null ? h.quietStartHour : 23);
-  const qe = Number(h.quietEndHour !== undefined && h.quietEndHour !== null ? h.quietEndHour : 7);
-  const hourNow = placeHour(placeKey);
-  const quietNow = qs > qe ? (hourNow >= qs || hourNow < qe) : (hourNow >= qs && hourNow < qe);
-  let stateText = caption ? (caption + ' · ' + where) : where;
-  if (!outside && quietNow && !h.lastSkipReason) stateText += ' · night — staying in';
-  setText('house-state', stateText);
+  setText('house-state', caption ? (caption + ' · ' + where) : where);
 
   const dep = latestDeparture(h, couple);
   applyClothingVisual(dep);
@@ -347,8 +342,6 @@ function renderHouse(house, couple) {
     const returnAt = Number(h.returnAtEpoch || 0);
     const left = Math.max(0, Math.round(returnAt - Date.now() / 1000));
     nextEl.textContent = 'back indoors in ' + left + ' s';
-  } else if (quietNow) {
-    nextEl.textContent = 'resting until morning';
   } else if (h.mode === 'accelerated') {
     const next = Number(h.nextDepartureEpoch || 0);
     const left = Math.max(0, Math.round(next - Date.now() / 1000));

@@ -722,3 +722,15 @@ now shows "night — staying in" and "resting until morning" immediately from
 those fields. Verified a daytime departure at Saint-Jean-Cap-Ferrat at 16:43:29
 (outdoors, outing 5) with both figures visible and larger.
 
+### CH-024 · 2026-12-20 · app · Weather House: always out, with nightwear and umbrellas
+
+The couple always comes out regardless of the weather or time of day. Removed
+the House's night/severe-weather gate and its quiet-hour fields. The Couple now
+uses the Weather `currentTime` hour with Wardrobe rules `nightStartHour: 23` /
+`nightEndHour: 7` to choose a `nightwear` band (two variants: pyjamas/slippers;
+nightdress/dressing gown), while still adding raincoats/umbrellas, wind scarves
+or winter accessories from the weather. The app no longer shows "staying in";
+it colours the figures for nightwear. Verified: Bangkok 22:30 thunderstorm →
+nightwear + raincoats/umbrellas + scarves; Saint-Jean simulated thunderstorm →
+House departed (outing 6) with jackets, raincoats and scarves.
+
