@@ -43,6 +43,15 @@
       "flushIntervalSeconds": 5
     }
   },
+  "sym": {
+    "enabled": false,
+    "serverId": "",
+    "peers": {},
+    "routes": {},
+    "dynamic": {
+      "enabled": false
+    }
+  },
   "mail_imap_host": "mail.infomaniak.com",
   "mail_imap_port": 993,
   "mail_username": "",

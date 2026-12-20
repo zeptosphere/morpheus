@@ -118,7 +118,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 
 ## Current limits
 
-- Each server manages its own space. There is no built-in federation or distributed execution in the stable contract; an opt-in experimental SYM-01 peer layer is documented in [docs/SYM-01.md](docs/SYM-01.md) and disabled by default. GRAPHE-01, an experimental structured-behaviour adapter, is discontinued: never served, disabled by default, and its code is retained only for dependent RADAR experiments ([historical report](docs/GRAPHE-01.md)).
+- Each server manages its own space. There is no built-in federation or distributed execution in the stable contract. SYM-01 (static peers) and SYM-02 (dynamic introductions and grants) are the opt-in experimental server-to-server layer, disabled by default; start with [docs/SYM.md](docs/SYM.md), with the implementation reports kept as [SYM-01](docs/SYM-01.md) and [SYM-02](docs/SYM-02.md). GRAPHE-01, an experimental structured-behaviour adapter, is discontinued: never served, disabled by default, and its code is retained only for dependent RADAR experiments ([historical report](docs/GRAPHE-01.md)).
 - Event delivery is synchronous and scans the space for each event.
 - The scheduler keeps last-run times in memory. Due work can run again after a restart.
 - Object backups exclude media bytes. Copy `data/media` separately when using the default storage path.
@@ -142,7 +142,8 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Check HTTP behaviour, error cases and compatibility | [Server specification (SPEC-5)](docs/SPEC.md) |
 | Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
 | Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
-| Explore the experimental SYM-01 multi-server layer (disabled by default) | [SYM-01 implementation report](docs/SYM-01.md) |
+| Configure or develop with SYM server-to-server exchange (disabled by default) | [SYM operator and developer guide](docs/SYM.md) |
+| Read the historical SYM implementation reports | [SYM-01](docs/SYM-01.md) · [SYM-02](docs/SYM-02.md) |
 | Read the superseded GRAPHE-01 experiment (discontinued, never served) | [GRAPHE-01 historical report](docs/GRAPHE-01.md) |
 | Run the RADAR-01 Title Radar experiment (Radar entity + Graphe behaviours) | [RADAR-01 report](docs/RADAR-01.md) · `examples/radar_demo.py` |
 | Declare Graphe behaviour interfaces for discovery and reuse | [BEHAVIOUR-INTERFACE-01](docs/BEHAVIOUR-INTERFACE-01.md) |

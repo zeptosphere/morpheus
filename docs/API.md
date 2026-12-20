@@ -307,6 +307,14 @@ The JSON result includes `points` with Unix timestamps `t` and closing values
 | `GET /health/live` | 200 with `{"status":"ok"}` |
 | `GET /health/ready` | 200 with `status: ready` and the storage backend name |
 | `GET /metrics` | Optional Prometheus exposition when registered |
+| `POST /sym/v1/operations` | SYM-01 peer operations (`get`, `patch`, `invoke` on an exact routed ID), when SYM is enabled and the peer is authenticated |
+| `POST /sym/v2/operations` | SYM-02 peer operations with a dynamic grant, when `sym.dynamic.enabled` |
+| `POST /sym/v2/introductions` | Peer-to-peer dynamic introduction envelope, authenticated as a peer |
+| `POST /sym/v2/invitations` | Local owner action: invite a peer to a room and issue a grant |
+| `POST /sym/v2/revoke` | Local owner action: revoke dynamic grants |
+
+SYM peer endpoints are experimental, opt-in and disabled by default; their
+transport details, scope rules and error codes are in [SYM.md](SYM.md).
 
 Readiness does not exercise every dependency. Backup and restore use
 [client tooling](../backup.py) over ordinary object routes. Static client

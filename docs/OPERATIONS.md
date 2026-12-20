@@ -66,6 +66,11 @@ Restrict log access and redact payloads and identifiers before sharing.
 The optional metrics endpoint alone provides insufficient evidence of
 request counts and latency. Confirm the instruments against a known workload.
 
+For SYM peers, read `morpheus.sym` log lines: they record trace/request IDs, from/to,
+target, operation, route and status, but never payloads, private fields or
+credentials. Check `<storage_path>/sym-02.json` only for read-only diagnosis;
+do not hand-edit dynamic route/grant state while the server runs. See [SYM.md](SYM.md).
+
 ## Pause work before maintenance
 
 1. Record the revision, effective settings, store location, instance name
