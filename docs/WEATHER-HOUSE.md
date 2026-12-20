@@ -24,15 +24,37 @@ Relationships use canonical `urn:uuid:` identities. The live manifest is
 
 ## SYM configuration (one time, operator)
 
-- m2 `sym.routes[weather] = <m1 serverId>`
-- m1 peer m2 `inbound.targets += [weather]` (operation `get`)
-- m2 peer m1 `outbound.targets += [weather]` (caller `hook` is already allowed)
-- m1 `sym.routes[house|couple|wardrobe] = <m2 serverId>`
-- m1 peer m2 `outbound.targets += [house, couple, wardrobe]` (app reads them through m1)
-- m2 peer m1 `inbound.targets += [house, couple, wardrobe]` (operation `get`)
+The Weather House uses SYM-02 Revision 2 generic entity introductions. There are no
+per-entity `sym.routes` and no entity IDs listed in peer policies:
 
-No hooks are exposed through these routes. House→Couple is local on m2;
-Couple→Weather is the governed cross-server SYM GET.
+- both servers: `sym.enabled: true`, `sym.dynamic.enabled: true`, peers with `protocol: "sym/2"`
+  and `inbound`/`outbound` policies using `targets: ["*"]`, the operations/hooks needed
+  (Weather House uses `get` only; `hook` caller for m2→m1);
+- the endpoint on each peer entry is the only address configuration; moving an authority needs
+  only that endpoint changed, not entity routes.
+
+Provision both servers, then introduce the relationships once with the Python SDK:
+
+```sh
+# m1 (owner): get the Weather reference {"id": ..., "authority": <m1 serverId>}
+MORPHEUS_URL=https://m1.zeptosphere.org ... python3 provision.py reference-m1
+
+# m2 (receiving space): verify and record the Weather route
+MORPHEUS_URL=https://m2.zeptosphere.org ... \
+  WEATHER_REFERENCE='<reference json>' python3 provision.py introduce-m2
+
+# m2: get references for the entities m1's page reads
+MORPHEUS_URL=https://m2.zeptosphere.org ... python3 provision.py references-m2
+
+# m1: introduce House, Couple and Wardrobe from m2's authority
+MORPHEUS_URL=https://m1.zeptosphere.org ... \
+  python3 provision.py introduce-m1 --authority <m2 authority>
+```
+
+The front page is served from m1, so the browser reads House/Couple/Wardrobe through m1 and
+Weather locally; Couple→Weather is the governed cross-server GET from m2 to m1. House→Couple is
+local. Sharing a reference does not grant access: peer policy and each entity's ACL remain
+separate and unchanged.
 
 ## Provisioning and removal
 
