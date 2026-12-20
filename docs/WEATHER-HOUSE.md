@@ -14,7 +14,7 @@ and m2 and keeps running when the page is closed.
 | Entity | Server | Responsibility |
 |---|---|---|
 | `Weather` | m1 | Open-Meteo observations for Divonne-les-Bains (46.328 N, 6.134 E); `onTick` every 15 min via `http_get()`; keeps the last good observation and marks stale on failure. |
-| `House` | m2 | Departure schedule (normal: every 300 s, out for 75 s), occupancy, door state, departure history. `onTick` every 5 s. Stays in at night (local place time 22:00–07:00), in thunderstorms, heavy rain (65/67/82), heavy snow (75/77/86), wind ≥ 45 km/h and apparent temperature ≤ −8 °C or ≥ 33 °C; limits are fields on the House. |
+| `House` | m2 | Departure schedule (normal: every 300 s, out for 75 s), occupancy, door state, departure history. `onTick` every 5 s. Stays in at night (local place time 23:00–07:00), in thunderstorms, heavy rain (65/67/82), heavy snow (75/77/86), wind ≥ 45 km/h and apparent temperature ≤ −8 °C or ≥ 33 °C; limits are fields on the House. |
 | `Couple` | m2 | On `chooseOuting`, reads Weather through SYM and Wardrobe locally, selects clothing from the wardrobe rules, returns the choice. |
 | `Wardrobe` | m2 | Configurable temperature bands, outfits (two variants each), rain/snow/sun/wind accessories and thresholds. |
 | `Departure` | m2 | One entity per outing: time, status, weather snapshot, band, outfits, items; created and closed by House. |

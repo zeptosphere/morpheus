@@ -329,7 +329,13 @@ function renderHouse(house, couple) {
   const where = h.occupancy === 'outdoors' ? 'out in the fresh air' :
     h.occupancy === 'leaving' ? 'stepping onto the porch' : ((sceneDef && sceneDef.indoor) || 'indoors');
   const caption = (sceneDef && sceneDef.caption) || h.location || '';
-  setText('house-state', caption ? (caption + ' · ' + where) : where);
+  const qs = Number(h.quietStartHour !== undefined && h.quietStartHour !== null ? h.quietStartHour : 23);
+  const qe = Number(h.quietEndHour !== undefined && h.quietEndHour !== null ? h.quietEndHour : 7);
+  const hourNow = placeHour(placeKey);
+  const quietNow = qs > qe ? (hourNow >= qs || hourNow < qe) : (hourNow >= qs && hourNow < qe);
+  let stateText = caption ? (caption + ' · ' + where) : where;
+  if (!outside && quietNow && !h.lastSkipReason) stateText += ' · night — staying in';
+  setText('house-state', stateText);
 
   const dep = latestDeparture(h, couple);
   applyClothingVisual(dep);
@@ -341,6 +347,8 @@ function renderHouse(house, couple) {
     const returnAt = Number(h.returnAtEpoch || 0);
     const left = Math.max(0, Math.round(returnAt - Date.now() / 1000));
     nextEl.textContent = 'back indoors in ' + left + ' s';
+  } else if (quietNow) {
+    nextEl.textContent = 'resting until morning';
   } else if (h.mode === 'accelerated') {
     const next = Number(h.nextDepartureEpoch || 0);
     const left = Math.max(0, Math.round(next - Date.now() / 1000));

@@ -312,7 +312,7 @@ def _stay_in_reason(obj, weather):
             hour = None
     if hour is None:
         hour = datetime_now().hour
-    start = int(obj.get("quietStartHour") if obj.get("quietStartHour") is not None else 22)
+    start = int(obj.get("quietStartHour") if obj.get("quietStartHour") is not None else 23)
     end = int(obj.get("quietEndHour") if obj.get("quietEndHour") is not None else 7)
     if start > end:
         quiet = hour >= start or hour < end
@@ -616,9 +616,9 @@ def documents(ids, accelerated=False):
         "departureIntervalSeconds": 20 if accelerated else 300,
         "outingDurationSeconds": 10 if accelerated else 75,
         "departureCount": 0, "skippedCount": 0,
-        "quietStartHour": 22, "quietEndHour": 7,
+        "quietStartHour": 23, "quietEndHour": 7,
         "maxWindKmh": 45, "minApparentTemperature": -8, "maxApparentTemperature": 33,
-        "outdoorPolicy": "daylight and fair weather; in by 22:00, out after 07:00",
+        "outdoorPolicy": "daylight and fair weather; in by 23:00, out after 07:00",
         "lastDepartureAt": None, "lastReturnedAt": None,
         "currentDepartureId": None,
         "nextDepartureEpoch": 0, "returnAtEpoch": 0, "leavingAtEpoch": 0,

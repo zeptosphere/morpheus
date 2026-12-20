@@ -712,3 +712,13 @@ Tomas's SVG translate; each figure is now wrapped, separated 30 units, and the
 outside scale rises to 1.6. Verified Bangkok 22:30 night skip, simulated
 thunderstorm skip, and both figures visible outdoors.
 
+### CH-023 · 2026-12-20 · app · Weather House quiet hours and no-outing feedback
+
+Bangkok at 22:30 was inside the 22:00–07:00 quiet window, so the House was
+correctly staying in, but the caption still promised "next outing in 1m" until
+the next 5-minute check — which read as "no one comes out". Quiet hours moved
+to 23:00–07:00 (House fields `quietStartHour`/`quietEndHour`), and the caption
+now shows "night — staying in" and "resting until morning" immediately from
+those fields. Verified a daytime departure at Saint-Jean-Cap-Ferrat at 16:43:29
+(outdoors, outing 5) with both figures visible and larger.
+
