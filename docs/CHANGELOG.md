@@ -570,3 +570,14 @@ two-instance messenger restart test, independent RoomAnalysis). Added a hosted M
 card under Experiments, Application `apps/messenger`, and a seeded **Zeptosphere lab** room with
 three messages and a RoomAnalysis. SDK copied to `~/Dropbox/zeptosphere/python-sdk/`.
 Report `docs/MESSENGER-APP.md`.
+
+### CH-009 · 2026-12-20 · live scenario · SYM-02 cross-server Messenger on m1 and m2
+
+Deployed SYM-02 onto the live m1 code line and the m2/m3 experimental app, enabled dynamic
+introduction for the m1↔m2 peer, added the Henk mailbox on m1 and the **Zeptosphere lab — m2**
+room and mailbox on m2, invited m1 (room added to the mailbox via the authenticated
+introduction), and migrated the hosted Messenger app to mailbox discovery with room
+`listMessages`/`sendMessage` hooks and a legacy fallback. Verified in the live browser: one
+room list spans m1's existing rooms and the m2-hosted room; messages read from/created on m2
+through m1 with no m1 shadow objects. Live-main suite: **233 passed**; backups and exact
+objects in `docs/SYM-02.md` §11.

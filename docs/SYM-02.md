@@ -376,3 +376,31 @@ routes/3 grants and Beta 3 grants, 4 outbound and 4 inbound v2 exchanges.
   `examples/sym02_two_server.py` — sample configuration (no secrets) and repeatable runner.
 - Dropbox SDK adaptation (`examples/messaging.py`, `examples/messenger.py`).
 - This report and `docs/CHANGELOG.md` CH-007.
+
+## 11. Live scenario on m1 and m2 (20 December 2026)
+
+SYM-02 was deployed to the live VPS pair and exercised with the hosted Messenger app on m1:
+
+- **Code:** merged SYM-02 ported onto the live main line (observation + Graphe kept intact) on m1
+  (`/srv/morpheus/m1/app`) and on the SYM experimental app used by m2/m3 (`/srv/morpheus/sym/app`);
+  backups: `m1/backups/app-before-sym02-live-*.tgz`, `m2/backups/app-before-sym02-*.tgz`,
+  `config-before-sym02-*.json`. All 233 tests on the live-main port pass.
+- **Config:** m1↔m2 peer protocol `sym/2`, dynamic admission/export enabled for that peer only;
+  m1 mailbox `urn:uuid:11110000-0000-4000-8000-000000000001` (owner Henk, rooms include the
+  existing local rooms), m2 mailbox `urn:uuid:22220000-0000-4000-8000-000000000002` (owner Fred).
+  Messenger mappings: m1 local `Henk`, m2 local `Fred`, m1 peer m2 `Fred`, m2 peer m1 `Henk`.
+- **Objects:** m2-hosted `MessageRoom` `urn:uuid:33330000-0000-4000-8000-000000000003`
+  (“Zeptosphere lab — m2”, participants Henk/Fred) and all its `Message` entities live in m2's
+  object store. m1 holds the mailbox, the existing local rooms/messages, and dynamic route/grant
+  metadata only (no shadow room or messages).
+- **Invitation:** explicit `POST /sym/v2/invitations` on m2 added the room to Henk's mailbox on m1;
+  the first `listMessages`/`sendMessage` exchanges introduced the message IDs dynamically.
+- **App:** the hosted Messenger at `https://m1.zeptosphere.org/messenger/` now discovers rooms
+  through the mailbox and uses `listMessages`/`sendMessage` for rooms that carry
+  `participants`/`messages`, with the legacy query path retained for the earlier local rooms.
+  Verified in the live browser: room list shows the three m1 rooms and **Zeptosphere lab — m2**;
+  messages from Fred (m2) and Henk (sent through m1) display; a message sent from the app was
+  created on m2 and is absent from m1.
+- **m3:** restarted with the same updated application code; configuration unchanged (static
+  SYM-01 only).
+
