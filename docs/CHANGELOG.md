@@ -588,3 +588,13 @@ Added Infomaniak DNS record `m2.zeptosphere.org A 54.36.190.173`, enabled the Ca
 m2 (HTTPS certificate issued), and enabled the owner password gate on m2 (same password as m1,
 separate session secret). Unauthenticated `/objects` is refused/redirected; authenticated
 requests and the m1↔m2 SYM-02 peer operations work. Caddyfile backup in `m1/backups/`.
+
+### CH-011 · 2026-12-20 · fix · SYM-02 grant renewal and SDK HTTPS/helper
+
+Expired one-hour grants broke m1→m2 reads (`403 grant has expired`). Raised m2's export
+lifetime to 86 400 s, re-invited the room with a fresh grant ID and re-listed messages
+(fresh message grants). SDK `client.py` now falls back to the macOS system CA bundle when
+Python has no root certificates; added `examples/inspect_m1.sh` / `inspect_m2.sh` to fetch
+the server key over SSH and run `inspect_room.py`. Verified `inspect_room.py` through m1:
+5 messages, senders Fred 1 / Henk 4.
+

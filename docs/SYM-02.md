@@ -409,3 +409,19 @@ SYM-02 was deployed to the live VPS pair and exercised with the hosted Messenger
   secret); peer SYM-02 endpoints remain authenticated by peer credentials and are reachable, so
   m1↔m2 operations still work. Caddy backup: `m1/backups/Caddyfile-before-m2-20261220`.
 
+## 12. Grant renewal and SDK access (20 December 2026)
+
+The live m2 room's original room-invitation and message grants were issued with a one-hour
+lifetime. After they expired, m1's `/objects/<room>` returned `403 grant has expired` even
+though the route still existed. m2's export policy was raised to `maxGrantLifetimeSeconds:
+86400` (backup: `m2/backups/config-before-grant-ttl-20261220.json`) and the room was
+re-invited with a fresh `grantId` and 86 400 s TTL; the next `listMessages` call on m1
+re-introduced fresh message grants. Renewal therefore requires a new invitation (a replay of
+the old `grantId` is rejected as inconsistent/expired) and a fresh `listMessages`.
+
+The Python SDK now loads the macOS system CA bundle when its default SSL context has no
+CAs, and `examples/inspect_m1.sh` (or `inspect_m2.sh`) fetches `dev_api_key` over SSH and
+runs `inspect_room.py` against that server. Verified through m1: `messageCount: 5`,
+`senders: {Fred: 1, Henk: 4}`; the room and all five message IDs resolve through m1 while
+only m2 stores them.
+
