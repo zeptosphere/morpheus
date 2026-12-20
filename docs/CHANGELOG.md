@@ -633,3 +633,12 @@ iris, shell, edit, activities, inspire, library, portfolio, laws (notes and map 
 there). Mounted: m1's nine mounts, none on m2/m3. `apps` JSON now also carries `mounted`,
 `builtin` and combined `apps` lists.
 
+### CH-016 · 2026-12-20 · deployment · align m2/m3 built-ins with m1
+
+m2/m3 were running an older copy of the app (`/srv/morpheus/sym/app`): old Iris (Setup
+button instead of Refresh) and no notes/map. Replaced it with m1's app package (backup:
+`m2/backups/app-before-align-20261220.tgz`) and copied `m1/examples/apps` to
+`/srv/morpheus/examples`; restarted m2/m3. `api.py` and Iris index hashes now match m1;
+all ten built-ins answer 200 on m1, m2 and m3; the dashboard apps panel now shows the same
+built-in set on each server.
+
