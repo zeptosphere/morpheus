@@ -97,6 +97,15 @@ appended read-only-style to the **Sent** folder via IMAP APPEND after SMTP accep
 message; failure to copy does not unsend. Header injection is refused and inputs are bounded.
 SMTP login was verified live on m1 without sending a message.
 
+## Forward
+
+The reader also has **Forward**: it opens the composer with an empty To and Cc, a `Fwd:`
+subject, and the original message quoted under a “Forwarded message” header (From, Date,
+Subject, To/Cc, then the plain-text body). Original attachments are fetched and added to
+the compose attachment list, subject to the same 10 files / 20 MiB limit; skipped
+attachments are reported. A forward is sent as a new message carrying no `In-Reply-To` or
+`References` headers, and the button reads **Send forward**.
+
 ## Reply all
 
 The reader has **Reply all**: To is the Reply-To/sender plus the original To recipients

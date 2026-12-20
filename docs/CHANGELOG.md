@@ -534,3 +534,10 @@ Hotel events and journeys now carry a destination-city fallback parsed from the 
 is used instead. Added Port de Pollença photo for Hotel Villa Singala (Aug 2027) and
 backfilled its check-in/check-out events and journey. Accent-insensitive photo keys fixed.
 Adds fallback test (full suite 218 passed).
+
+### CH-055 · 2026-12-20 · feature · Forward option in Mail
+
+Added **Forward** to the Mail reader. It opens the composer with an empty recipient, a
+Fwd: subject and the original message quoted under a Forwarded message header; original
+attachments are included within the 20 MiB limit. Forwards are sent as new messages without
+In-Reply-To/References. Verified in the live Mail app.
