@@ -118,7 +118,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 
 ## Current limits
 
-- Each server manages its own space. There is no built-in federation or distributed execution in the stable contract; an opt-in experimental SYM-01 peer layer is documented in [docs/SYM-01.md](docs/SYM-01.md) and disabled by default. An opt-in experimental GRAPHE-01 structured-behaviour adapter is documented in [docs/GRAPHE-01.md](docs/GRAPHE-01.md), also disabled by default.
+- Each server manages its own space. There is no built-in federation or distributed execution in the stable contract; an opt-in experimental SYM-01 peer layer is documented in [docs/SYM-01.md](docs/SYM-01.md) and disabled by default. GRAPHE-01, an experimental structured-behaviour adapter, is discontinued: never served, disabled by default, and its code is retained only for dependent RADAR experiments ([historical report](docs/GRAPHE-01.md)).
 - Event delivery is synchronous and scans the space for each event.
 - The scheduler keeps last-run times in memory. Due work can run again after a restart.
 - Object backups exclude media bytes. Copy `data/media` separately when using the default storage path.
@@ -143,7 +143,7 @@ keep. If you omit `_private`, the server preserves existing private fields.
 | Verify an implementation over HTTP | [Conformance guide](docs/CONFORMANCE.md) |
 | Trace amendments to the specification | [Specification change register](docs/CHANGELOG.md) |
 | Explore the experimental SYM-01 multi-server layer (disabled by default) | [SYM-01 implementation report](docs/SYM-01.md) |
-| Explore the experimental GRAPHE-01 structured-behaviour adapter (disabled by default) | [GRAPHE-01 implementation report](docs/GRAPHE-01.md) |
+| Read the superseded GRAPHE-01 experiment (discontinued, never served) | [GRAPHE-01 historical report](docs/GRAPHE-01.md) |
 | Run the RADAR-01 Title Radar experiment (Radar entity + Graphe behaviours) | [RADAR-01 report](docs/RADAR-01.md) · `examples/radar_demo.py` |
 | Declare Graphe behaviour interfaces for discovery and reuse | [BEHAVIOUR-INTERFACE-01](docs/BEHAVIOUR-INTERFACE-01.md) |
 | Discover executable capabilities across the entity space | [CAPABILITY-RADAR-01](docs/CAPABILITY-RADAR-01.md) · `examples/capability_radar_demo.py` |

@@ -1,4 +1,9 @@
 # GRAPHE-01 — Executable behaviour in entity space: implementation report
+> **Superseded — 20 December 2026.** Graphe is discontinued and was never served as a product.
+> The code in `app/graphe/` is retained only for the RADAR and BEHAVIOUR-INTERFACE experiments
+> that still import it; do not enable it or build on it in new work. This report is kept as the
+> historical record.
+
 
 **18 December 2026 · experimental laboratory · stable contract unchanged (SPEC-5)**
 
