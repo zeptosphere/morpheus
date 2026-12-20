@@ -680,3 +680,13 @@ remain common coordinates so House occupancy and Departure clothing still drive
 them. Scene container aspect adjusted so edge landmarks are not cropped on a
 phone. Verified all nine scenes; demo reset to Divonne, normal, indoors, live.
 
+### CH-020 · 2026-12-20 · app · Weather House mantel redesign
+
+Kept the house scene and redesigned everything around it: a brass-and-bottle-green
+mantelpiece with bezelled Nixie tubes, engraved clock rail, date/location line,
+a new weather deck (big temperature, condition, feels/wind/rain/today metrics
+and five forecast tiles) and matching caption/footer styling. Added
+`Cache-Control: no-store` and new asset versioning to avoid a stale frozen tab.
+Verified clock seconds and weather poll live; all nine scenes and the door/couple
+still render.
+

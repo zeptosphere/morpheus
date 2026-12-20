@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17120e">
+<meta name="theme-color" content="#0f1512">
+<meta http-equiv="Cache-Control" content="no-store">
 <title>Zeptosphere · The Weather House</title>
-<link rel="stylesheet" href="style.css?v=20261220i">
+<link rel="stylesheet" href="style.css?v=20261220j">
 </head>
 <body class="phase-day wx-cloudy">
 <div class="ambient"></div>
@@ -23,36 +24,44 @@
 
 <main>
   <section class="mantel" aria-label="Clock and weather">
-    <div class="clock" aria-label="Local time">
-      <div class="tube"><span id="t-h1" class="digit">0</span><span class="tube-shine"></span></div>
-      <div class="tube"><span id="t-h2" class="digit">0</span><span class="tube-shine"></span></div>
-      <span class="colon" aria-hidden="true"><i></i><i></i></span>
-      <div class="tube"><span id="t-m1" class="digit">0</span><span class="tube-shine"></span></div>
-      <div class="tube"><span id="t-m2" class="digit">0</span><span class="tube-shine"></span></div>
-      <span class="colon" aria-hidden="true"><i></i><i></i></span>
-      <div class="tube"><span id="t-s1" class="digit">0</span><span class="tube-shine"></span></div>
-      <div class="tube"><span id="t-s2" class="digit">0</span><span class="tube-shine"></span></div>
-    </div>
-    <div class="under-clock">
-      <span id="date-line">—</span>
-      <span class="sep">·</span>
-      <select id="location-select" aria-label="Weather location" title="Choose weather location"></select>
-    </div>
-
-    <div class="weather" aria-live="polite">
-      <div class="current">
-        <div class="temp"><span id="w-temp">—</span><span class="deg">°C</span></div>
-        <div class="current-text">
-          <div id="w-condition" class="condition">Waiting for weather</div>
-          <div id="w-detail" class="detail">—</div>
+    <div class="clock-well">
+      <div class="clock-bezel">
+        <div class="clock" aria-label="Local time">
+          <div class="tube"><span id="t-h1" class="digit">0</span><span class="tube-shine"></span></div>
+          <div class="tube"><span id="t-h2" class="digit">0</span><span class="tube-shine"></span></div>
+          <span class="colon" aria-hidden="true"><i></i><i></i></span>
+          <div class="tube"><span id="t-m1" class="digit">0</span><span class="tube-shine"></span></div>
+          <div class="tube"><span id="t-m2" class="digit">0</span><span class="tube-shine"></span></div>
+          <span class="colon" aria-hidden="true"><i></i><i></i></span>
+          <div class="tube"><span id="t-s1" class="digit">0</span><span class="tube-shine"></span></div>
+          <div class="tube"><span id="t-s2" class="digit">0</span><span class="tube-shine"></span></div>
         </div>
       </div>
-      <div class="forecast" id="forecast" aria-label="Short-term forecast"></div>
-      <div class="freshness" id="freshness">—</div>
+      <div class="clock-rail" aria-hidden="true"></div>
+      <div class="under-clock">
+        <span id="date-line">—</span>
+        <span class="sep">·</span>
+        <select id="location-select" aria-label="Weather location" title="Choose weather location"></select>
+      </div>
+    </div>
+
+    <div class="weather-deck" aria-live="polite">
+      <div class="weather-now">
+        <div class="temp"><span id="w-temp">—</span><span class="deg">°C</span></div>
+        <div class="now-copy">
+          <div id="w-condition" class="condition">Waiting for weather</div>
+          <div id="w-detail" class="detail metrics">—</div>
+          <div id="freshness" class="freshness">—</div>
+        </div>
+      </div>
+      <div class="forecast-block">
+        <div class="forecast-head"><span>Next hours</span><span class="forecast-rule"></span></div>
+        <div class="forecast" id="forecast" aria-label="Short-term forecast"></div>
+      </div>
     </div>
   </section>
 
-  <section class="scene" aria-label="Alpine landscape with the little chalet">
+  <section class="scene" aria-label="The little house in its landscape">
     <div class="sky">
       <div class="stars" id="stars" aria-hidden="true"></div>
       <div class="celestial" id="celestial" aria-hidden="true">
@@ -90,8 +99,8 @@
   <span>Weather from Open-Meteo via <strong>Weather</strong> on m1 · House, Couple and Wardrobe on m2</span>
   <span id="foot-entity">—</span>
 </footer>
-<script src="config.js?v=20261220i"></script>
-<script src="scenes.js?v=20261220i"></script>
-<script src="app.js?v=20261220i"></script>
+<script src="config.js?v=20261220j"></script>
+<script src="scenes.js?v=20261220j"></script>
+<script src="app.js?v=20261220j"></script>
 </body>
 </html>

@@ -158,16 +158,21 @@ function renderWeather(w) {
   if (!available) condEl.textContent = 'Waiting for the first observation';
   else condEl.textContent = weather.condition || 'Weather';
 
-  const bits = [];
+  const metrics = [];
   if (weather.apparentTemperature !== null && weather.apparentTemperature !== undefined) {
-    bits.push('feels ' + Number(weather.apparentTemperature).toFixed(1) + '°');
+    metrics.push(['Feels like', Number(weather.apparentTemperature).toFixed(1) + '°']);
   }
-  if (weather.windSpeed !== null && weather.windSpeed !== undefined) bits.push('wind ' + Math.round(weather.windSpeed) + ' km/h');
-  if (weather.precipitation !== null && weather.precipitation !== undefined) bits.push('rain ' + Number(weather.precipitation).toFixed(1) + ' mm');
+  if (weather.windSpeed !== null && weather.windSpeed !== undefined) metrics.push(['Wind', Math.round(weather.windSpeed) + ' km/h']);
+  if (weather.precipitation !== null && weather.precipitation !== undefined) metrics.push(['Rain', Number(weather.precipitation).toFixed(1) + ' mm']);
   if (weather.todayHigh !== null && weather.todayHigh !== undefined && weather.todayLow !== null && weather.todayLow !== undefined) {
-    bits.push('H ' + Math.round(weather.todayHigh) + '° · L ' + Math.round(weather.todayLow) + '°');
+    metrics.push(['Today', Math.round(weather.todayHigh) + '° / ' + Math.round(weather.todayLow) + '°']);
   }
-  setText('w-detail', bits.join(' · ') || '—');
+  const detailEl = $('w-detail');
+  if (detailEl) {
+    detailEl.innerHTML = metrics.length
+      ? metrics.map(([label, value]) => '<span class="metric"><b>' + value + '</b><em>' + label + '</em></span>').join('')
+      : '<span class="metric"><b>—</b><em>waiting</em></span>';
+  }
 
   const forecast = $('forecast');
   forecast.innerHTML = '';
