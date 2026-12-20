@@ -598,3 +598,12 @@ Python has no root certificates; added `examples/inspect_m1.sh` / `inspect_m2.sh
 the server key over SSH and run `inspect_room.py`. Verified `inspect_room.py` through m1:
 5 messages, senders Fred 1 / Henk 4.
 
+### CH-012 · 2026-12-20 · experiment · autonomous entities across m1 and m2
+
+Ran the three-entity autonomous monitoring experiment live: DemoSensor + DemoAlarm on
+m1, DemoMonitor on m2, driven only by server-side scheduled hooks and SYM-01 static
+routes. Added m2 routes and hook permissions, m1 inbound targets/hook, and enabled
+m2's background scheduler. Result: sensor 18→28 over 25 s, alarm raised once at 24 °C,
+monitor completed with 8 observations and no failures, with no client running. Details:
+`docs/AUTONOMOUS-ENTITIES.md`.
+
