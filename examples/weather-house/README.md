@@ -94,11 +94,14 @@ MORPHEUS_URL=https://m2.zeptosphere.org ... python3 inspect_departures.py --limi
 
 ## Presentation layer
 
-The page is a brass-and-bottle-green mantelpiece: a bezelled six-tube Nixie
-clock over an engraved weather deck (temperature, condition, feels/wind/rain/today
-metrics and five forecast tiles) above the house scene, which is unchanged.
-Clock and weather are live (2 s entity poll, Nixie second hand); assets are
-versioned and `Cache-Control: no-store` is set so a stale tab cannot freeze them.
+The page is designed around the little house alone: the house scene is the full
+hero, with a small frosted weather badge on the landscape (temperature and
+condition), a quiet caption plaque beneath it (house, occupancy, outings), and an
+open almanac below: the air right now (feels like, wind, rain, today's high/low)
+and the next five hours. No Nixie clock: local place time sits small in the
+header beside the location selector and the live indicator. The scene is the
+only fixed design element; everything else is quiet furniture around it. Assets
+are versioned and `Cache-Control: no-store` is set so a stale tab cannot freeze it.
 
 `index.html`, `style.css`, `app.js` are static files mounted at
 `/srv/morpheus/m1/mounts/weather-house` (`m1` mount `weather-house`). The page:

@@ -140,6 +140,7 @@ def run(obj, params, save, load, delete):
         codes = hourly.get("weather_code") or []
         probs = hourly.get("precipitation_probability") or []
         cur_time = str(cur.get("time") or "")
+        obj["currentTime"] = cur_time
         if len(cur_time) >= 13 and "T" in cur_time:
             now_key = cur_time[:13] + ":00"
         else:
@@ -154,7 +155,7 @@ def run(obj, params, save, load, delete):
                     "condition": _condition(codes[i] if i < len(codes) else 0),
                     "precipitationProbability": probs[i] if i < len(probs) else None,
                 })
-            if len(forecast) >= 5:
+            if len(forecast) >= 6:
                 break
         obj["forecast"] = forecast
         daily = data.get("daily") or {}

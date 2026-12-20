@@ -690,3 +690,13 @@ and five forecast tiles) and matching caption/footer styling. Added
 Verified clock seconds and weather poll live; all nine scenes and the door/couple
 still render.
 
+### CH-021 · 2026-12-20 · app · Weather House designed around the little house
+
+Removed the Nixie clock entirely and redesigned the rest as if the only brief
+were the little house: full-width hero scene, a frosted weather badge on the
+landscape, a quiet house/outing plaque, an open almanac below (air-right-now
+metrics and next five hours), and a minimal header carrying location, date,
+live status and local place time. Weather's hook now records `currentTime` and
+keeps six forecast entries so "Next hours" begins at the next hour, not the
+past one. Scene and location adaptations unchanged.
+

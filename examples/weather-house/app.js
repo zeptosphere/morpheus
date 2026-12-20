@@ -42,22 +42,14 @@ function setText(id, value) {
 
 function tickClock() {
   const now = new Date();
-  const c = fmtClock(now);
-  const changed = state.lastSecond !== now.getSeconds();
-  for (const [id, digit] of Object.entries(c)) {
-    const el = $('t-' + id);
-    if (el && el.textContent !== digit) el.textContent = digit;
+  const dateEl = $('date-line');
+  if (dateEl) {
+    dateEl.textContent = now.toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    });
   }
-  if (changed) {
-    state.lastSecond = now.getSeconds();
-    for (const id of ['t-s1', 't-s2']) {
-      const el = $(id);
-      if (el) { el.classList.add('flicker'); setTimeout(() => el.classList.remove('flicker'), 90); }
-    }
-  }
-  $('date-line').textContent = now.toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
+  const timeEl = $('local-time');
+  if (timeEl) timeEl.textContent = placeClock(currentPlaceKey());
 
   const hour = placeHour(currentPlaceKey());
   let phase = 'night';
@@ -81,6 +73,24 @@ function tickClock() {
   }
   document.documentElement.style.setProperty('--orb-x', x.toFixed(1) + '%');
   document.documentElement.style.setProperty('--orb-y', y.toFixed(1) + '%');
+}
+
+function placeClock(key) {
+  const place = PLACES.find((p) => p.key === key);
+  const now = new Date();
+  if (!place || !place.tz) {
+    return now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: place.tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(now);
+    const h = (parts.find((p) => p.type === 'hour') || {}).value || '00';
+    const m = (parts.find((p) => p.type === 'minute') || {}).value || '00';
+    return h + ':' + m;
+  } catch (e) {
+    return now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  }
 }
 
 function placeHour(key) {
@@ -176,7 +186,13 @@ function renderWeather(w) {
 
   const forecast = $('forecast');
   forecast.innerHTML = '';
-  const items = Array.isArray(weather.forecast) ? weather.forecast.slice(0, 5) : [];
+  let items = Array.isArray(weather.forecast) ? weather.forecast : [];
+  const currentKey = weather.currentTime ? String(weather.currentTime).slice(0, 13) + ':00' : '';
+  if (currentKey) {
+    const future = items.filter((it) => String(it.time || '') > currentKey);
+    if (future.length) items = future;
+  }
+  items = items.slice(0, 5);
   for (const item of items) {
     const box = document.createElement('div');
     box.className = 'fc-item';
