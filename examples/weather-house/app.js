@@ -353,7 +353,7 @@ function renderHouse(house, couple) {
 
   if (h.lastSkipReason) {
     const el = $('house-state');
-    el.textContent = el.textContent + ' · skipped: ' + h.lastSkipReason;
+    el.textContent = el.textContent + ' · ' + h.lastSkipReason;
   }
   setText('foot-entity', 'House ' + String(h['@id'] || IDS.house).slice(-6) + ' · Weather ' + IDS.weather.slice(-6) + ' · refreshed ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
 }

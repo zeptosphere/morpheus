@@ -474,7 +474,7 @@ body.outside #door-panel { transform: scaleX(.2) skewY(-5deg); }
 }
 body.outside .couple {
   opacity: 1;
-  transform: translate(-54px, 28px) scale(1.35);
+  transform: translate(-70px, 32px) scale(1.6);
 }
 .figure .coat { fill: var(--lea-coat); }
 .figure-tomas .coat { fill: var(--tomas-coat); }

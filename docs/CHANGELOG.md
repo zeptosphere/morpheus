@@ -700,3 +700,15 @@ live status and local place time. Weather's hook now records `currentTime` and
 keeps six forecast entries so "Next hours" begins at the next hour, not the
 past one. Scene and location adaptations unchanged.
 
+### CH-022 · 2026-12-20 · app · Weather House: both figures, and staying in
+
+The House now checks the local weather and local hour before stepping out:
+quiet hours 22:00–07:00 (place local time from Weather.currentTime), and stays
+in for thunderstorms, heavy rain, heavy snow, wind ≥ 45 km/h or apparent
+temperature ≤ −8 / ≥ 33 °C. Reasons appear in the caption ("night — staying
+in", "thunderstorm — staying in", …); limits are House fields. The couple's
+two figures were overlapping because the step-bob CSS animation overrode
+Tomas's SVG translate; each figure is now wrapped, separated 30 units, and the
+outside scale rises to 1.6. Verified Bangkok 22:30 night skip, simulated
+thunderstorm skip, and both figures visible outdoors.
+

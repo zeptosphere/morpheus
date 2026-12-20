@@ -300,6 +300,54 @@ def _departure_id(house_id, count, epoch):
     hx = hx[0:12] + "4" + hx[13:16] + "8" + hx[17:32]
     return "urn:uuid:%s-%s-%s-%s-%s" % (hx[0:8], hx[8:12], hx[12:16], hx[16:20], hx[20:32])
 
+def _stay_in_reason(obj, weather):
+    if weather.get("available") is not True or weather.get("stale") is not False:
+        return "weather is stale — staying in"
+    ct = str(weather.get("currentTime") or "")
+    hour = None
+    if len(ct) >= 13 and ct[10:11] == "T":
+        try:
+            hour = int(ct[11:13])
+        except Exception:
+            hour = None
+    if hour is None:
+        hour = datetime_now().hour
+    start = int(obj.get("quietStartHour") if obj.get("quietStartHour") is not None else 22)
+    end = int(obj.get("quietEndHour") if obj.get("quietEndHour") is not None else 7)
+    if start > end:
+        quiet = hour >= start or hour < end
+    else:
+        quiet = start <= hour < end
+    if quiet:
+        return "night — staying in"
+    try:
+        code = int(weather.get("weatherCode") or 0)
+    except Exception:
+        code = 0
+    if code >= 95:
+        return "thunderstorm — staying in"
+    if code in (65, 67, 82):
+        return "heavy rain — staying in"
+    if code in (75, 77, 86):
+        return "heavy snow — staying in"
+    try:
+        wind = float(weather.get("windSpeed") or 0)
+    except Exception:
+        wind = 0.0
+    if wind >= float(obj.get("maxWindKmh") if obj.get("maxWindKmh") is not None else 45):
+        return "strong wind — staying in"
+    feel = weather.get("apparentTemperature")
+    if feel is not None:
+        try:
+            feel = float(feel)
+            if feel <= float(obj.get("minApparentTemperature") if obj.get("minApparentTemperature") is not None else -8):
+                return "bitter cold — staying in"
+            if feel >= float(obj.get("maxApparentTemperature") if obj.get("maxApparentTemperature") is not None else 33):
+                return "heat — staying in"
+        except Exception:
+            pass
+    return None
+
 def run(obj, params, save, load, delete):
     now = datetime_now()
     iso = now.isoformat()
@@ -348,6 +396,27 @@ def run(obj, params, save, load, delete):
 
     next_epoch = float(obj.get("nextDepartureEpoch") or 0)
     if next_epoch and epoch < next_epoch:
+        return
+
+    # Check the place's own weather and local time before stepping out.
+    try:
+        weather_now = entity.get(obj["weather"])
+    except Exception as exc:
+        obj["skippedCount"] = int(obj.get("skippedCount") or 0) + 1
+        obj["lastSkipReason"] = "weather unavailable — staying in"
+        obj["lastError"] = str(exc)[:300]
+        obj["nextDepartureEpoch"] = epoch + interval
+        save(obj)
+        return
+    if not isinstance(weather_now, dict):
+        weather_now = {}
+    stay_reason = _stay_in_reason(obj, weather_now)
+    if stay_reason:
+        obj["skippedCount"] = int(obj.get("skippedCount") or 0) + 1
+        obj["lastSkipReason"] = stay_reason
+        obj["lastError"] = stay_reason
+        obj["nextDepartureEpoch"] = epoch + interval
+        save(obj)
         return
 
     # One scheduler thread, but persist 'leaving' before the remote call so a
@@ -547,6 +616,9 @@ def documents(ids, accelerated=False):
         "departureIntervalSeconds": 20 if accelerated else 300,
         "outingDurationSeconds": 10 if accelerated else 75,
         "departureCount": 0, "skippedCount": 0,
+        "quietStartHour": 22, "quietEndHour": 7,
+        "maxWindKmh": 45, "minApparentTemperature": -8, "maxApparentTemperature": 33,
+        "outdoorPolicy": "daylight and fair weather; in by 22:00, out after 07:00",
         "lastDepartureAt": None, "lastReturnedAt": None,
         "currentDepartureId": None,
         "nextDepartureEpoch": 0, "returnAtEpoch": 0, "leavingAtEpoch": 0,

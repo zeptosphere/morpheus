@@ -39,7 +39,7 @@
   </defs>`;
 
   const COUPLE = `
-    <g class="figure figure-lea">
+    <g class="figure-wrap"><g class="figure figure-lea">
       <ellipse cx="0" cy="29" rx="13" ry="4" fill="#1d2429" opacity=".25"/>
       <path class="coat" d="M-10 6 C-11 -6 -7 -14 0 -14 C7 -14 11 -6 10 6 L8 22 L-8 22 Z"/>
       <circle class="head" cx="0" cy="-20" r="7"/>
@@ -48,8 +48,8 @@
       <rect class="leg l2" x="2" y="21" width="4" height="11" rx="2"/>
       <g class="umbrella"><path d="M0 14 L0 -34" stroke="#3b3b3b" stroke-width="2"/><path d="M-18 -30 C-14 -46 14 -46 18 -30 Z" fill="#c4513f"/></g>
       <g class="sunglasses"><rect x="-6" y="-22" width="12" height="4" rx="2" fill="#1c1d21"/></g>
-    </g>
-    <g class="figure figure-tomas" transform="translate(19, 0)">
+    </g></g>
+    <g class="figure-wrap" transform="translate(30, 0)"><g class="figure figure-tomas">
       <ellipse cx="0" cy="29" rx="13" ry="4" fill="#1d2429" opacity=".25"/>
       <path class="coat" d="M-11 6 C-12 -6 -8 -14 0 -14 C8 -14 12 -6 11 6 L9 22 L-9 22 Z"/>
       <circle class="head" cx="0" cy="-20" r="7"/>
@@ -58,7 +58,8 @@
       <rect class="leg l2" x="2" y="21" width="4" height="11" rx="2"/>
       <g class="umbrella"><path d="M0 14 L0 -34" stroke="#3b3b3b" stroke-width="2"/><path d="M-18 -30 C-14 -46 14 -46 18 -30 Z" fill="#394d66"/></g>
       <g class="sunglasses"><rect x="-6" y="-22" width="12" height="4" rx="2" fill="#1c1d21"/></g>
-    </g>`;
+    </g></g>
+  `;
 
   const DOOR = `
     <rect x="626" y="354" width="50" height="78" rx="3" fill="#2b1c14"/>
