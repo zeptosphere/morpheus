@@ -192,7 +192,7 @@ def create_app(config: Config = None) -> Flask:
     validator = SchemaValidator(config.schema_path, strict=config.strict_schemas)
     auth, auth_mode = build_auth(config)
     sym = SymService(getattr(config, "sym", None) or {},
-                     state_path=os.path.join(config.storage_path, "sym-02.json"),
+                     state_path=os.path.join(config.storage_path, "sym-02.db"),
                      storage=storage)
     if sym.enabled:
         for _peer in sym.peers.values():
@@ -478,7 +478,8 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if not PASSWORD:
             return None
         path = request.path
-        if path in ("/sym/v1/operations", "/sym/v2/operations", "/sym/v2/introductions"):
+        if path in ("/sym/v1/operations", "/sym/v2/operations", "/sym/v2/introductions",
+                        "/sym/v2/verify"):
             return None
         if path in OPEN_PATHS or path.startswith("/static/"):
             return None
@@ -494,7 +495,9 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if not (observation.enabled and observation.config["requireActor"]):
             return None
         path = request.path
-        if path in OPEN_PATHS or path.startswith("/static/") or path == "/sym/v1/operations":
+        if path in OPEN_PATHS or path.startswith("/static/") or path in (
+                "/sym/v1/operations", "/sym/v2/operations", "/sym/v2/introductions",
+                "/sym/v2/verify"):
             return None
         if normalise_actor(request.headers.get("X-Actor")):
             return None
@@ -1377,6 +1380,113 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         sym.log.info("sym introductions inbound request=%s from=%s count=%d status=%s admitted=%s",
                      request_id, peer.id, len(data["introductions"]), http_status, ok)
         return reply(http_status, results)
+
+    @app.route("/sym/v2/introduce", methods=["POST"])
+    def sym_v2_introduce():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        if not _authorised():
+            return jsonify({"msg": "introduction requires the local owner credential"}), 401
+        data = request.get_json(force=True, silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"msg": "expected a JSON object"}), 400
+        allowed = {"entityId", "authorityId", "id", "authority"}
+        unknown = set(data) - allowed
+        if unknown:
+            return jsonify({"msg": "unknown fields: %s" % ", ".join(sorted(unknown))}), 400
+        if ("entityId" in data and "id" in data) or ("authorityId" in data and "authority" in data):
+            return jsonify({"msg": "give each identifier once"}), 400
+        entity_id = data.get("entityId", data.get("id"))
+        authority_id = data.get("authorityId", data.get("authority"))
+        try:
+            result = sym_admission.introduce_entity(sym, storage, entity_id, authority_id,
+                                                    caller="operator")
+        except SymError as exc:
+            return jsonify(exc.body()), exc.status
+        return jsonify(result), 200
+
+    @app.route("/sym/v2/verify", methods=["POST"])
+    def sym_v2_verify():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        raw = request.get_data(cache=False)
+        if len(raw) > sym.max_request_bytes:
+            return jsonify({"msg": "request too large", "code": "SYM_PROTOCOL_ERROR"}), 413
+        peer = sym.authenticate_inbound(request.headers.get("Authorization"))
+        if peer is None:
+            return jsonify({"msg": "invalid peer credential"}), 401
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid JSON",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if not isinstance(data, dict):
+            return jsonify({"msg": "malformed envelope", "code": "SYM_PROTOCOL_ERROR"}), 400
+        request_id = data.get("requestId") if isinstance(data.get("requestId"), str) else None
+
+        def reply(status, body):
+            return jsonify({"protocol": "sym/2", "requestId": request_id or new_uuid(),
+                            "status": int(status), "body": body}), int(status)
+
+        if set(data) != {"protocol", "requestId", "from", "to", "entityId", "authorityId"}:
+            return reply(400, {"msg": "malformed verification envelope: wrong fields",
+                               "code": "SYM_PROTOCOL_ERROR"})
+        if data.get("protocol") != "sym/2":
+            return reply(400, {"msg": "unsupported protocol", "code": "SYM_PROTOCOL_ERROR"})
+        for name in ("requestId", "from", "to", "authorityId"):
+            if not sym_service_is_uuid(data.get(name)):
+                return reply(400, {"msg": "invalid %s" % name, "code": "SYM_PROTOCOL_ERROR"})
+        if not peer.supports_v2:
+            return reply(403, {"msg": "peer is not configured for SYM-02", "code": "SYM_FORBIDDEN"})
+        if str(uuid.UUID(data["from"])) != peer.id:
+            return reply(400, {"msg": "envelope sender does not match peer",
+                               "code": "SYM_PROTOCOL_ERROR"})
+        if str(uuid.UUID(data["to"])) != sym.server_id:
+            return reply(400, {"msg": "envelope recipient does not match this server",
+                               "code": "SYM_PROTOCOL_ERROR"})
+        entity_id = data.get("entityId")
+        if not isinstance(entity_id, str) or not entity_id or ":" not in entity_id or len(entity_id) > 2048:
+            return reply(400, {"msg": "invalid entityId", "code": "SYM_PROTOCOL_ERROR"})
+        claimed = str(uuid.UUID(data["authorityId"]))
+        if claimed != sym.server_id:
+            return reply(409, {"msg": "claimed authority does not match this server",
+                               "code": "SYM_AUTHORITY_MISMATCH"})
+        obj = storage.load(entity_id)
+        if obj is None:
+            return reply(404, {"msg": "Not Found", "code": "SYM_NOT_FOUND"})
+        if sym.authority_of(entity_id) is not None:
+            return reply(409, {"msg": "entity %s exists locally and is also routed to a peer"
+                                    % entity_id, "code": "SYM_ROUTE_CONFLICT"})
+        sym.log.info("sym verify inbound request=%s from=%s to=%s entity=%s status=200",
+                     request_id, peer.id, sym.server_id, entity_id)
+        return reply(200, {"verified": True, "entityId": entity_id,
+                           "authorityId": sym.server_id})
+
+    @app.route("/sym/v2/forget", methods=["POST"])
+    def sym_v2_forget():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        if not _authorised():
+            return jsonify({"msg": "forget requires the local owner credential"}), 401
+        data = request.get_json(force=True, silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"msg": "expected a JSON object"}), 400
+        allowed = {"entityId", "authorityId", "kind", "scopeId", "state"}
+        unknown = set(data) - allowed
+        if unknown:
+            return jsonify({"msg": "unknown fields: %s" % ", ".join(sorted(unknown))}), 400
+        if not data:
+            return jsonify({"msg": "give at least one route filter"}), 400
+        filters = dict(data)
+        if "authorityId" in filters and isinstance(filters["authorityId"], str):
+            if not sym_service_is_uuid(filters["authorityId"]):
+                return jsonify({"msg": "authorityId must be a UUID"}), 400
+            filters["authorityId"] = str(uuid.UUID(filters["authorityId"]))
+        try:
+            removed = sym_admission.forget_routes(sym, **filters)
+        except SymError as exc:
+            return jsonify(exc.body()), exc.status
+        return jsonify({"removed": removed}), 200
 
     @app.route("/sym/v2/invitations", methods=["POST"])
     def sym_v2_invitations():

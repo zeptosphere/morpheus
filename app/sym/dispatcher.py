@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from . import admission
+from .dynamic import GENERIC_KIND
 from .errors import SymError
 
 logger = logging.getLogger("morpheus.sym")
@@ -84,6 +85,14 @@ class Dispatcher:
         if authority:
             return self._remote(authority, ref, "invoke", {"hook": hook, "params": params}, ctx)
         return 404, {"msg": "Not Found", "@id": ref}
+
+    def dispatch_introduce(self, entity_id, authority_id, ctx):
+        """Resolve an entity reference at its authority and persist the route (SYM-02 R2)."""
+        if ctx.inbound:
+            raise SymError(400, "SYM_UNSUPPORTED",
+                           "nested remote forwarding is not supported")
+        return admission.introduce_entity(self.sym, self.storage, entity_id, authority_id,
+                                          caller=ctx.principal)
 
     def dispatch_create(self, payload, policy, ctx):
         """Additive local-only governed creation (GRAPHE-01); not a SYM wire opcode.
@@ -161,13 +170,23 @@ class Dispatcher:
                                      envelope.get("traceId"), peer.id)
             return status, body
 
-        # Dynamic SYM-02 route: independently checked local grant and sym/2 exchange.
+        # Dynamic SYM-02 route: resolution is persisted; peer policy and the
+        # authority's entity authorization still decide whether this operation is allowed.
         if not peer.supports_v2:
             raise SymError(403, "SYM_FORBIDDEN",
                            "peer %s is not configured for SYM-02" % authority)
-        grant = self.sym.check_outbound_grant(authority, target, operation, hook, ctx.principal)
-        envelope = self.sym.build_envelope_v2(authority, target, operation, args,
-                                              ctx.trace_id, grant["grantId"])
+        dynamic_rec = self.sym.dynamic_route(target)
+        if dynamic_rec is not None and dynamic_rec.get("kind") == GENERIC_KIND:
+            if not peer.allows_outbound(ctx.principal, target, operation, hook):
+                raise SymError(403, "SYM_FORBIDDEN",
+                               "principal %s may not use the peer mapping for %s on %s"
+                               % (ctx.principal, operation, target))
+            envelope = self.sym.build_envelope_v2(authority, target, operation, args,
+                                                  ctx.trace_id)
+        else:
+            grant = self.sym.check_outbound_grant(authority, target, operation, hook, ctx.principal)
+            envelope = self.sym.build_envelope_v2(authority, target, operation, args,
+                                                  ctx.trace_id, grant["grantId"])
         try:
             status, body, introductions = self.sym.exchange_v2(peer, envelope)
         except SymError:

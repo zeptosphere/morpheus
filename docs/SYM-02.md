@@ -1,5 +1,12 @@
 # SYM-02 — Dynamic entity introduction and resolution: implementation report
 
+> **Revision 2 is current.** This page is the original SYM-02 Messenger/protocol implementation
+> report, kept as history. Generic verified entity introductions, separate resolution and
+> authorization, wildcard or exact peer policies, managed route removal and SQLite routing
+> storage are specified in [SYM-02-REV2.md](SYM-02-REV2.md) and recorded in
+> [SYM-02-REV2-REPORT.md](SYM-02-REV2-REPORT.md). Existing Messenger routes continue to work.
+
+
 **20 December 2026 · experimental implementation candidate on branch `sym-02` (from `sym-01`
 `b82a4c0`) · `docs/SPEC.md` remains SPEC-5 and is not amended**
 

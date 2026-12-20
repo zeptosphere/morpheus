@@ -734,3 +734,17 @@ it colours the figures for nightwear. Verified: Bangkok 22:30 thunderstorm →
 nightwear + raincoats/umbrellas + scarves; Saint-Jean simulated thunderstorm →
 House departed (outing 6) with jackets, raincoats and scarves.
 
+
+### CH-025 · 2026-12-20 · SYM-02 Revision 2 · generic verified entity introductions
+
+Generalised SYM-02 beyond Messenger: `POST /sym/v2/introduce` verifies an `{entityId,
+authorityId}` reference through an authenticated `POST /sym/v2/verify` at the configured
+authority, checks local/static/route conflicts and capacity, and persists a generic resolution
+route (`kind: "entity"`) without creating a grant. Peer `inbound`/`outbound` policies may now
+use `targets: ["*"]` (or exact lists) so new relationships need no per-ID server config, while
+resolution, peer policy and entity ACL remain separate checks; `POST /sym/v2/forget` removes
+routes independently of grants. Routes/grants moved to indexed SQLite (`sym-02.db`) with
+automatic migration of legacy `sym-02.json`. Added SDK `EntitySpace.introduce`, hook
+`entity.introduce`, `examples/sym02_rev2_two_server.py`, `tests/test_sym02_revision2.py`, the
+specification `docs/SYM-02-REV2.md` and report `docs/SYM-02-REV2-REPORT.md`. Existing SYM-01 and
+Messenger tests unchanged; full suite 244 passed.

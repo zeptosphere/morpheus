@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -17,6 +18,7 @@ from .errors import SymConfigError, SymError
 
 PROTOCOL2 = "sym/2"
 KINDS = ("room-invitation", "room-message")
+GENERIC_KIND = "entity"
 OPERATIONS = ("get", "patch", "invoke")
 MESSENGER_HOOKS = ("listMessages", "sendMessage")
 
@@ -242,98 +244,212 @@ class DynamicConfig:
 
 
 class GrantStore:
-    """Persistent dynamic routes and grants, separate from application objects.
+    """Persistent SYM-02 resolution routes and grants in indexed SQLite tables.
 
-    Both sides persist a grant record: the authority keeps the inbound grant it
-    issued; the recipient keeps the outbound grant it admitted.  Route records hold
-    only IDs and lifecycle metadata — no endpoints, no content, no secrets.
+    Routes and grants live in separate tables and are never written from entity
+    content.  The database is local to this server; records contain only IDs and
+    lifecycle metadata — no endpoints, content or secrets.  A legacy
+    ``sym-02.json`` beside a new ``sym-02.db`` is migrated once.
     """
+
+    _ROUTE_FIELDS = ("entityId", "authorityId", "kind", "scopeId", "source", "state",
+                     "introducedAt", "expiresAt", "grantId", "lastVerifiedAt")
+    _GRANT_FIELDS = ("grantId", "entityId", "authorityId", "recipientServerId",
+                     "operations", "hooks", "scopeId", "expiresAt", "issuedAt",
+                     "state", "kind", "revokedAt")
 
     def __init__(self, path=None):
         self.path = path
         self._lock = threading.RLock()
-        self.routes = {}
-        self.grants = {}
-        if path and os.path.exists(path):
-            self._load()
-        if path:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
+        if not path:
+            self._conn = sqlite3.connect(":memory:", check_same_thread=False)
+        else:
+            parent = os.path.dirname(os.path.abspath(path))
+            os.makedirs(parent, exist_ok=True)
+            self._conn = sqlite3.connect(path, check_same_thread=False)
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn.row_factory = sqlite3.Row
+        self._init_schema()
+        if path and self._is_empty():
+            self._migrate_legacy_json()
 
-    def _load(self):
-        try:
-            with open(self.path, "r", encoding="utf-8") as fh:
-                data = json.load(fh)
-            if not isinstance(data, dict) or data.get("version") != 1:
-                raise ValueError("unsupported sym-02 state version")
-            routes = data.get("routes")
-            grants = data.get("grants")
-            if not isinstance(routes, dict) or not isinstance(grants, dict):
-                raise ValueError("sym-02 state is malformed")
-            self.routes = routes
-            self.grants = grants
-        except Exception as exc:
-            raise SymConfigError("cannot read SYM-02 state at %s: %s" % (self.path, exc))
+    def _init_schema(self):
+        with self._lock, self._conn:
+            self._conn.execute("""CREATE TABLE IF NOT EXISTS routes (
+                entity_id TEXT PRIMARY KEY,
+                authority_id TEXT NOT NULL,
+                kind TEXT,
+                scope_id TEXT,
+                source TEXT,
+                state TEXT NOT NULL DEFAULT 'active',
+                introduced_at TEXT,
+                expires_at TEXT,
+                grant_id TEXT,
+                last_verified_at TEXT
+            )""")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_routes_authority ON routes(authority_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_routes_scope ON routes(scope_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_routes_state ON routes(state)")
+            self._conn.execute("""CREATE TABLE IF NOT EXISTS grants (
+                grant_id TEXT PRIMARY KEY,
+                entity_id TEXT NOT NULL,
+                authority_id TEXT,
+                recipient_server_id TEXT,
+                operations TEXT NOT NULL DEFAULT '[]',
+                hooks TEXT NOT NULL DEFAULT '[]',
+                scope_id TEXT,
+                expires_at TEXT,
+                issued_at TEXT,
+                state TEXT,
+                kind TEXT,
+                revoked_at TEXT
+            )""")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_grants_entity ON grants(entity_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_grants_authority_recipient "
+                               "ON grants(authority_id, recipient_server_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_grants_scope ON grants(scope_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_grants_state ON grants(state)")
 
-    def _save(self):
-        if not self.path:
+    def _is_empty(self):
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT (SELECT COUNT(*) FROM routes) + (SELECT COUNT(*) FROM grants)").fetchone()
+            return int(row[0]) == 0
+
+    def _migrate_legacy_json(self):
+        if not isinstance(self.path, str) or not self.path.endswith(".db"):
             return
-        tmp = "%s.%d.%s.tmp" % (self.path, os.getpid(), uuid.uuid4().hex[:8])
-        data = {"version": 1, "routes": self.routes, "grants": self.grants}
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, indent=2, ensure_ascii=False, sort_keys=True)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, self.path)
+        legacy = self.path[:-3] + ".json"
+        if not os.path.exists(legacy):
+            return
+        try:
+            with open(legacy, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict) and data.get("version") == 1 \
+                    and isinstance(data.get("routes"), dict) and isinstance(data.get("grants"), dict):
+                with self._lock, self._conn:
+                    for rec in data["routes"].values():
+                        self._insert_route(rec)
+                    for rec in data["grants"].values():
+                        self._insert_grant(rec)
+                try:
+                    os.replace(legacy, legacy + ".migrated")
+                except OSError:
+                    pass
+        except Exception as exc:
+            raise SymConfigError("cannot migrate legacy SYM-02 state %s: %s" % (legacy, exc))
+
+    @staticmethod
+    def _route_dict(row):
+        return {k: row[col] for k, col in zip(GrantStore._ROUTE_FIELDS, (
+            "entity_id", "authority_id", "kind", "scope_id", "source", "state",
+            "introduced_at", "expires_at", "grant_id", "last_verified_at"))}
+
+    @staticmethod
+    def _grant_dict(row):
+        rec = {k: row[col] for k, col in zip(GrantStore._GRANT_FIELDS, (
+            "grant_id", "entity_id", "authority_id", "recipient_server_id",
+            "operations", "hooks", "scope_id", "expires_at", "issued_at",
+            "state", "kind", "revoked_at"))}
+        for key in ("operations", "hooks"):
+            try:
+                rec[key] = json.loads(rec[key] or "[]")
+            except Exception:
+                rec[key] = []
+        return rec
+
+    def _insert_route(self, rec):
+        self._conn.execute(
+            "INSERT OR REPLACE INTO routes (entity_id, authority_id, kind, scope_id, source, "
+            "state, introduced_at, expires_at, grant_id, last_verified_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (rec.get("entityId"), rec.get("authorityId"), rec.get("kind"), rec.get("scopeId"),
+             rec.get("source"), rec.get("state", "active"), rec.get("introducedAt"),
+             rec.get("expiresAt"), rec.get("grantId"), rec.get("lastVerifiedAt")))
+
+    def _insert_grant(self, rec):
+        self._conn.execute(
+            "INSERT OR REPLACE INTO grants (grant_id, entity_id, authority_id, "
+            "recipient_server_id, operations, hooks, scope_id, expires_at, issued_at, "
+            "state, kind, revoked_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (rec.get("grantId"), rec.get("entityId"), rec.get("authorityId"),
+             rec.get("recipientServerId"), json.dumps(rec.get("operations") or []),
+             json.dumps(rec.get("hooks") or []), rec.get("scopeId"), rec.get("expiresAt"),
+             rec.get("issuedAt"), rec.get("state"), rec.get("kind"), rec.get("revokedAt")))
 
     def route(self, entity_id):
+        if not isinstance(entity_id, str):
+            return None
         with self._lock:
-            rec = self.routes.get(entity_id)
-            return dict(rec) if rec else None
+            row = self._conn.execute("SELECT * FROM routes WHERE entity_id = ?", (entity_id,)).fetchone()
+            return self._route_dict(row) if row else None
+
+    def routes(self):
+        with self._lock:
+            return [self._route_dict(r) for r in
+                    self._conn.execute("SELECT * FROM routes ORDER BY entity_id").fetchall()]
 
     def grant(self, grant_id):
+        if not isinstance(grant_id, str):
+            return None
         with self._lock:
-            rec = self.grants.get(grant_id)
-            return dict(rec) if rec else None
+            row = self._conn.execute("SELECT * FROM grants WHERE grant_id = ?", (grant_id,)).fetchone()
+            return self._grant_dict(row) if row else None
 
     def grants_for(self, **filters):
+        columns = {"grantId": "grant_id", "entityId": "entity_id", "authorityId": "authority_id",
+                   "recipientServerId": "recipient_server_id", "scopeId": "scope_id",
+                   "kind": "kind", "state": "state"}
+        where, values = [], []
+        for key, value in filters.items():
+            if key not in columns:
+                raise ValueError("unknown grant filter: %s" % key)
+            where.append(columns[key] + " = ?")
+            values.append(value)
+        query = "SELECT * FROM grants"
+        if where:
+            query += " WHERE " + " AND ".join(where)
         with self._lock:
-            out = []
-            for rec in self.grants.values():
-                if all(rec.get(k) == v for k, v in filters.items()):
-                    out.append(dict(rec))
-            return out
+            return [self._grant_dict(r) for r in self._conn.execute(query, values).fetchall()]
 
     def route_count(self):
         with self._lock:
-            return len(self.routes)
+            return int(self._conn.execute("SELECT COUNT(*) FROM routes").fetchone()[0])
+
+    def authority_route_count(self, authority_id):
+        with self._lock:
+            return int(self._conn.execute(
+                "SELECT COUNT(*) FROM routes WHERE authority_id = ?", (authority_id,)).fetchone()[0])
 
     def scope_route_count(self, scope_id):
         with self._lock:
-            return sum(1 for r in self.routes.values() if r.get("scopeId") == scope_id)
+            return int(self._conn.execute(
+                "SELECT COUNT(*) FROM routes WHERE scope_id = ?", (scope_id,)).fetchone()[0])
 
     def scope_grant_count(self, scope_id):
         with self._lock:
-            return sum(1 for g in self.grants.values()
-                       if g.get("scopeId") == scope_id and g.get("state") != "revoked")
+            return int(self._conn.execute(
+                "SELECT COUNT(*) FROM grants WHERE scope_id = ? AND state != 'revoked'",
+                (scope_id,)).fetchone()[0])
 
     def put_route(self, rec):
         with self._lock:
-            existing = self.routes.get(rec["entityId"])
+            existing = self.route(rec["entityId"])
             if existing is not None:
-                # Same authority and same scope is idempotent; anything else is a conflict.
                 if (existing.get("authorityId") == rec.get("authorityId")
                         and existing.get("scopeId") == rec.get("scopeId")
                         and existing.get("kind") == rec.get("kind")):
                     return dict(existing), False
                 raise SymError(409, "SYM_ROUTE_CONFLICT",
                                "entity %s already has a route to another authority" % rec["entityId"])
-            self.routes[rec["entityId"]] = rec
-            self._save()
-            return dict(rec), True
+            with self._conn:
+                self._insert_route(rec)
+            return dict(self.route(rec["entityId"])), True
 
     def put_grant(self, rec):
         with self._lock:
-            existing = self.grants.get(rec["grantId"])
+            existing = self.grant(rec["grantId"])
             if existing is not None:
                 keys = ("grantId", "entityId", "authorityId", "recipientServerId",
                         "operations", "hooks", "scopeId", "expiresAt", "kind", "state")
@@ -345,9 +461,9 @@ class GrantStore:
                                    "grant %s was revoked and cannot be revived" % rec["grantId"])
                 raise SymError(409, "SYM_INTRODUCTION_REJECTED",
                                "grant %s was replayed with inconsistent content" % rec["grantId"])
-            self.grants[rec["grantId"]] = rec
-            self._save()
-            return dict(rec), True
+            with self._conn:
+                self._insert_grant(rec)
+            return dict(self.grant(rec["grantId"])), True
 
     def commit_batch(self, route_records=None, grant_records=None):
         """Validate and commit a whole batch atomically under one lock.
@@ -361,7 +477,7 @@ class GrantStore:
             new_routes = {}
             for rec in route_records:
                 eid = rec["entityId"]
-                existing = self.routes.get(eid) or new_routes.get(eid)
+                existing = self.route(eid) or new_routes.get(eid)
                 if existing is not None:
                     if (existing.get("authorityId") == rec.get("authorityId")
                             and existing.get("scopeId") == rec.get("scopeId")
@@ -373,7 +489,7 @@ class GrantStore:
             new_grants = {}
             for rec in grant_records:
                 gid = rec["grantId"]
-                existing = self.grants.get(gid) or new_grants.get(gid)
+                existing = self.grant(gid) or new_grants.get(gid)
                 if existing is not None:
                     keys = ("grantId", "entityId", "authorityId", "recipientServerId",
                             "operations", "hooks", "scopeId", "expiresAt", "kind")
@@ -386,40 +502,81 @@ class GrantStore:
                                    "grant %s was replayed with inconsistent content" % gid)
                 new_grants[gid] = rec
             if new_routes or new_grants:
-                self.routes.update(new_routes)
-                self.grants.update(new_grants)
                 try:
-                    self._save()
+                    with self._conn:
+                        for rec in new_routes.values():
+                            self._insert_route(rec)
+                        for rec in new_grants.values():
+                            self._insert_grant(rec)
                 except Exception:
-                    for eid in new_routes:
-                        self.routes.pop(eid, None)
-                    for gid in new_grants:
-                        self.grants.pop(gid, None)
                     raise
             return len(new_routes), len(new_grants)
 
     def revoke_grant(self, grant_id, now=None):
         with self._lock:
-            rec = self.grants.get(grant_id)
+            rec = self.grant(grant_id)
             if rec is None:
                 return None
             if rec.get("state") != "revoked":
-                rec["state"] = "revoked"
-                rec["revokedAt"] = iso_utc(now)
-                self._save()
-            return dict(rec)
+                with self._conn:
+                    self._conn.execute(
+                        "UPDATE grants SET state = 'revoked', revoked_at = ? WHERE grant_id = ?",
+                        (iso_utc(now), grant_id))
+                rec = self.grant(grant_id)
+            return rec
 
     def revoke_where(self, now=None, **filters):
-        changed = []
+        columns = {"grantId": "grant_id", "entityId": "entity_id", "authorityId": "authority_id",
+                   "recipientServerId": "recipient_server_id", "scopeId": "scope_id",
+                   "kind": "kind", "state": "state"}
+        where, values = [], []
+        for key, value in filters.items():
+            if key not in columns:
+                raise ValueError("unknown grant filter: %s" % key)
+            where.append(columns[key] + " = ?")
+            values.append(value)
+        if not where:
+            return []
         with self._lock:
-            for rec in self.grants.values():
-                if all(rec.get(k) == v for k, v in filters.items()) and rec.get("state") != "revoked":
-                    rec["state"] = "revoked"
-                    rec["revokedAt"] = iso_utc(now)
-                    changed.append(rec["grantId"])
+            rows = self._conn.execute(
+                "SELECT grant_id FROM grants WHERE " + " AND ".join(where) +
+                " AND COALESCE(state, '') != 'revoked'", values).fetchall()
+            changed = [r["grant_id"] for r in rows]
             if changed:
-                self._save()
-        return changed
+                with self._conn:
+                    self._conn.execute(
+                        "UPDATE grants SET state = 'revoked', revoked_at = ? WHERE " +
+                        " AND ".join(where) + " AND COALESCE(state, '') != 'revoked'",
+                        [iso_utc(now)] + values)
+            return changed
+
+    def remove_routes(self, **filters):
+        """Remove resolution records matching filters; permissions/grants are untouched."""
+        columns = {"entityId": "entity_id", "authorityId": "authority_id",
+                   "kind": "kind", "scopeId": "scope_id", "state": "state"}
+        where, values = [], []
+        for key, value in filters.items():
+            if key not in columns:
+                raise ValueError("unknown route filter: %s" % key)
+            where.append(columns[key] + " = ?")
+            values.append(value)
+        if not where:
+            raise ValueError("at least one route filter is required")
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT entity_id FROM routes WHERE " + " AND ".join(where), values).fetchall()
+            removed = [r["entity_id"] for r in rows]
+            if removed:
+                with self._conn:
+                    self._conn.execute("DELETE FROM routes WHERE " + " AND ".join(where), values)
+            return removed
+
+    def close(self):
+        with self._lock:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
 
 
 def new_grant_id():

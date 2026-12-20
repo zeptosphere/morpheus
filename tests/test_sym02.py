@@ -22,10 +22,36 @@ def object_file(data_dir, oid):
 
 
 def read_state(data_dir):
-    path = pathlib.Path(data_dir, "sym-02.json")
+    import sqlite3
+    path = pathlib.Path(data_dir, "sym-02.db")
     if not path.exists():
         return {"routes": {}, "grants": {}}
-    return json.loads(path.read_text())
+    conn = sqlite3.connect(str(path))
+    conn.row_factory = sqlite3.Row
+    try:
+        routes = {}
+        for row in conn.execute("SELECT * FROM routes"):
+            routes[row["entity_id"]] = {
+                "entityId": row["entity_id"], "authorityId": row["authority_id"],
+                "kind": row["kind"], "scopeId": row["scope_id"], "source": row["source"],
+                "state": row["state"], "introducedAt": row["introduced_at"],
+                "expiresAt": row["expires_at"], "grantId": row["grant_id"],
+                "lastVerifiedAt": row["last_verified_at"],
+            }
+        grants = {}
+        for row in conn.execute("SELECT * FROM grants"):
+            grants[row["grant_id"]] = {
+                "grantId": row["grant_id"], "entityId": row["entity_id"],
+                "authorityId": row["authority_id"], "recipientServerId": row["recipient_server_id"],
+                "operations": json.loads(row["operations"] or "[]"),
+                "hooks": json.loads(row["hooks"] or "[]"),
+                "scopeId": row["scope_id"], "expiresAt": row["expires_at"],
+                "issuedAt": row["issued_at"], "state": row["state"],
+                "kind": row["kind"], "revokedAt": row["revoked_at"],
+            }
+        return {"routes": routes, "grants": grants}
+    finally:
+        conn.close()
 
 
 class DynPair:

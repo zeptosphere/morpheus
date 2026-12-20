@@ -92,13 +92,19 @@ def _policy(value, label, outbound=False) -> dict:
     for op in policy["operations"]:
         if op not in OPERATIONS:
             raise SymConfigError("%s.operations: unsupported operation %r" % (label, op))
+    for target in policy["targets"]:
+        if target != "*" and ":" not in target:
+            raise SymConfigError("%s.targets must contain exact entity IDs or \"*\"" % label)
+    if "*" in policy["targets"] and len(policy["targets"]) > 1:
+        raise SymConfigError("%s.targets must use either \"*\" alone or exact entity IDs" % label)
     if outbound:
         policy["callers"] = _str_list(value.get("callers"), "%s.callers" % label)
     return policy
 
 
 def _scope_allows(policy: dict, target: str, operation: str, hook=None) -> bool:
-    if target not in policy.get("targets", []):
+    targets = policy.get("targets", [])
+    if target not in targets and "*" not in targets:
         return False
     if operation not in policy.get("operations", []):
         return False
@@ -727,6 +733,76 @@ class SymService:
             operation, error.status if error else None, duration_ms,
             error.code if error else None)
         raise error
+
+    def build_verify_envelope(self, authority_id, entity_id):
+        return {
+            "protocol": PROTOCOL2,
+            "requestId": new_uuid(),
+            "from": self.server_id,
+            "to": authority_id,
+            "entityId": entity_id,
+            "authorityId": authority_id,
+        }
+
+    def verify_reference(self, peer: Peer, entity_id: str, authority_id: str):
+        """Authenticated resolution check for a generic introduction.
+
+        Returns the authority's verification record on 2xx; raises SymError on
+        transport/protocol/authority errors.  This never creates a route.
+        """
+        if not peer.supports_v2:
+            raise SymError(403, "SYM_UNSUPPORTED", "peer %s is not SYM-02 capable" % peer.id)
+        envelope = self.build_verify_envelope(authority_id, entity_id)
+        url = peer.endpoint + "/sym/v2/verify"
+        payload = json.dumps(envelope, separators=(",", ":")).encode("utf-8")
+        request = urllib.request.Request(url, data=payload, method="POST", headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + peer.outbound_secret,
+            "User-Agent": "Morpheus/SYM-02",
+        })
+        started = time.monotonic()
+        opener = urllib.request.build_opener(_NoRedirect())
+        try:
+            with opener.open(request, timeout=self.timeout) as response:
+                status = response.status
+                raw = response.read(self.max_response_bytes + 1)
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            raw = exc.read(self.max_response_bytes + 1)
+        except (socket.timeout, TimeoutError) as exc:
+            raise SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, exc))
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, (socket.timeout, TimeoutError)):
+                raise SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, exc.reason))
+            raise SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, exc.reason))
+        except OSError as exc:
+            raise SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, exc))
+        duration_ms = int((time.monotonic() - started) * 1000)
+        if len(raw) > self.max_response_bytes:
+            raise SymError(502, "SYM_PROTOCOL_ERROR", "peer response exceeded the size limit")
+        try:
+            message = json.loads(raw.decode("utf-8"))
+        except Exception:
+            message = None
+        if not isinstance(message, dict) or set(message) != {"protocol", "requestId", "status", "body"} \
+                or message.get("protocol") != PROTOCOL2 \
+                or message.get("requestId") != envelope.get("requestId") \
+                or message.get("status") != status:
+            raise SymError(502, "SYM_PROTOCOL_ERROR",
+                           "peer verification response did not match the request")
+        self.log.info("sym verify trace=%s request=%s from=%s to=%s target=%s status=%s duration_ms=%d",
+                      envelope.get("requestId"), envelope.get("requestId"), self.server_id,
+                      peer.id, entity_id, status, duration_ms)
+        if 200 <= int(status) < 300:
+            body = message.get("body")
+            if not isinstance(body, dict) or body.get("verified") is not True \
+                    or body.get("entityId") != entity_id or body.get("authorityId") != authority_id:
+                raise SymError(502, "SYM_PROTOCOL_ERROR", "peer verification response was malformed")
+            return body
+        body = message.get("body") if isinstance(message.get("body"), dict) else {}
+        raise SymError(int(status), body.get("code") or "SYM_VERIFICATION_FAILED",
+                       body.get("msg") or "authority did not verify the reference")
 
     def send_introductions(self, peer: Peer, envelope: dict):
         """POST an authenticated introduction batch; return (status, body)."""

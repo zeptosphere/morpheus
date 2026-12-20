@@ -5,6 +5,7 @@ For trusted Python hooks the server injects one global object:
     entity.get(target_id)
     entity.patch(target_id, patch_document)
     entity.invoke(target_id, hook_name, params={})
+    entity.introduce(entity_id, authority_id)
 
 Each call is an ordinary governed operation: it resolves the target (local or remote),
 checks the caller's authority and returns the same result as the corresponding HTTP
@@ -83,3 +84,11 @@ class EntityHelper:
         except SymError as exc:
             raise EntityError(exc.status, exc.body())
         return self._call(status, body)
+
+    def introduce(self, entity_id, authority_id):
+        """Verify an entity reference at its authority and admit the route (SYM-02 R2)."""
+        ctx = self._ctx()
+        try:
+            return self._dispatcher.dispatch_introduce(entity_id, authority_id, ctx)
+        except SymError as exc:
+            raise EntityError(exc.status, exc.body())

@@ -179,3 +179,57 @@ def test_exchange_v2_rejects_malformed_mismatch_redirect_and_timeout():
         finally:
             srv.shutdown()
             srv.server_close()
+
+
+def test_policy_wildcard_and_exact_forms():
+    conf, _, peer_id = _conf()
+    conf["peers"][peer_id]["inbound"].update({"targets": ["*"], "operations": ["get"]})
+    conf["peers"][peer_id]["outbound"].update(
+        {"targets": ["*"], "operations": ["get"], "callers": ["operator"]})
+    svc = SymService(conf, environ=_env())
+    peer = svc.peer(peer_id)
+    assert peer.allows_inbound("urn:uuid:any", "get")
+    assert peer.allows_outbound("operator", "urn:uuid:any", "get")
+    bad, _, bad_peer = _conf()
+    bad["peers"][bad_peer]["inbound"]["targets"] = ["*", "urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"]
+    with pytest.raises(SymConfigError):
+        SymService(bad, environ=_env())
+    bad, _, bad_peer = _conf()
+    bad["peers"][bad_peer]["inbound"]["targets"] = ["not-an-id"]
+    with pytest.raises(SymConfigError):
+        SymService(bad, environ=_env())
+
+
+def test_sqlite_store_migrates_legacy_json_and_persists(tmp_path):
+    from app.sym.dynamic import GrantStore
+    auth = str(uuid.uuid4())
+    route_id = "urn:uuid:11111111-1111-4111-8111-111111111111"
+    gid = str(uuid.uuid4())
+    legacy = {
+        "version": 1,
+        "routes": {route_id: {
+            "entityId": route_id, "authorityId": auth, "source": "authenticated-introduction",
+            "state": "active", "introducedAt": "2026-12-20T10:00:00Z",
+            "kind": "room-invitation", "scopeId": route_id}},
+        "grants": {gid: {
+            "grantId": gid, "entityId": route_id, "authorityId": auth,
+            "recipientServerId": str(uuid.uuid4()), "operations": ["get", "invoke"],
+            "hooks": ["listMessages"], "scopeId": route_id,
+            "expiresAt": "2099-01-01T00:00:00Z", "issuedAt": "2026-12-20T10:00:00Z",
+            "state": "active", "kind": "room-invitation"}},
+    }
+    (tmp_path / "sym-02.json").write_text(json.dumps(legacy))
+    store = GrantStore(str(tmp_path / "sym-02.db"))
+    assert store.route(route_id)["authorityId"] == auth
+    assert store.grant(gid)["operations"] == ["get", "invoke"]
+    assert store.commit_batch([], [{"grantId": str(uuid.uuid4()), "entityId": route_id,
+                                    "authorityId": auth, "recipientServerId": "s",
+                                    "operations": ["get"], "hooks": [], "scopeId": route_id,
+                                    "expiresAt": "2099-01-01T00:00:00Z", "issuedAt": "2026-12-20T10:00:00Z",
+                                    "state": "active", "kind": "room-message"}])[1] == 1
+    store.close()
+    assert (tmp_path / "sym-02.json.migrated").exists()
+    reopened = GrantStore(str(tmp_path / "sym-02.db"))
+    assert reopened.route(route_id)["authorityId"] == auth
+    assert len(reopened.grants_for(entityId=route_id)) == 2
+    reopened.close()

@@ -228,7 +228,7 @@ loopback listener.
 | MongoDB | The standard backend needs `pymongo`, a URI and a database name. Use distinct databases and local state paths. The optional private launcher supports files only. |
 | Auth0 | The standard authentication adapter uses `python-jose` and `requests`. Configure domain and audience and review actor binding before relying on per-user access. |
 | Metrics | Install `prometheus-client` for the optional route. Verify actual instrumentation before using it for service objectives. |
-| SYM (server-to-server exchange) | Opt-in and disabled by default. Configure `sym` with unique serverId values, HTTPS endpoints or loopback HTTP, per-peer scope and environment-held peer secrets (never in config or git). See [SYM.md](SYM.md) and the sample `examples/sym02/*.config.json`. |
+| SYM (server-to-server exchange) | Opt-in and disabled by default. Configure `sym` with unique serverId values, HTTPS endpoints or loopback HTTP, per-peer scope and environment-held peer secrets (never in config or git). See [SYM.md](SYM.md), the [SYM-02 Revision 2 specification](SYM-02-REV2.md), and the sample `examples/sym02/*.config.json`. Generic entity introductions use peer-policy `targets: ["*"]` or exact ID lists. |
 | External providers | Review outgoing information, credentials, permissions and failure handling before enabling calls. |
 
 ## Commissioning and rollback

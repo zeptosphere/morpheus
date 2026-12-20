@@ -5,8 +5,8 @@ import logging
 import threading
 
 from .context import new_uuid
-from .dynamic import (KINDS, MESSENGER_HOOKS, OPERATIONS, PROTOCOL2, grant_expired,
-                      iso_utc, new_grant_id, now_utc, parse_utc)
+from .dynamic import (GENERIC_KIND, KINDS, MESSENGER_HOOKS, OPERATIONS, PROTOCOL2,
+                      grant_expired, iso_utc, new_grant_id, now_utc, parse_utc)
 from .errors import SymError
 
 logger = logging.getLogger("morpheus.sym")
@@ -478,3 +478,106 @@ def invite_room(sym, storage, room_id, peer_id, ttl_seconds=None, grant_id=None)
     return {"grantId": gid, "room": room_id, "peer": peer_id,
             "operations": operations, "hooks": hooks, "expiresAt": grant["expiresAt"],
             "results": results}
+
+
+# ------------------------------------------------------------------ Revision 2: generic entity introductions
+
+
+def _check_introduction_ids(entity_id, authority_id):
+    if not _is_exact_id(entity_id) or not isinstance(entity_id, str) or len(entity_id) > 2048:
+        raise SymError(400, "SYM_PROTOCOL_ERROR",
+                       "entityId must be an exact ID containing a colon")
+    if not isinstance(authority_id, str) or not authority_id:
+        raise SymError(400, "SYM_PROTOCOL_ERROR", "authorityId must be a UUID")
+    import uuid as _uuid
+    try:
+        authority = str(_uuid.UUID(authority_id))
+    except Exception:
+        raise SymError(400, "SYM_PROTOCOL_ERROR", "authorityId must be a UUID")
+    return entity_id, authority
+
+
+def introduce_entity(sym, storage, entity_id, authority_id, caller="operator"):
+    """Establish a verified resolution record for an arbitrary entity reference.
+
+    Resolution and authorization are separate: this stores a route only after the
+    authority verifies the exact ID through an authenticated exchange.  Peer policy
+    and the authority's entity authorization still decide every later operation.
+    """
+    if not sym.enabled or not sym.dynamic.enabled:
+        raise SymError(403, "SYM_UNSUPPORTED", "generic SYM introductions are not enabled")
+    entity_id, authority = _check_introduction_ids(entity_id, authority_id)
+    if authority == sym.server_id:
+        raise SymError(400, "SYM_FORBIDDEN", "an authority must be a configured peer, not this server")
+    peer = sym.peer(authority)
+    if peer is None:
+        raise SymError(403, "SYM_FORBIDDEN", "authority %s is not a configured peer" % authority)
+    if not peer.supports_v2:
+        raise SymError(400, "SYM_UNSUPPORTED", "authority %s is not SYM-02 capable" % authority)
+    if caller not in peer.outbound_policy.get("callers", []):
+        raise SymError(403, "SYM_FORBIDDEN",
+                       "principal %s may not introduce entities from %s" % (caller, authority))
+    if storage.load(entity_id) is not None:
+        raise SymError(409, "SYM_ROUTE_CONFLICT",
+                       "an object with this exact ID already exists locally")
+    if sym.static_authority_of(entity_id) is not None:
+        raise SymError(409, "SYM_ROUTE_CONFLICT",
+                       "this ID already has a static SYM-01 route; it cannot be replaced by an introduction")
+    existing = sym.store.route(entity_id)
+    if existing is not None:
+        if (existing.get("authorityId") == authority
+                and existing.get("kind") == GENERIC_KIND
+                and existing.get("state") == "active"):
+            return {"entityId": entity_id, "authorityId": authority, "kind": GENERIC_KIND,
+                    "state": "active", "introducedAt": existing.get("introducedAt"),
+                    "verified": True, "created": False}
+        raise SymError(409, "SYM_ROUTE_CONFLICT",
+                       "entity %s already has a resolution route to another authority or kind" % entity_id)
+    if sym.store.route_count() >= sym.dynamic.limits["maxRoutes"]:
+        raise SymError(409, "SYM_INTRODUCTION_REJECTED", "route limit reached")
+
+    # Authenticated verification at the claimed authority; no route is written on failure.
+    verified = sym.verify_reference(peer, entity_id, authority)
+    if not isinstance(verified, dict) or verified.get("verified") is not True:
+        raise SymError(502, "SYM_PROTOCOL_ERROR", "authority did not verify the reference")
+
+    # Re-check local conflicts after the network exchange.
+    if storage.load(entity_id) is not None:
+        raise SymError(409, "SYM_ROUTE_CONFLICT",
+                       "an object with this exact ID now exists locally")
+    if sym.static_authority_of(entity_id) is not None:
+        raise SymError(409, "SYM_ROUTE_CONFLICT",
+                       "this ID now has a static SYM-01 route; it cannot be replaced by an introduction")
+    if sym.store.route_count() >= sym.dynamic.limits["maxRoutes"]:
+        raise SymError(409, "SYM_INTRODUCTION_REJECTED", "route limit reached")
+    now = iso_utc()
+    rec = {
+        "entityId": entity_id, "authorityId": authority, "kind": GENERIC_KIND,
+        "scopeId": None, "source": "verified-introduction", "state": "active",
+        "introducedAt": now, "expiresAt": None, "grantId": None, "lastVerifiedAt": now,
+    }
+    stored, created = sym.store.put_route(rec)
+    logger.info("sym introduce entity=%s authority=%s caller=%s created=%s",
+                entity_id, authority, caller, created)
+    return {"entityId": entity_id, "authorityId": authority, "kind": GENERIC_KIND,
+            "state": stored.get("state"), "introducedAt": stored.get("introducedAt"),
+            "verified": True, "created": created}
+
+
+def forget_routes(sym, **filters):
+    """Managed removal of obsolete resolution records; grants are managed separately."""
+    if not sym.enabled or not sym.dynamic.enabled:
+        raise SymError(403, "SYM_UNSUPPORTED", "generic SYM introductions are not enabled")
+    allowed = {"entityId", "authorityId", "kind", "scopeId", "state"}
+    unknown = set(filters) - allowed
+    if unknown:
+        raise SymError(400, "SYM_PROTOCOL_ERROR",
+                       "unknown route filter(s): %s" % ", ".join(sorted(unknown)))
+    if not filters:
+        raise SymError(400, "SYM_PROTOCOL_ERROR", "give at least one route filter")
+    try:
+        removed = sym.store.remove_routes(**filters)
+    except ValueError as exc:
+        raise SymError(400, "SYM_PROTOCOL_ERROR", str(exc))
+    logger.info("sym forget filters=%s removed=%d", ",".join(sorted(filters)), len(removed))
+    return removed
