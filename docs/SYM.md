@@ -33,7 +33,7 @@ and decides access; the requesting server does not copy, mirror or own it.
 | Layer | What it adds | Wire surface |
 |---|---|---|
 | **SYM-01** | Static peer registry, static operator routes, peer authentication, per-peer inbound/outbound scope, hook `entity` helper | `POST /sym/v1/operations` |
-| **SYM-02 (Revision 2)** | Verified generic entity introductions/resolution, plus the earlier dynamic grants for Messenger rooms and messages (recipient admission / authority export policy, invitations, revocation) | `POST /sym/v2/operations`, `POST /sym/v2/introduce`, `POST /sym/v2/verify`, `POST /sym/v2/forget`, `POST /sym/v2/introductions`, `POST /sym/v2/invitations`, `POST /sym/v2/revoke` |
+| **SYM-02 (Revision 2)** | Verified generic entity introductions/resolution, plus the earlier dynamic grants for Messenger rooms and messages (recipient admission / authority export policy, invitations, revocation) | `POST /sym/v2/operations`, `POST /sym/v2/introduce`, `POST /sym/v2/verify`, `POST /sym/v2/reference`, `POST /sym/v2/forget`, `POST /sym/v2/introductions`, `POST /sym/v2/invitations`, `POST /sym/v2/revoke` |
 
 A peer entry chooses `"protocol": "sym/1"` (default) or `"protocol": "sym/2"`. SYM-01 rules
 are unchanged for `sym/1` peers. A `sym/2` operation without a `grantId` uses static SYM-01
@@ -205,7 +205,10 @@ A two-server example without secrets is in
    `source: "verified-introduction"`, `state: "active"`, timestamps) atomically. No grant is
    created. Repeating the same introduction is idempotent; a failed or mismatched verification
    writes nothing. No route is written on the authority.
-4. Subsequent `get`, `patch` and `invoke` need only the URN. The authority's entity ACL and
+4. `Entity.reference()` / `space.reference(id)` returns the shareable `{id, authority}`
+   (`space.introduce(reference)` accepts it). A remote entity resolved through the local server
+   reports the real authority, not the local server; sharing identity does not grant access.
+5. Subsequent `get`, `patch` and `invoke` need only the URN. The authority's entity ACL and
    peer policies still decide access; the peer principal remains restricted. Forgetting a route
    is `POST /sym/v2/forget` with at least one filter (`entityId`, `authorityId`, `kind`,
    `scopeId`, `state`); grants are managed independently with `/sym/v2/revoke`.
@@ -248,8 +251,9 @@ The full specification, including verification envelopes and conflict rules, is
   may include `introductions`. Validation order: grant/server/peer/entity/operation/hook/kind
   ceiling, revoke, expiry, scope/membership, then the ordinary local handler.
 - `POST /sym/v2/introduce` — local owner action for a generic reference `{entityId, authorityId}`;
-  `POST /sym/v2/verify` — peer-authenticated authority verification; `POST /sym/v2/forget` —
-  local owner removal of route records.
+  `POST /sym/v2/reference` — local owner shareable `{id, authority}` reference (real authority
+  for remote entities); `POST /sym/v2/verify` — peer-authenticated authority verification;
+  `POST /sym/v2/forget` — local owner removal of route records.
 - `POST /sym/v2/introductions` — inbound Messenger introduction envelopes;
   `POST /sym/v2/invitations`; `POST /sym/v2/revoke` — local owner actions.
 - Peer bearer credentials are accepted only at the `/sym/...` endpoints and never authorize

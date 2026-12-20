@@ -310,6 +310,7 @@ The JSON result includes `points` with Unix timestamps `t` and closing values
 | `POST /sym/v1/operations` | SYM-01 peer operations (`get`, `patch`, `invoke` on an exact routed ID), when SYM is enabled and the peer is authenticated |
 | `POST /sym/v2/operations` | SYM-02 peer operations (with a grant for Messenger, or a verified generic route without one), when `sym.dynamic.enabled` |
 | `POST /sym/v2/introduce` | Local owner action: verify `{entityId, authorityId}` with the configured authority and persist a generic resolution route |
+| `POST /sym/v2/reference` | Local owner action: return `{id, authority}` for a local or resolved entity |
 | `POST /sym/v2/verify` | Peer-authenticated authority verification for a generic introduction; returns existence/authority only |
 | `POST /sym/v2/forget` | Local owner action: remove resolution records matching at least one route filter |
 | `POST /sym/v2/introductions` | Peer-to-peer dynamic introduction envelope, authenticated as a peer |

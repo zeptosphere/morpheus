@@ -403,3 +403,30 @@ def test_route_capacity_limit_is_enforced(tmp_path):
         assert m2.introduce(first, pair.alpha_id)["created"] is False
     finally:
         pair.stop()
+
+
+def test_reference_round_trip_and_remote_entity_keeps_real_authority(tmp_path):
+    pair = Rev2Pair(tmp_path)
+    try:
+        alpha_client = EntitySpace(pair.alpha.base, api_key=ss.TEST_KEY, actor="operator")
+        beta_plain = EntitySpace(pair.beta.base, api_key=ss.TEST_KEY)
+        oid = new_urn()
+        ss.provision(pair.api_alpha, oid, widget(
+            oid, name="Reference demo",
+            acl={"read": ["operator", "sym:beta"], "write": ["operator", "sym:beta"]}))
+        ref = alpha_client.get(oid).reference()
+        assert ref == {"id": oid, "authority": pair.alpha_id}, ref
+        result = beta_plain.introduce(ref)
+        assert result["verified"] is True and result["authorityId"] == pair.alpha_id
+        assert beta_plain.get(oid)["name"] == "Reference demo"
+        # A remote entity resolved through M2 reports the real authority (M1), not M2.
+        assert beta_plain.get(oid).reference() == ref
+        # A local entity on M2 reports M2's authority.
+        local = new_urn()
+        ss.provision(pair.api_beta, local, widget(local))
+        assert beta_plain.get(local).reference() == {"id": local, "authority": pair.beta_id}
+        with pytest.raises(MorpheusError) as exc:
+            beta_plain.reference(new_urn())
+        assert exc.value.status == 404
+    finally:
+        pair.stop()

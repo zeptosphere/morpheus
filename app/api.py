@@ -1405,6 +1405,35 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
             return jsonify(exc.body()), exc.status
         return jsonify(result), 200
 
+    @app.route("/sym/v2/reference", methods=["POST"])
+    def sym_v2_reference():
+        if not sym.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        if not _authorised():
+            return jsonify({"msg": "reference requires the local owner credential"}), 401
+        data = request.get_json(force=True, silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"msg": "expected a JSON object"}), 400
+        unknown = set(data) - {"entityId", "id"}
+        if unknown:
+            return jsonify({"msg": "unknown fields: %s" % ", ".join(sorted(unknown))}), 400
+        if "entityId" in data and "id" in data:
+            return jsonify({"msg": "give the entity identifier once"}), 400
+        entity_id = data.get("entityId", data.get("id"))
+        if not isinstance(entity_id, str) or not entity_id or ":" not in entity_id or len(entity_id) > 2048:
+            return jsonify({"msg": "entityId must be an exact ID containing a colon"}), 400
+        obj = storage.load(entity_id)
+        if obj is not None:
+            if sym.authority_of(entity_id) is not None:
+                return jsonify({"msg": "entity %s exists locally and is also routed to a peer"
+                                        % entity_id, "code": "SYM_ROUTE_CONFLICT"}), 409
+            authority = sym.server_id
+        else:
+            authority = sym.authority_of(entity_id)
+            if authority is None:
+                return jsonify({"msg": "Not Found", "@id": entity_id}), 404
+        return jsonify({"id": entity_id, "authority": authority}), 200
+
     @app.route("/sym/v2/verify", methods=["POST"])
     def sym_v2_verify():
         if not sym.enabled or not sym.dynamic.enabled:

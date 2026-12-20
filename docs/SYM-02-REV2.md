@@ -126,6 +126,7 @@ policies and time-limited grants are unchanged and still govern room/message dyn
 | Endpoint | Authentication | Purpose |
 |---|---|---|
 | `POST /sym/v2/introduce` | Local owner credential | Body `{entityId, authorityId}` (aliases `id`, `authority` accepted). Verify at the configured authority and persist a generic route. |
+| `POST /sym/v2/reference` | Local owner credential | Body `{entityId}`. Return the shareable reference `{id, authority}`: this server's `serverId` for a local entity, or the routed authority for an entity resolved remotely. Identity explicitly does not grant access. |
 | `POST /sym/v2/verify` | Peer bearer credential | Authority-side verification used by `/sym/v2/introduce`. Envelope `{protocol:"sym/2", requestId, from, to, entityId, authorityId}`. Response `{protocol, requestId, status, body}`. |
 | `POST /sym/v2/forget` | Local owner credential | Remove resolution record(s) matching at least one of `entityId`, `authorityId`, `kind`, `scopeId`, `state`. Returns `{"removed":[...]}`. |
 | `POST /sym/v2/operations` | Peer bearer credential | Existing SYM-02 operations; generic routes omit `grantId`, Messenger grants include it. |
@@ -140,14 +141,17 @@ refused (`400 SYM_UNSUPPORTED`).
 
 ```python
 space = EntitySpace(base_url, api_key=...)
-result = space.introduce(entity_id, authority_id)   # verified; route persisted locally
 entity = space.get(entity_id)                        # only the URN is needed
+reference = entity.reference()                       # {"id": urn, "authority": serverId}
+result = space.introduce(reference)                  # also introduce(entity_id, authority_id)
 space.patch(entity_id, patch_document)
 space.invoke(entity_id, "someHook", params)
 ```
 
-The SDK sends only `{entityId, authorityId}` to its own server; it never manages endpoints,
-peer credentials or routing tables.
+The SDK sends only `{entityId, authorityId}` (or `{entityId}` for a reference request) to its
+own server; it never manages endpoints, peer credentials or routing tables. A remote entity
+resolved through the local server reports its real authority in `reference()`, not the local
+server's identity; a locally held entity reports the local `serverId`.
 
 ### Governed hooks (Python)
 

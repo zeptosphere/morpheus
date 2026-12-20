@@ -75,20 +75,23 @@ exact-ID policies still work.
 ### SDK, demo, tests
 
 - Python SDK (`~/Dropbox/zeptosphere/python-sdk/morpheus_sdk/client.py`):
-  `EntitySpace.introduce(entity_id, authority_id)` posts only `{entityId, authorityId}` to its
-  own server. SDK unit test added; 8 SDK tests pass.
+  `EntitySpace.introduce(entity_id, authority_id)` and `introduce(reference)` post only
+  `{entityId, authorityId}` to its own server; `Entity.reference()` / `space.reference(id)`
+  return `{id, authority}` from `POST /sym/v2/reference` (real authority for remote entities).
+  SDK tests added; 9 SDK tests pass.
 - `examples/sym02_rev2_two_server.py`: reproducible two-server demo (SDK introduce via M1
   authority/M2 requester, GET/PATCH/hook, second entity, hook-established relationship,
   restart, endpoint move, unknown URN).
-- New `tests/test_sym02_revision2.py` (8 tests) and two unit tests in
+- New `tests/test_sym02_revision2.py` (10 tests, including reference round-trip and remote
+  authority reporting) and two unit tests in
   `tests/test_sym02_unit.py` (wildcard/exact policy validation; legacy JSON migration and SQLite
   persistence).
 
 ## Verification
 
-- Full Morpheus test suite: **244 passed** (previously 233; includes all SYM-01 and Messenger
+- Full Morpheus test suite: **245 passed** (previously 233; includes all SYM-01 and Messenger
   SYM-02 tests unchanged in behaviour).
-- Python SDK tests: **8 passed**.
+- Python SDK tests: **9 passed**.
 - Demo run (`examples/sym02_rev2_two_server.py` with the repository venv): passed; output showed
   verified introductions, SDK GET/PATCH/hook results, second entity and hook relationship with
   `kind: "entity"` routes, persistence after restart, name preserved after moving the authority
