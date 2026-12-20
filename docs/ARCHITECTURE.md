@@ -51,7 +51,7 @@ have a separate recovery path.
 | Provide credentials, choose trusted code, provision dependencies and recover the installation | Operator |
 | Supply external data, search results or model responses | Independently operated services |
 
-Iris edits objects. Proteus provisions them. An agent such as Hermes may
+Iris edits objects. Provisioning scripts create them. An agent such as Hermes may
 create a task and leave it for the server to process. Each is a client of
 the space. Serving a client's static files from Morpheus is a deployment
 convenience. The server contract does not require those clients to be bundled.

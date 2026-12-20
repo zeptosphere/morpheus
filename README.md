@@ -18,10 +18,10 @@ clients keep working. They still refer to the same note, held by Morpheus.
   find the new title in Map and inspect its fields in Iris. Watch the
   heartbeat count increase every five seconds.
 
-Quickstart is a separate repository. Its installer fetches pinned versions of
-Morpheus and Proteus and sets up a separate server on port 5070. Proteus
-provisions five starter entities. You can run the API example below without
-installing Quickstart.
+Quickstart is a separate repository. Its installer fetches Morpheus at a pinned
+commit and sets up a separate server on port 5070; its small standard-library
+Python provisioner creates the five starter entities. You can run the API
+example below without installing Quickstart.
 
 ## How it works
 
