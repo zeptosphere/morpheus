@@ -547,3 +547,11 @@ In-Reply-To/References. Verified in the live Mail app.
 Added a sticky row of three buttons at the top of the VPS dashboard: Server stats
 (#server-stats), Graphe approvals (#graphe-approvals), Web stats (#web-stats), with
 scroll-margin so each heading lands clear of the bar. Verified on mobile and desktop.
+
+### CH-057 · 2026-12-20 · feature · Visit stats time scales (day/week/month/year/all time)
+
+Dashboard visit section now has Day / Week / Month / Year / All time buttons and updates
+the whole Visits view (cards, tables, daily traffic and hourly bars). The VPS collector
+builds per-scale GoAccess summaries in visits.json (rolling 24h, 7d, 30d, 365d and full
+log) and reuses the full-log summary when a window covers the whole log. Verified: Day
+3,106 requests vs All time 7,489 on 20 Dec; current log begins 17 Dec.
