@@ -7,12 +7,23 @@ const IDS = {
   couple: 'urn:uuid:46bfc34e-43cb-4456-b535-7bbea208dd81',
 };
 if (window.WEATHER_HOUSE_IDS) Object.assign(IDS, window.WEATHER_HOUSE_IDS);
+const PLACES = [
+  { key: 'divonne', label: 'Divonne-les-Bains', lat: 46.3571, lon: 6.13494, tz: 'Europe/Paris' },
+  { key: 'namur', label: 'Namur', lat: 50.4669, lon: 4.86746, tz: 'Europe/Brussels' },
+  { key: 'tannay', label: 'Tannay', lat: 46.30876, lon: 6.17732, tz: 'Europe/Zurich' },
+  { key: 'london', label: 'London', lat: 51.50853, lon: -0.12574, tz: 'Europe/London' },
+  { key: 'amsterdam', label: 'Amsterdam', lat: 52.37403, lon: 4.88969, tz: 'Europe/Amsterdam' },
+  { key: 'saint-jean-cap-ferrat', label: 'Saint-Jean-Cap-Ferrat', lat: 43.68843, lon: 7.33361, tz: 'Europe/Paris' },
+  { key: 'puerto-pollensa', label: 'Puerto Pollensa', lat: 39.9075, lon: 3.0814, tz: 'Europe/Madrid' },
+  { key: 'sevilla', label: 'Sevilla', lat: 37.38283, lon: -5.97317, tz: 'Europe/Madrid' },
+  { key: 'bangkok', label: 'Bangkok', lat: 13.75398, lon: 100.50144, tz: 'Asia/Bangkok' },
+];
 const POLL_MS = 2000;
 const SCENE = {
   rain: ['Rain', 'Drizzle', 'Rain showers', 'Thunderstorm'],
   snow: ['Snow', 'Snow showers'],
 };
-const state = { weather: null, house: null, couple: null, lastSecond: null };
+const state = { weather: null, house: null, couple: null, lastSecond: null, locationBusy: false };
 const $ = (id) => document.getElementById(id);
 
 function fmtClock(d) {
@@ -176,6 +187,16 @@ function renderWeather(w) {
   }
   setText('source-stamp', weather.mode === 'simulated' ? 'weather · simulated demo' : weather.mode === 'offline' ? 'weather · offline test' : 'weather · Open-Meteo');
 
+  const select = $('location-select');
+  if (select && document.activeElement !== select && !state.locationBusy) {
+    let key = weather.place;
+    if (!PLACES.some((p) => p.key === key)) {
+      const found = PLACES.find((p) => p.label === weather.location);
+      key = found ? found.key : '';
+    }
+    if (key && select.value !== key) select.value = key;
+  }
+
   for (const cls of ['wx-clear', 'wx-cloudy', 'wx-rain', 'wx-snow', 'wx-fog', 'wx-storm']) {
     document.body.classList.remove(cls);
   }
@@ -332,6 +353,72 @@ async function refresh() {
   }
 }
 
+function populateLocations() {
+  const select = $('location-select');
+  if (!select) return;
+  for (const place of PLACES) {
+    const opt = document.createElement('option');
+    opt.value = place.key;
+    opt.textContent = place.label;
+    select.appendChild(opt);
+  }
+  select.addEventListener('change', () => chooseLocation(select.value));
+}
+
+async function chooseLocation(key) {
+  const place = PLACES.find((p) => p.key === key);
+  if (!place || state.locationBusy) return;
+  state.locationBusy = true;
+  const select = $('location-select');
+  select.disabled = true;
+  const status = $('live-status');
+  status.className = 'live-status';
+  status.innerHTML = '<i></i>changing place';
+  try {
+    const ops = [
+      { op: 'add', path: '/location', value: place.label },
+      { op: 'add', path: '/place', value: place.key },
+      { op: 'add', path: '/latitude', value: place.lat },
+      { op: 'add', path: '/longitude', value: place.lon },
+      { op: 'add', path: '/timezone', value: place.tz },
+      { op: 'add', path: '/mode', value: 'live' },
+      { op: 'add', path: '/simulation', value: null },
+    ];
+    const res = await fetch('/objects/' + encodeURIComponent(IDS.weather), {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json-patch+json', Accept: 'application/json' },
+      body: JSON.stringify(ops),
+    });
+    if (res.status === 401 || res.redirected) {
+      window.location.href = '/login?next=' + encodeURIComponent('/weather-house/');
+      return;
+    }
+    if (!res.ok) throw new Error('Could not change place (HTTP ' + res.status + ')');
+    const tick = await fetch('/objects/' + encodeURIComponent(IDS.weather) + '/hooks/onTick', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}',
+    });
+    if (tick.status === 401 || tick.redirected) {
+      window.location.href = '/login?next=' + encodeURIComponent('/weather-house/');
+      return;
+    }
+    await refresh();
+  } catch (err) {
+    const s = $('live-status');
+    s.className = 'live-status warn';
+    s.innerHTML = '<i></i>place change failed';
+  } finally {
+    state.locationBusy = false;
+    select.disabled = false;
+  }
+}
+
+populateLocations();
 buildParticles();
 tickClock();
 setInterval(tickClock, 250);

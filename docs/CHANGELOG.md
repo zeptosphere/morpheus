@@ -654,3 +654,15 @@ Alpine scene at `/weather-house/`. Scripts and source are in
 `examples/weather-house/` and `~/Dropbox/zeptosphere/weather-house/`. Normal
 mode restored (real weather, 300 s departures); history reset for a clean start.
 
+### CH-018 · 2026-12-20 · app · Weather House locations
+
+Weather House can now select among nine locations: Divonne-les-Bains, Namur,
+Tannay (Vaud), London, Amsterdam, Saint-Jean-Cap-Ferrat, Puerto Pollensa,
+Sevilla and Bangkok. The app selector patches the Weather entity's place and
+coordinates and invokes its own `onTick` (the browser still never calls
+Open-Meteo); Weather's hook builds the Open-Meteo URL from latitude/longitude
+with `timezone=auto` and takes the forecast start from `current.time`.
+`provision.py set-location --place <key>` does the same from the operator
+side. Verified Bangkok (28.6 °C clear) and back to Divonne live; demo state
+reset to Divonne, indoor, no departures.
+

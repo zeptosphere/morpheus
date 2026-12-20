@@ -33,14 +33,27 @@ from morpheus_sdk import EntitySpace, MorpheusError
 
 CONTEXT = "https://zeptosphere.org"
 DEFAULT_MANIFEST = "weather-house.json"
-PLACE = {"name": "Divonne-les-Bains", "latitude": 46.328, "longitude": 6.134}
-SOURCE_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    "?latitude=46.328&longitude=6.134"
+PLACES = {
+    "divonne": {"label": "Divonne-les-Bains", "latitude": 46.3571, "longitude": 6.13494, "timezone": "Europe/Paris"},
+    "namur": {"label": "Namur", "latitude": 50.4669, "longitude": 4.86746, "timezone": "Europe/Brussels"},
+    "tannay": {"label": "Tannay", "latitude": 46.30876, "longitude": 6.17732, "timezone": "Europe/Zurich"},
+    "london": {"label": "London", "latitude": 51.50853, "longitude": -0.12574, "timezone": "Europe/London"},
+    "amsterdam": {"label": "Amsterdam", "latitude": 52.37403, "longitude": 4.88969, "timezone": "Europe/Amsterdam"},
+    "saint-jean-cap-ferrat": {"label": "Saint-Jean-Cap-Ferrat", "latitude": 43.68843, "longitude": 7.33361, "timezone": "Europe/Paris"},
+    "puerto-pollensa": {"label": "Puerto Pollensa", "latitude": 39.9075, "longitude": 3.0814, "timezone": "Europe/Madrid"},
+    "sevilla": {"label": "Sevilla", "latitude": 37.38283, "longitude": -5.97317, "timezone": "Europe/Madrid"},
+    "bangkok": {"label": "Bangkok", "latitude": 13.75398, "longitude": 100.50144, "timezone": "Asia/Bangkok"},
+}
+PLACE = PLACES["divonne"]
+WEATHER_QUERY = (
     "&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m"
     "&hourly=temperature_2m,weather_code,precipitation_probability"
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-    "&forecast_days=2&timezone=UTC&wind_speed_unit=kmh"
+    "&forecast_days=2&timezone=auto&wind_speed_unit=kmh"
+)
+SOURCE_URL = (
+    "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s%s"
+    % (PLACE["latitude"], PLACE["longitude"], WEATHER_QUERY)
 )
 
 WEATHER_TICK = """
@@ -107,7 +120,10 @@ def run(obj, params, save, load, delete):
             save(obj)
         return
     try:
-        data = http_get(obj["sourceUrl"], as_json=True, timeout=12, ttl=0)
+        url = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s" % (obj.get("latitude"), obj.get("longitude"))
+        url = url + "&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto&wind_speed_unit=kmh"
+        obj["sourceUrl"] = url
+        data = http_get(url, as_json=True, timeout=12, ttl=0)
         cur = data.get("current") or {}
         obj["temperature"] = cur.get("temperature_2m")
         obj["apparentTemperature"] = cur.get("apparent_temperature")
@@ -123,7 +139,11 @@ def run(obj, params, save, load, delete):
         temps = hourly.get("temperature_2m") or []
         codes = hourly.get("weather_code") or []
         probs = hourly.get("precipitation_probability") or []
-        now_key = "%04d-%02d-%02dT%02d:00" % (now.year, now.month, now.day, now.hour)
+        cur_time = str(cur.get("time") or "")
+        if len(cur_time) >= 13 and "T" in cur_time:
+            now_key = cur_time[:13] + ":00"
+        else:
+            now_key = "%04d-%02d-%02dT%02d:00" % (now.year, now.month, now.day, now.hour)
         forecast = []
         for i in range(len(times)):
             if str(times[i]) >= now_key:
@@ -452,8 +472,9 @@ def plan(args):
 def documents(ids, accelerated=False):
     weather = {
         "@context": CONTEXT, "@id": ids["weather"], "@type": "Weather",
-        "location": PLACE["name"], "latitude": PLACE["latitude"], "longitude": PLACE["longitude"],
-        "timezone": "UTC", "sourceUrl": SOURCE_URL,
+        "location": PLACE["label"], "place": "divonne",
+        "latitude": PLACE["latitude"], "longitude": PLACE["longitude"],
+        "timezone": PLACE["timezone"], "sourceUrl": SOURCE_URL,
         "mode": "live", "simulation": None,
         "temperature": None, "apparentTemperature": None,
         "weatherCode": None, "condition": "Waiting for first observation",
@@ -569,19 +590,32 @@ def patch_object(space, identity, fields):
     print("Updated %s" % identity)
 
 
+def set_location(space, weather_id, place_key):
+    place = PLACES[place_key]
+    patch_object(space, weather_id, {
+        "location": place["label"], "place": place_key,
+        "latitude": place["latitude"], "longitude": place["longitude"],
+        "timezone": place["timezone"], "mode": "live", "simulation": None,
+    })
+    status, body = space._request("POST", space._path(weather_id) + "/hooks/onTick", data={})
+    print("Weather refreshed for %s: HTTP %s" % (place["label"], status))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=[
         "plan", "provision-m1", "provision-m2", "remove-m1", "remove-m2",
         "accelerate", "normal", "weather-live", "weather-simulate", "weather-offline",
-        "refresh-m1", "status-m1", "status-m2",
+        "refresh-m1", "set-location", "status-m1", "status-m2",
     ])
     parser.add_argument("--manifest", type=Path, default=Path(DEFAULT_MANIFEST))
     parser.add_argument("--interval", type=int, default=20, help="accelerated departure interval (s)")
     parser.add_argument("--outing", type=int, default=10, help="accelerated outing duration (s)")
     parser.add_argument("--preset", choices=["clear", "rain", "snow", "cold", "storm"],
                         default="rain", help="simulated weather preset")
+    parser.add_argument("--place", choices=list(PLACES), default="divonne",
+                        help="weather location")
     args = parser.parse_args()
     if args.command == "plan":
         plan(args)
@@ -655,6 +689,9 @@ def main():
     if args.command == "refresh-m1":
         status, body = space._request("POST", space._path(ids["weather"]) + "/hooks/onTick", data={})
         print(json.dumps({"status": status, "body": body}, indent=2)[:1000])
+        return
+    if args.command == "set-location":
+        set_location(space, ids["weather"], args.place)
         return
     if args.command == "status-m1":
         e = space.get(ids["weather"])

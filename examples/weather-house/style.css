@@ -221,7 +221,32 @@ main {
   letter-spacing: .04em;
 }
 .under-clock .sep { color: #8c765a; }
-#place-line { color: var(--muted); }
+#location-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-bottom: 1px dotted rgba(214, 180, 128, .45);
+  border-radius: 4px;
+  background: transparent;
+  color: #d9c7a7;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .04em;
+  padding: 2px 18px 2px 4px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, #a68d6e 50%), linear-gradient(135deg, #a68d6e 50%, transparent 50%);
+  background-position: calc(100% - 9px) 55%, calc(100% - 5px) 55%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+#location-select:hover, #location-select:focus-visible {
+  color: #f3dfbd;
+  border-color: rgba(214, 180, 128, .35);
+  border-bottom-color: rgba(214, 180, 128, .75);
+  outline: none;
+}
+#location-select:disabled { opacity: .55; cursor: wait; }
+#location-select option { background: #221812; color: #f4e7cf; }
 
 .weather {
   display: grid;
@@ -236,7 +261,7 @@ main {
 .deg { font-size: .5em; color: var(--muted); margin-left: 2px; font-family: inherit; }
 .current-text { min-width: 0; }
 .condition { color: #ecd7b1; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.detail { color: var(--muted); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail { color: var(--muted); font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }
 .forecast { display: flex; gap: 7px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 1px 0; }
 .forecast::-webkit-scrollbar { display: none; }
 .fc-item {

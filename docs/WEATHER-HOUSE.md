@@ -52,6 +52,21 @@ MORPHEUS_URL=https://m1.zeptosphere.org ... python3 provision.py remove-m1
 MORPHEUS_URL=https://m2.zeptosphere.org ... python3 provision.py remove-m2
 ```
 
+## Locations
+
+Choose from the selector beside the date, or with the operator script on m1:
+
+```sh
+MORPHEUS_URL=https://m1.zeptosphere.org ... python3 provision.py set-location --place namur
+```
+
+Places: Divonne-les-Bains, Namur, Tannay (Vaud), London, Amsterdam,
+Saint-Jean-Cap-Ferrat, Puerto Pollensa, Sevilla, Bangkok. The selector patches the
+Weather entity's place/coordinates and invokes its own `onTick`; the browser
+still never calls Open-Meteo, and House/Couple decisions continue through the
+same entities. Each place uses Open-Meteo local time (`timezone=auto`) for its
+hourly forecast.
+
 ## Modes
 
 Normal mode is real weather and five-minute departures. Demonstration modes
