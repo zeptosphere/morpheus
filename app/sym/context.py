@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 
@@ -27,6 +27,10 @@ class OpContext:
     source: str = "api"
     actor_attribution: Optional[str] = None
     observation_actor: Optional[str] = None
+    peer_id: Optional[str] = None
+    grant_id: Optional[str] = None
+    protocol: str = "sym/1"
+    introductions: list = field(default_factory=list)
 
 
 _current: ContextVar[Optional[OpContext]] = ContextVar("morpheus_op_context", default=None)
@@ -61,4 +65,7 @@ def make_context(principal="operator", actor=None, **kw) -> OpContext:
         source=kw.pop("source", "api"),
         actor_attribution=kw.pop("actor_attribution", None),
         observation_actor=kw.pop("observation_actor", None),
+        peer_id=kw.pop("peer_id", None),
+        grant_id=kw.pop("grant_id", None),
+        protocol=kw.pop("protocol", "sym/1"),
     )

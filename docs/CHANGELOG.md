@@ -570,3 +570,167 @@ two-instance messenger restart test, independent RoomAnalysis). Added a hosted M
 card under Experiments, Application `apps/messenger`, and a seeded **Zeptosphere lab** room with
 three messages and a RoomAnalysis. SDK copied to `~/Dropbox/zeptosphere/python-sdk/`.
 Report `docs/MESSENGER-APP.md`.
+
+### CH-009 · 2026-12-20 · live scenario · SYM-02 cross-server Messenger on m1 and m2
+
+Deployed SYM-02 onto the live m1 code line and the m2/m3 experimental app, enabled dynamic
+introduction for the m1↔m2 peer, added the Henk mailbox on m1 and the **Zeptosphere lab — m2**
+room and mailbox on m2, invited m1 (room added to the mailbox via the authenticated
+introduction), and migrated the hosted Messenger app to mailbox discovery with room
+`listMessages`/`sendMessage` hooks and a legacy fallback. Verified in the live browser: one
+room list spans m1's existing rooms and the m2-hosted room; messages read from/created on m2
+through m1 with no m1 shadow objects. Live-main suite: **233 passed**; backups and exact
+objects in `docs/SYM-02.md` §11.
+
+### CH-010 · 2026-12-20 · deployment · m2.zeptosphere.org public with login gate
+
+Added Infomaniak DNS record `m2.zeptosphere.org A 54.36.190.173`, enabled the Caddy site for
+m2 (HTTPS certificate issued), and enabled the owner password gate on m2 (same password as m1,
+separate session secret). Unauthenticated `/objects` is refused/redirected; authenticated
+requests and the m1↔m2 SYM-02 peer operations work. Caddyfile backup in `m1/backups/`.
+
+### CH-011 · 2026-12-20 · fix · SYM-02 grant renewal and SDK HTTPS/helper
+
+Expired one-hour grants broke m1→m2 reads (`403 grant has expired`). Raised m2's export
+lifetime to 86 400 s, re-invited the room with a fresh grant ID and re-listed messages
+(fresh message grants). SDK `client.py` now falls back to the macOS system CA bundle when
+Python has no root certificates; added `examples/inspect_m1.sh` / `inspect_m2.sh` to fetch
+the server key over SSH and run `inspect_room.py`. Verified `inspect_room.py` through m1:
+5 messages, senders Fred 1 / Henk 4.
+
+### CH-012 · 2026-12-20 · experiment · autonomous entities across m1 and m2
+
+Ran the three-entity autonomous monitoring experiment live: DemoSensor + DemoAlarm on
+m1, DemoMonitor on m2, driven only by server-side scheduled hooks and SYM-01 static
+routes. Added m2 routes and hook permissions, m1 inbound targets/hook, and enabled
+m2's background scheduler. Result: sensor 18→28 over 25 s, alarm raised once at 24 °C,
+monitor completed with 8 observations and no failures, with no client running. Details:
+`docs/AUTONOMOUS-ENTITIES.md`.
+
+### CH-013 · 2026-12-20 · app · autonomous entities control panel
+
+Added `/autonomous/` on m1: live cards for DemoSensor (m1), DemoMonitor (m2) and DemoAlarm
+(m1), interaction arrows, 1 s polling, threshold control, Start demo (reset/arm/start) and
+Reset. Static source in `~/Dropbox/zeptosphere/autonomous-panel`, mounted at
+`/srv/morpheus/m1/mounts/autonomous`. Added m1 static route/outbound target and m2 inbound
+target for the Monitor so m1 resolves and patches it over SYM.
+
+### CH-014 · 2026-12-20 · dashboard · Graphe off and apps by server
+
+Graphe is discontinued: `graphe.enabled` is false in m1, m2 and m3 configs (backups
+`config-before-graphe-off-20261220.json`), and the Graphe approvals section, nav link and
+fetch logic were removed from the VPS dashboard. The dashboard now has an "Apps by server"
+panel built from the collector: m1 shows its nine mounted apps (`/autonomous/`, `/daily/`,
+`/dashboard/`, `/horizon/`, `/launchpad/`, `/mail/`, `/messenger/`, `/radars/`,
+`/signal/`); m2 and m3 have no mounts (Iris remains built in). Collector backup:
+`m1/backups/m1-dashboard-collect-before-apps-20261220.py`.
+
+### CH-015 · 2026-12-20 · dashboard · apps list includes built-in demo apps
+
+Apps by server now probes and lists both mounted and built-in apps. m1 built-ins: iris,
+notes, shell, edit, activities, inspire, library, map, portfolio, laws. m2/m3 built-ins:
+iris, shell, edit, activities, inspire, library, portfolio, laws (notes and map are 404
+there). Mounted: m1's nine mounts, none on m2/m3. `apps` JSON now also carries `mounted`,
+`builtin` and combined `apps` lists.
+
+### CH-016 · 2026-12-20 · deployment · align m2/m3 built-ins with m1
+
+m2/m3 were running an older copy of the app (`/srv/morpheus/sym/app`): old Iris (Setup
+button instead of Refresh) and no notes/map. Replaced it with m1's app package (backup:
+`m2/backups/app-before-align-20261220.tgz`) and copied `m1/examples/apps` to
+`/srv/morpheus/examples`; restarted m2/m3. `api.py` and Iris index hashes now match m1;
+all ten built-ins answer 200 on m1, m2 and m3; the dashboard apps panel now shows the same
+built-in set on each server.
+
+### CH-017 · 2026-12-20 · app · The Weather House
+
+Added the Weather House demonstration: Weather on m1 (Open-Meteo, 15-minute
+scheduled `onTick` via `http_get`, stale-safe failure handling); House, Couple,
+Wardrobe and Departure on m2 (5 s House schedule, 5-minute normal departures,
+75 s outings, clothing rules and two variants per band, canonical UUID
+Departures); cross-server Couple→Weather GET via static SYM; m1 static routes
+for the presentation app. Added `weather-house` mount on m1 and the Nixie-clock
+Alpine scene at `/weather-house/`. Scripts and source are in
+`examples/weather-house/` and `~/Dropbox/zeptosphere/weather-house/`. Normal
+mode restored (real weather, 300 s departures); history reset for a clean start.
+
+### CH-018 · 2026-12-20 · app · Weather House locations
+
+Weather House can now select among nine locations: Divonne-les-Bains, Namur,
+Tannay (Vaud), London, Amsterdam, Saint-Jean-Cap-Ferrat, Puerto Pollensa,
+Sevilla and Bangkok. The app selector patches the Weather entity's place and
+coordinates and invokes its own `onTick` (the browser still never calls
+Open-Meteo); Weather's hook builds the Open-Meteo URL from latitude/longitude
+with `timezone=auto` and takes the forecast start from `current.time`.
+`provision.py set-location --place <key>` does the same from the operator
+side. Verified Bangkok (28.6 °C clear) and back to Divonne live; demo state
+reset to Divonne, indoor, no departures.
+
+### CH-019 · 2026-12-20 · app · Weather House scenes adapt to location
+
+Each weather location now has its own scene in `scenes.js`: Alpine chalet and
+snow (Divonne; Tannay with Lake Geneva), brick Meuse house (Namur), London
+terrace with Big Ben and the Eye, Amsterdam canal gables and bridge, Cap Ferrat
+villa with sea and cypress, Pollensa whitewashed beach villa, Seville courtyard
+with orange tree and Giralda, and Bangkok teak house with palms, river and wat
+spires. The page uses the selected place's IANA timezone for the scene's
+lighting, sun/moon position and sky palette, while the Nixie clock remains on
+the viewer's clock. Scene SVG is generated from `scenes.js`; the door and couple
+remain common coordinates so House occupancy and Departure clothing still drive
+them. Scene container aspect adjusted so edge landmarks are not cropped on a
+phone. Verified all nine scenes; demo reset to Divonne, normal, indoors, live.
+
+### CH-020 · 2026-12-20 · app · Weather House mantel redesign
+
+Kept the house scene and redesigned everything around it: a brass-and-bottle-green
+mantelpiece with bezelled Nixie tubes, engraved clock rail, date/location line,
+a new weather deck (big temperature, condition, feels/wind/rain/today metrics
+and five forecast tiles) and matching caption/footer styling. Added
+`Cache-Control: no-store` and new asset versioning to avoid a stale frozen tab.
+Verified clock seconds and weather poll live; all nine scenes and the door/couple
+still render.
+
+### CH-021 · 2026-12-20 · app · Weather House designed around the little house
+
+Removed the Nixie clock entirely and redesigned the rest as if the only brief
+were the little house: full-width hero scene, a frosted weather badge on the
+landscape, a quiet house/outing plaque, an open almanac below (air-right-now
+metrics and next five hours), and a minimal header carrying location, date,
+live status and local place time. Weather's hook now records `currentTime` and
+keeps six forecast entries so "Next hours" begins at the next hour, not the
+past one. Scene and location adaptations unchanged.
+
+### CH-022 · 2026-12-20 · app · Weather House: both figures, and staying in
+
+The House now checks the local weather and local hour before stepping out:
+quiet hours 22:00–07:00 (place local time from Weather.currentTime), and stays
+in for thunderstorms, heavy rain, heavy snow, wind ≥ 45 km/h or apparent
+temperature ≤ −8 / ≥ 33 °C. Reasons appear in the caption ("night — staying
+in", "thunderstorm — staying in", …); limits are House fields. The couple's
+two figures were overlapping because the step-bob CSS animation overrode
+Tomas's SVG translate; each figure is now wrapped, separated 30 units, and the
+outside scale rises to 1.6. Verified Bangkok 22:30 night skip, simulated
+thunderstorm skip, and both figures visible outdoors.
+
+### CH-023 · 2026-12-20 · app · Weather House quiet hours and no-outing feedback
+
+Bangkok at 22:30 was inside the 22:00–07:00 quiet window, so the House was
+correctly staying in, but the caption still promised "next outing in 1m" until
+the next 5-minute check — which read as "no one comes out". Quiet hours moved
+to 23:00–07:00 (House fields `quietStartHour`/`quietEndHour`), and the caption
+now shows "night — staying in" and "resting until morning" immediately from
+those fields. Verified a daytime departure at Saint-Jean-Cap-Ferrat at 16:43:29
+(outdoors, outing 5) with both figures visible and larger.
+
+### CH-024 · 2026-12-20 · app · Weather House: always out, with nightwear and umbrellas
+
+The couple always comes out regardless of the weather or time of day. Removed
+the House's night/severe-weather gate and its quiet-hour fields. The Couple now
+uses the Weather `currentTime` hour with Wardrobe rules `nightStartHour: 23` /
+`nightEndHour: 7` to choose a `nightwear` band (two variants: pyjamas/slippers;
+nightdress/dressing gown), while still adding raincoats/umbrellas, wind scarves
+or winter accessories from the weather. The app no longer shows "staying in";
+it colours the figures for nightwear. Verified: Bangkok 22:30 thunderstorm →
+nightwear + raincoats/umbrellas + scarves; Saint-Jean simulated thunderstorm →
+House departed (outing 6) with jackets, raincoats and scarves.
+
