@@ -555,3 +555,9 @@ the whole Visits view (cards, tables, daily traffic and hourly bars). The VPS co
 builds per-scale GoAccess summaries in visits.json (rolling 24h, 7d, 30d, 365d and full
 log) and reuses the full-log summary when a window covers the whole log. Verified: Day
 3,106 requests vs All time 7,489 on 20 Dec; current log begins 17 Dec.
+
+### CH-058 · 2026-12-20 · fix · Traffic graph follows the selected time scale
+
+The visit traffic chart is no longer always per hour: Day shows 24 hourly bars, Week and
+Month show per-day bars, and Year and All time aggregate daily data into per-month bars.
+The heading changes accordingly; labels fit small screens.
