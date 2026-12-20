@@ -541,3 +541,9 @@ Added **Forward** to the Mail reader. It opens the composer with an empty recipi
 Fwd: subject and the original message quoted under a Forwarded message header; original
 attachments are included within the 20 MiB limit. Forwards are sent as new messages without
 In-Reply-To/References. Verified in the live Mail app.
+
+### CH-056 · 2026-12-20 · ui · VPS dashboard section jump buttons
+
+Added a sticky row of three buttons at the top of the VPS dashboard: Server stats
+(#server-stats), Graphe approvals (#graphe-approvals), Web stats (#web-stats), with
+scroll-margin so each heading lands clear of the bar. Verified on mobile and desktop.
