@@ -35,10 +35,13 @@ from .events.scheduler import Scheduler
 from .workqueue import WorkQueue
 from .events.api import create_events_api
 from .patching import PatchError, apply_json_patch
+from .sym import admission as sym_admission
+from .sym.dynamic import is_uuid as sym_service_is_uuid
 from .sym.context import bind as bind_sym_context, make_context, new_uuid
 from .sym.dispatcher import Dispatcher
 from .sym.errors import SymConfigError, SymError
 from .sym.helper import EntityHelper
+from .sym.messenger import MessengerAdapter
 from .sym.service import SymService
 from .graphe.errors import GrapheConfigError, GrapheError
 from .graphe.policy import validate_create_payload
@@ -188,7 +191,9 @@ def create_app(config: Config = None) -> Flask:
     storage = build_storage(config)
     validator = SchemaValidator(config.schema_path, strict=config.strict_schemas)
     auth, auth_mode = build_auth(config)
-    sym = SymService(getattr(config, "sym", None) or {})
+    sym = SymService(getattr(config, "sym", None) or {},
+                     state_path=os.path.join(config.storage_path, "sym-02.json"),
+                     storage=storage)
     if sym.enabled:
         for _peer in sym.peers.values():
             if config.dev_api_key and config.dev_api_key in (_peer.inbound_secret, _peer.outbound_secret):
@@ -198,6 +203,7 @@ def create_app(config: Config = None) -> Flask:
                                     start_background=config.start_background)
     app.extensions["observation"] = observation
     write_lock = threading.RLock()
+    messenger_adapter = MessengerAdapter(sym, storage, write_lock=write_lock, validator=validator)
 
     entity_helper = EntityHelper()
     event_engine = EventEngine(storage, hook_engine=None, observer=observation)
@@ -303,6 +309,8 @@ def create_app(config: Config = None) -> Flask:
         if refusal:
             observation.record_operation("invoke", obj["@id"], ctx, success=False, entity=obj)
             return refusal[0], {"msg": refusal[1], "@id": obj["@id"]}
+        if messenger_adapter.is_room_hook(obj, hook):
+            return messenger_adapter.invoke(obj, hook, params, ctx)
         try:
             result = hook_engine.execute_hook(obj, hook, params,
                                               storage.save, storage.load, storage.delete)
@@ -470,7 +478,7 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
         if not PASSWORD:
             return None
         path = request.path
-        if path == "/sym/v1/operations":
+        if path in ("/sym/v1/operations", "/sym/v2/operations", "/sym/v2/introductions"):
             return None
         if path in OPEN_PATHS or path.startswith("/static/"):
             return None
@@ -1252,6 +1260,177 @@ p.hint{font-size:.8rem;color:var(--soft);margin:14px 0 0}
                      envelope["traceId"], envelope["requestId"], peer.id, sym.server_id,
                      target, operation, status, duration_ms)
         return reply(status, body)
+
+    # ---------------------------------------------------------------- SYM-02 endpoints
+    @app.route("/sym/v2/operations", methods=["POST"])
+    def sym_v2_operations():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        started = time.monotonic()
+        raw = request.get_data(cache=False)
+        if len(raw) > sym.max_request_bytes:
+            return jsonify({"msg": "request too large", "code": "SYM_PROTOCOL_ERROR"}), 413
+        peer = sym.authenticate_inbound(request.headers.get("Authorization"))
+        if peer is None:
+            return jsonify({"msg": "invalid peer credential"}), 401
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid JSON",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        request_id = data.get("requestId") if isinstance(data, dict) and isinstance(data.get("requestId"), str) else None
+        try:
+            envelope = sym.parse_envelope_v2(data)
+        except SymError as exc:
+            return jsonify(exc.body()), exc.status
+        def reply(status, body, introductions=None):
+            out = {"protocol": "sym/2", "requestId": request_id or new_uuid(),
+                   "status": int(status), "body": body}
+            if introductions:
+                out["introductions"] = introductions
+            return jsonify(out), int(status)
+        if not peer.supports_v2:
+            return reply(403, {"msg": "peer is not configured for SYM-02", "code": "SYM_FORBIDDEN"})
+        try:
+            sender = str(uuid.UUID(envelope["from"]))
+            recipient = str(uuid.UUID(envelope["to"]))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid server id",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if sender != peer.id or recipient != sym.server_id:
+            return jsonify({"msg": "envelope identities do not match this exchange",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        operation = envelope["operation"]
+        target = envelope["target"]
+        args = envelope["args"]
+        hook_name = args.get("hook") if operation == "invoke" else None
+        grant_id = envelope.get("grantId")
+        status = None
+        body = None
+        introductions = []
+        if not grant_id and not peer.allows_inbound(target, operation, hook_name):
+            status, body = 403, {"msg": "peer %s is not authorised for %s on %s"
+                                         % (peer.id, operation, target), "code": "SYM_FORBIDDEN"}
+        else:
+            ctx = make_context(principal=peer.principal, actor=peer.principal,
+                               trace_id=envelope["traceId"], inbound=True, depth=1,
+                               peer_id=peer.id, grant_id=grant_id, protocol="sym/2")
+            with bind_sym_context(ctx):
+                try:
+                    status, body = dispatcher.dispatch_inbound(operation, target, args, ctx)
+                except SymError as exc:
+                    status, body = exc.status, exc.body()
+                except Exception:
+                    logger.exception("inbound SYM-02 operation failed")
+                    status, body = 500, {"msg": "internal server error"}
+            if 200 <= int(status) < 300:
+                introductions = list(ctx.introductions)
+        duration_ms = int((time.monotonic() - started) * 1000)
+        sym.log.info("sym inbound trace=%s request=%s from=%s to=%s target=%s "
+                     "operation=%s route=inbound v2 status=%s introductions=%d duration_ms=%d",
+                     envelope["traceId"], envelope["requestId"], peer.id, sym.server_id,
+                     target, operation, status, len(introductions), duration_ms)
+        return reply(status, body, introductions)
+
+    @app.route("/sym/v2/introductions", methods=["POST"])
+    def sym_v2_introductions():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        raw = request.get_data(cache=False)
+        if len(raw) > sym.max_request_bytes:
+            return jsonify({"msg": "request too large", "code": "SYM_PROTOCOL_ERROR"}), 413
+        peer = sym.authenticate_inbound(request.headers.get("Authorization"))
+        if peer is None:
+            return jsonify({"msg": "invalid peer credential"}), 401
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify({"msg": "malformed envelope: invalid JSON",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if not isinstance(data, dict):
+            return jsonify({"msg": "malformed envelope", "code": "SYM_PROTOCOL_ERROR"}), 400
+        request_id = data.get("requestId")
+        def reply(status, results):
+            return jsonify({"protocol": "sym/2", "requestId": request_id or new_uuid(),
+                            "status": int(status), "results": results}), int(status)
+        if set(data) != {"protocol", "requestId", "from", "to", "introductions"}:
+            return jsonify({"msg": "malformed introduction envelope: wrong fields",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if data.get("protocol") != "sym/2":
+            return jsonify({"msg": "unsupported protocol", "code": "SYM_PROTOCOL_ERROR"}), 400
+        if not sym_service_is_uuid(data.get("requestId")):
+            return jsonify({"msg": "invalid requestId", "code": "SYM_PROTOCOL_ERROR"}), 400
+        sender = data.get("from")
+        if not sym_service_is_uuid(sender) or str(uuid.UUID(sender)) != peer.id:
+            return jsonify({"msg": "envelope sender does not match peer",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if not sym_service_is_uuid(data.get("to")) or str(uuid.UUID(data["to"])) != sym.server_id:
+            return jsonify({"msg": "envelope recipient does not match this server",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        if not peer.supports_v2:
+            return reply(403, [{"accepted": False, "status": 403, "code": "SYM_FORBIDDEN",
+                                "msg": "peer is not configured for SYM-02"}])
+        if not isinstance(data.get("introductions"), list):
+            return jsonify({"msg": "introductions must be a list",
+                            "code": "SYM_PROTOCOL_ERROR"}), 400
+        ok, results, http_status = sym_admission.admit_introduction_envelope(sym, storage, peer, data)
+        sym.log.info("sym introductions inbound request=%s from=%s count=%d status=%s admitted=%s",
+                     request_id, peer.id, len(data["introductions"]), http_status, ok)
+        return reply(http_status, results)
+
+    @app.route("/sym/v2/invitations", methods=["POST"])
+    def sym_v2_invitations():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        if not _authorised():
+            return jsonify({"msg": "invitation requires the local owner credential"}), 401
+        data = request.get_json(force=True, silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"msg": "expected a JSON object"}), 400
+        unknown = set(data) - {"room", "peer", "ttlSeconds", "grantId"}
+        if unknown:
+            return jsonify({"msg": "unknown fields: %s" % ", ".join(sorted(unknown))}), 400
+        room = data.get("room")
+        peer_id = data.get("peer")
+        if not isinstance(room, str) or not room or ":" not in room:
+            return jsonify({"msg": "room is required"}), 400
+        if not isinstance(peer_id, str) or not peer_id:
+            return jsonify({"msg": "peer is required"}), 400
+        try:
+            result = sym_admission.invite_room(sym, storage, room, peer_id,
+                                               ttl_seconds=data.get("ttlSeconds"),
+                                               grant_id=data.get("grantId"))
+        except SymError as exc:
+            return jsonify(exc.body()), exc.status
+        return jsonify(result), 200
+
+    @app.route("/sym/v2/revoke", methods=["POST"])
+    def sym_v2_revoke():
+        if not sym.enabled or not sym.dynamic.enabled:
+            return jsonify({"msg": "Not Found"}), 404
+        if not _authorised():
+            return jsonify({"msg": "revocation requires the local owner credential"}), 401
+        data = request.get_json(force=True, silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"msg": "expected a JSON object"}), 400
+        allowed = {"grantId", "scopeId", "entityId", "kind", "authorityId", "recipientServerId"}
+        unknown = set(data) - allowed
+        if unknown:
+            return jsonify({"msg": "unknown fields: %s" % ", ".join(sorted(unknown))}), 400
+        if not any(k in data for k in allowed):
+            return jsonify({"msg": "give a grantId or at least one grant filter"}), 400
+        if "grantId" in data:
+            rec = sym.store.grant(data["grantId"])
+            if rec is None:
+                return jsonify({"msg": "Not Found"}), 404
+            sym.store.revoke_grant(data["grantId"])
+            revoked = [data["grantId"]]
+        else:
+            filters = {k: v for k, v in data.items() if k in allowed}
+            revoked = sym.store.revoke_where(**filters)
+        sym.log.info("sym revoke request filters=%s revoked=%d",
+                     ",".join(sorted(k for k in data)), len(revoked))
+        return jsonify({"revoked": revoked}), 200
 
     # ---------------------------------------------------------------- events + metrics
     app.register_blueprint(create_events_api(event_engine, writes, request_context=_request_context))

@@ -1,0 +1,61 @@
+{
+  "storage_backend": "file",
+  "storage_path": "./data-sym02-beta",
+  "schema_path": "./schemas",
+  "strict_schemas": false,
+  "auth_mode": "dev",
+  "dev_api_key": "replace-with-a-random-dev-key",
+  "start_background": false,
+  "cors_enabled": false,
+  "sym": {
+    "enabled": true,
+    "serverId": "b0000000-0000-4000-8000-000000000002",
+    "timeoutSeconds": 5,
+    "maxResponseBytes": 1000000,
+    "maxRequestBytes": 1000000,
+    "peers": {
+      "a0000000-0000-4000-8000-000000000001": {
+        "endpoint": "http://127.0.0.1:5020",
+        "credentialRef": "BETA_TO_ALPHA_SECRET",
+        "inboundCredentialRef": "ALPHA_TO_BETA_SECRET",
+        "principal": "sym:alpha",
+        "protocol": "sym/2",
+        "inbound": {"targets": [], "operations": [], "hooks": []},
+        "outbound": {"callers": [], "targets": [], "operations": [], "hooks": []}
+      }
+    },
+    "routes": {},
+    "dynamic": {
+      "enabled": true,
+      "clockSkewSeconds": 0,
+      "limits": {
+        "maxIntroductionsPerRequest": 100,
+        "maxRoutes": 1000,
+        "maxRoutesPerScope": 500,
+        "maxGrantLifetimeSeconds": 86400
+      },
+      "peers": {
+        "a0000000-0000-4000-8000-000000000001": {
+          "admit": {
+            "kinds": ["room-invitation", "room-message"],
+            "callers": ["operator"],
+            "operations": ["get", "invoke"],
+            "hooks": ["listMessages", "sendMessage"],
+            "mailbox": "urn:uuid:bbbb0000-0000-4000-8000-000000000002"
+          },
+          "export": {
+            "kinds": ["room-invitation", "room-message"],
+            "operations": ["get", "invoke"],
+            "hooks": ["listMessages", "sendMessage"],
+            "maxGrantLifetimeSeconds": 3600
+          }
+        }
+      },
+      "messenger": {
+        "enabled": true,
+        "local": {"operator": "Bob"},
+        "peers": {"a0000000-0000-4000-8000-000000000001": "Alice"}
+      }
+    }
+  }
+}

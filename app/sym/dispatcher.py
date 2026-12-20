@@ -6,7 +6,12 @@ transport only through an operator-configured route and peer.
 """
 from __future__ import annotations
 
+import logging
+
+from . import admission
 from .errors import SymError
+
+logger = logging.getLogger("morpheus.sym")
 
 
 class Dispatcher:
@@ -114,6 +119,14 @@ class Dispatcher:
         if self.sym.enabled and self.sym.authority_of(target):
             raise SymError(409, "SYM_ROUTE_CONFLICT",
                            "entity %s exists locally and is also routed to a peer" % target)
+        if ctx.protocol == "sym/2" and ctx.grant_id:
+            hook_name = args.get("hook") if operation == "invoke" else None
+            grant = self.sym.check_inbound_grant(ctx.grant_id, ctx.peer_id, target,
+                                                 operation, hook_name)
+            ok, reason = admission.check_scope_access(self.sym, self.storage,
+                                                      ctx.peer_id, obj, grant)
+            if not ok:
+                raise SymError(403, "SYM_FORBIDDEN", reason)
         if operation == "get":
             return self.local_get(obj, ctx)
         if operation == "patch":
@@ -127,22 +140,57 @@ class Dispatcher:
     def _remote(self, authority, target, operation, args, ctx):
         if ctx.inbound:
             raise SymError(400, "SYM_UNSUPPORTED",
-                           "nested remote forwarding is not supported in SYM-01")
+                           "nested remote forwarding is not supported")
         peer = self.sym.peer(authority)
         if peer is None:
             raise SymError(503, "SYM_UNAVAILABLE",
                            "no configured peer for authority %s" % authority)
         hook = args.get("hook") if operation == "invoke" else None
-        if not peer.allows_outbound(ctx.principal, target, operation, hook):
+        if self.sym.static_authority_of(target) == authority:
+            if not peer.allows_outbound(ctx.principal, target, operation, hook):
+                raise SymError(403, "SYM_FORBIDDEN",
+                               "principal %s may not use the peer mapping for %s on %s"
+                               % (ctx.principal, operation, target))
+            envelope = self.sym.build_envelope(authority, target, operation, args, ctx.trace_id)
+            try:
+                status, body = self.sym.exchange(peer, envelope)
+            except SymError:
+                self._observe_federation(target, operation, ctx, False, envelope.get("traceId"), peer.id)
+                raise
+            self._observe_federation(target, operation, ctx, 200 <= int(status) < 300,
+                                     envelope.get("traceId"), peer.id)
+            return status, body
+
+        # Dynamic SYM-02 route: independently checked local grant and sym/2 exchange.
+        if not peer.supports_v2:
             raise SymError(403, "SYM_FORBIDDEN",
-                           "principal %s may not use the peer mapping for %s on %s"
-                           % (ctx.principal, operation, target))
-        envelope = self.sym.build_envelope(authority, target, operation, args, ctx.trace_id)
+                           "peer %s is not configured for SYM-02" % authority)
+        grant = self.sym.check_outbound_grant(authority, target, operation, hook, ctx.principal)
+        envelope = self.sym.build_envelope_v2(authority, target, operation, args,
+                                              ctx.trace_id, grant["grantId"])
         try:
-            status, body = self.sym.exchange(peer, envelope)
+            status, body, introductions = self.sym.exchange_v2(peer, envelope)
         except SymError:
             self._observe_federation(target, operation, ctx, False, envelope.get("traceId"), peer.id)
             raise
         self._observe_federation(target, operation, ctx, 200 <= int(status) < 300,
                                  envelope.get("traceId"), peer.id)
+        if 200 <= int(status) < 300 and introductions:
+            expected_scope = target if operation == "invoke" else None
+            try:
+                ok, results, _http = admission.admit_operation_introductions(
+                    self.sym, self.storage, peer, introductions, expected_scope,
+                    result_body=body)
+            except SymError as exc:
+                ok, results = False, [{"accepted": False, "code": exc.code, "msg": exc.msg}]
+            if not ok:
+                first = results[0] if results else {}
+                logger.warning("sym response introduction admission failed peer=%s target=%s code=%s msg=%s",
+                               peer.id, target, first.get("code"), first.get("msg"))
+                if isinstance(body, dict):
+                    body = dict(body)
+                    body["_symIntroductionFailure"] = {
+                        "code": first.get("code", "SYM_INTRODUCTION_REJECTED"),
+                        "msg": first.get("msg", "introduction admission failed"),
+                    }
         return status, body

@@ -19,6 +19,8 @@ import urllib.request
 import uuid
 
 from .context import new_uuid
+from .dynamic import (DynamicConfig, GrantStore, PROTOCOL2, is_uuid,
+                      new_grant_id, now_utc, iso_utc, parse_utc)
 from .errors import SymConfigError, SymError
 
 logger = logging.getLogger("morpheus.sym")
@@ -107,7 +109,7 @@ def _scope_allows(policy: dict, target: str, operation: str, hook=None) -> bool:
 
 class Peer:
     def __init__(self, peer_id, endpoint, outbound_secret, inbound_secret,
-                 principal, inbound_policy, outbound_policy):
+                 principal, inbound_policy, outbound_policy, protocol="sym/1"):
         self.id = peer_id
         self.endpoint = endpoint
         self.outbound_secret = outbound_secret
@@ -115,6 +117,11 @@ class Peer:
         self.principal = principal
         self.inbound_policy = inbound_policy
         self.outbound_policy = outbound_policy
+        self.protocol = protocol
+
+    @property
+    def supports_v2(self):
+        return self.protocol == PROTOCOL2
 
     def allows_inbound(self, target: str, operation: str, hook=None) -> bool:
         return _scope_allows(self.inbound_policy, target, operation, hook)
@@ -144,13 +151,16 @@ def _secret_from_env(ref, env, label) -> str:
 
 
 class SymService:
-    def __init__(self, conf=None, environ=None):
+    def __init__(self, conf=None, environ=None, state_path=None, storage=None):
         self.log = logger
         self.enabled = False
         self.server_id = None
         self.peers = {}
         self._routes = {}
         self._inbound_secrets = {}
+        self.dynamic = DynamicConfig()
+        self.store = GrantStore(None)
+        self.storage = storage
         self.timeout = DEFAULT_TIMEOUT
         self.max_response_bytes = DEFAULT_MAX_RESPONSE
         self.max_request_bytes = DEFAULT_MAX_REQUEST
@@ -169,7 +179,8 @@ class SymService:
             return
 
         known = {"enabled", "serverId", "peers", "routes", "timeoutSeconds",
-                 "maxResponseBytes", "maxRequestBytes", "hookPrincipal", "maxHookDepth"}
+                 "maxResponseBytes", "maxRequestBytes", "hookPrincipal", "maxHookDepth",
+                 "dynamic"}
         unknown = set(conf) - known
         if unknown:
             raise SymConfigError("sym has unknown keys: %s" % ", ".join(sorted(unknown)))
@@ -223,7 +234,7 @@ class SymService:
             if not isinstance(entry, dict):
                 raise SymConfigError("sym.peers[%s] must be an object" % peer_id)
             allowed = {"endpoint", "credentialRef", "inboundCredentialRef", "principal",
-                       "inbound", "outbound"}
+                       "inbound", "outbound", "protocol"}
             extra = set(entry) - allowed
             if extra:
                 raise SymConfigError("sym.peers[%s] has unknown keys: %s"
@@ -245,8 +256,11 @@ class SymService:
             in_policy = _policy(entry.get("inbound"), "sym.peers[%s].inbound" % peer_id)
             out_policy = _policy(entry.get("outbound"), "sym.peers[%s].outbound" % peer_id,
                                  outbound=True)
+            protocol = entry.get("protocol", "sym/1")
+            if protocol not in ("sym/1", PROTOCOL2):
+                raise SymConfigError("sym.peers[%s].protocol must be sym/1 or sym/2" % peer_id)
             self.peers[peer_id] = Peer(peer_id, endpoint, outbound, inbound,
-                                       principal.strip(), in_policy, out_policy)
+                                       principal.strip(), in_policy, out_policy, protocol)
             self._inbound_secrets[peer_id] = inbound
 
         routes = conf.get("routes", {})
@@ -258,13 +272,42 @@ class SymService:
             auth = _canonical_uuid(authority, "sym.routes[%s]" % target)
             self._routes[target] = auth
 
+        self.dynamic = DynamicConfig(conf.get("dynamic"), known_peer_ids=set(self.peers))
+        if self.dynamic.enabled:
+            for peer_id, policy in self.dynamic.peers.items():
+                peer = self.peers.get(peer_id)
+                if peer is None:
+                    raise SymConfigError("sym.dynamic.peers[%s] has no matching peer" % peer_id)
+                if (policy.admit_enabled or policy.export_enabled) and not peer.supports_v2:
+                    raise SymConfigError(
+                        "sym.peers[%s].protocol must be sym/2 for dynamic admit/export policy" % peer_id)
+            for peer_id in self.dynamic.messenger_peers:
+                peer = self.peers.get(peer_id)
+                if peer is None or not peer.supports_v2:
+                    raise SymConfigError(
+                        "sym.dynamic.messenger.peers[%s] requires a sym/2 peer" % peer_id)
+            self.store = GrantStore(state_path)
+
     # ------------------------------------------------------------------ lookups
 
-    def authority_of(self, ref):
-        """The configured authority for an exact entity ID, or None."""
+    def static_authority_of(self, ref):
+        """The statically configured authority for an exact entity ID, or None."""
         if not self.enabled or not isinstance(ref, str) or ":" not in ref:
             return None
         return self._routes.get(ref)
+
+    def dynamic_route(self, ref):
+        if not self.enabled or not self.dynamic.enabled or not isinstance(ref, str) or ":" not in ref:
+            return None
+        return self.store.route(ref)
+
+    def authority_of(self, ref):
+        """The static or admitted dynamic authority for an exact entity ID, or None."""
+        auth = self.static_authority_of(ref)
+        if auth:
+            return auth
+        rec = self.dynamic_route(ref)
+        return rec.get("authorityId") if rec else None
 
     def peer(self, authority_id):
         return self.peers.get(authority_id)
@@ -440,6 +483,300 @@ class SymService:
             operation, error.status if error else None, duration_ms,
             error.code if error else None)
         raise error
+
+
+    # ------------------------------------------------------------------ SYM-02 grants
+
+    def check_inbound_grant(self, grant_id, peer_id, target, operation, hook=None):
+        """Validate an authority-side grant for an authenticated inbound SYM-02 operation."""
+        if not self.dynamic.enabled:
+            raise SymError(403, "SYM_UNSUPPORTED", "dynamic SYM operations are not enabled")
+        if not isinstance(grant_id, str) or not is_uuid(grant_id):
+            raise SymError(403, "SYM_FORBIDDEN", "dynamic operation requires a grant id")
+        rec = self.store.grant(grant_id)
+        if rec is None:
+            raise SymError(403, "SYM_FORBIDDEN", "unknown grant")
+        if rec.get("authorityId") != self.server_id or rec.get("recipientServerId") != peer_id:
+            raise SymError(403, "SYM_FORBIDDEN", "grant does not belong to this peer exchange")
+        if rec.get("entityId") != target:
+            raise SymError(403, "SYM_FORBIDDEN", "grant does not cover this entity")
+        if rec.get("state") == "revoked":
+            raise SymError(403, "SYM_GRANT_REVOKED", "grant has been revoked")
+        from .dynamic import grant_expired
+        if grant_expired(rec):
+            raise SymError(403, "SYM_GRANT_EXPIRED", "grant has expired")
+        if operation not in rec.get("operations", []):
+            raise SymError(403, "SYM_FORBIDDEN", "grant does not allow %s" % operation)
+        if operation == "invoke" and hook not in rec.get("hooks", []):
+            raise SymError(403, "SYM_FORBIDDEN", "grant does not allow hook %s" % hook)
+        policy = self.dynamic.peer(peer_id)
+        peer = self.peer(peer_id)
+        if policy is None or not policy.export_enabled or peer is None or not peer.supports_v2:
+            raise SymError(403, "SYM_FORBIDDEN", "peer is not enabled for dynamic export")
+        if rec.get("kind") not in policy.export_kinds:
+            raise SymError(403, "SYM_FORBIDDEN", "introduction kind is outside export policy")
+        if operation not in policy.export_operations:
+            raise SymError(403, "SYM_FORBIDDEN", "operation is outside export policy")
+        if operation == "invoke" and hook not in policy.export_hooks:
+            raise SymError(403, "SYM_FORBIDDEN", "hook is outside export policy")
+        return rec
+
+    def check_outbound_grant(self, authority_id, target, operation, hook, caller):
+        """Validate a recipient-side dynamic grant for a local caller."""
+        if not self.dynamic.enabled:
+            raise SymError(403, "SYM_UNSUPPORTED", "dynamic SYM operations are not enabled")
+        peer = self.peer(authority_id)
+        policy = self.dynamic.peer(authority_id)
+        if peer is None or not peer.supports_v2 or policy is None or not policy.admit_enabled:
+            raise SymError(403, "SYM_FORBIDDEN", "peer is not enabled for dynamic admission")
+        if caller not in policy.admit_callers:
+            raise SymError(403, "SYM_FORBIDDEN",
+                           "principal %s may not use dynamic routes from %s" % (caller, authority_id))
+        if operation not in policy.admit_operations:
+            raise SymError(403, "SYM_FORBIDDEN", "operation is outside admission policy")
+        if operation == "invoke" and hook not in policy.admit_hooks:
+            raise SymError(403, "SYM_FORBIDDEN", "hook is outside admission policy")
+        all_grants = self.store.grants_for(entityId=target, authorityId=authority_id,
+                                           recipientServerId=self.server_id)
+        if not all_grants:
+            raise SymError(403, "SYM_FORBIDDEN", "no admitted grant for %s on %s"
+                           % (operation, target))
+        from .dynamic import grant_expired
+        active = [r for r in all_grants if r.get("state") != "revoked"]
+        matching = []
+        for rec in active:
+            if operation not in rec.get("operations", []):
+                continue
+            if operation == "invoke" and hook not in rec.get("hooks", []):
+                continue
+            if grant_expired(rec):
+                continue
+            matching.append(rec)
+        if matching:
+            return matching[0]
+        if any(rec.get("state") == "revoked" for rec in all_grants):
+            raise SymError(403, "SYM_GRANT_REVOKED", "grant has been revoked")
+        if any(grant_expired(rec) for rec in active):
+            raise SymError(403, "SYM_GRANT_EXPIRED", "grant has expired")
+        raise SymError(403, "SYM_FORBIDDEN", "grant does not allow %s" % operation)
+
+    # ------------------------------------------------------------------ SYM-02 envelopes
+
+    def build_envelope_v2(self, authority_id, target, operation, args, trace_id=None, grant_id=None):
+        envelope = {
+            "protocol": PROTOCOL2,
+            "requestId": new_uuid(),
+            "traceId": trace_id or new_uuid(),
+            "from": self.server_id,
+            "to": authority_id,
+            "target": target,
+            "operation": operation,
+            "args": args,
+        }
+        if grant_id is not None:
+            envelope["grantId"] = grant_id
+        return envelope
+
+    def parse_envelope_v2(self, data):
+        if not isinstance(data, dict):
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "malformed envelope: expected a JSON object")
+        required = {"protocol", "requestId", "traceId", "from", "to",
+                    "target", "operation", "args"}
+        optional = {"grantId"}
+        if not required.issubset(set(data)) or set(data) - required - optional:
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "malformed envelope: wrong fields")
+        if data.get("protocol") != PROTOCOL2:
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "unsupported protocol")
+        for name in ("requestId", "traceId"):
+            if not is_uuid(data.get(name)):
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "invalid %s" % name)
+        for name in ("from", "to"):
+            if not is_uuid(data.get(name)):
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "invalid %s server id" % name)
+        target = data.get("target")
+        if not isinstance(target, str) or not target or len(target) > 2048:
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "invalid target id")
+        operation = data.get("operation")
+        if not isinstance(operation, str) or not operation:
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "missing operation")
+        if operation not in OPERATIONS:
+            raise SymError(405, "SYM_UNSUPPORTED", "unsupported operation: %s" % operation)
+        args = data.get("args")
+        if not isinstance(args, dict):
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "args must be an object")
+        if operation == "get":
+            if args:
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "get takes no arguments")
+        elif operation == "patch":
+            if set(args) != {"patch"} or not isinstance(args.get("patch"), list):
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "patch requires a patch array")
+            if len(args["patch"]) > 1000:
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "patch has too many operations")
+        elif operation == "invoke":
+            if set(args) != {"hook", "params"}:
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "invoke requires hook and params")
+            if not isinstance(args.get("hook"), str) or not args["hook"] or len(args["hook"]) > 200:
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "invalid hook name")
+            if not isinstance(args.get("params"), dict):
+                raise SymError(400, "SYM_PROTOCOL_ERROR", "params must be an object")
+        if "grantId" in data and not is_uuid(data.get("grantId")):
+            raise SymError(400, "SYM_PROTOCOL_ERROR", "invalid grantId")
+        return data
+
+    def build_introduction_envelope(self, to_peer_id, introductions):
+        return {
+            "protocol": PROTOCOL2,
+            "requestId": new_uuid(),
+            "from": self.server_id,
+            "to": to_peer_id,
+            "introductions": introductions,
+        }
+
+    # ------------------------------------------------------------------ SYM-02 transport
+
+    def exchange_v2(self, peer: Peer, envelope: dict):
+        """POST a sym/2 operation; return (status, body, introductions)."""
+        url = peer.endpoint + "/sym/v2/operations"
+        payload = json.dumps(envelope, separators=(",", ":")).encode("utf-8")
+        request = urllib.request.Request(url, data=payload, method="POST", headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + peer.outbound_secret,
+            "User-Agent": "Morpheus/SYM-02",
+        })
+        operation = envelope.get("operation")
+        mutation = operation in ("patch", "invoke")
+        started = time.monotonic()
+        status = None
+        raw = b""
+        error = None
+        opener = urllib.request.build_opener(_NoRedirect())
+        try:
+            try:
+                with opener.open(request, timeout=self.timeout) as response:
+                    status = response.status
+                    raw = response.read(self.max_response_bytes + 1)
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                raw = exc.read(self.max_response_bytes + 1)
+        except (socket.timeout, TimeoutError) as exc:
+            error = SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, exc),
+                             effect="unknown" if mutation else None)
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            if isinstance(reason, (socket.timeout, TimeoutError)):
+                error = SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, reason),
+                                 effect="unknown" if mutation else None)
+            else:
+                error = SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, reason),
+                                 effect="none" if mutation else None)
+        except OSError as exc:
+            error = SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, exc),
+                             effect="none" if mutation else None)
+
+        duration_ms = int((time.monotonic() - started) * 1000)
+        if error is None:
+            if len(raw) > self.max_response_bytes:
+                error = SymError(502, "SYM_PROTOCOL_ERROR", "peer response exceeded the size limit",
+                                 effect="unknown" if mutation else None)
+            else:
+                try:
+                    message = json.loads(raw.decode("utf-8"))
+                except Exception:
+                    message = None
+                allowed = {"protocol", "requestId", "status", "body", "introductions"}
+                if not isinstance(message, dict):
+                    if status in (301, 302, 303, 307, 308):
+                        error = SymError(502, "SYM_PROTOCOL_ERROR",
+                                         "peer answered with a redirect; SYM refuses redirects")
+                    elif status == 401:
+                        error = SymError(502, "SYM_PROTOCOL_ERROR",
+                                         "peer rejected the configured peer credential")
+                    else:
+                        error = SymError(502, "SYM_PROTOCOL_ERROR",
+                                         "peer returned a malformed response (HTTP %s)" % status,
+                                         effect="unknown" if mutation else None)
+                elif not {"protocol", "requestId", "status", "body"}.issubset(set(message)) \
+                        or set(message) - allowed \
+                        or message.get("protocol") != PROTOCOL2 \
+                        or message.get("requestId") != envelope.get("requestId") \
+                        or message.get("status") != status:
+                    error = SymError(502, "SYM_PROTOCOL_ERROR",
+                                     "peer response did not match the request",
+                                     effect="unknown" if mutation else None)
+                else:
+                    introductions = message.get("introductions", [])
+                    if not isinstance(introductions, list):
+                        error = SymError(502, "SYM_PROTOCOL_ERROR",
+                                         "peer returned malformed introductions",
+                                         effect="unknown" if mutation else None)
+                    else:
+                        self.log.info(
+                            "sym outbound trace=%s request=%s from=%s to=%s target=%s "
+                            "operation=%s route=remote v2 status=%s introductions=%d duration_ms=%d",
+                            envelope.get("traceId"), envelope.get("requestId"),
+                            self.server_id, envelope.get("to"), envelope.get("target"),
+                            operation, status, len(introductions), duration_ms)
+                        return status, message["body"], introductions
+
+        self.log.info(
+            "sym outbound trace=%s request=%s from=%s to=%s target=%s "
+            "operation=%s route=remote v2 status=%s duration_ms=%d result=error code=%s",
+            envelope.get("traceId"), envelope.get("requestId"),
+            self.server_id, envelope.get("to"), envelope.get("target"),
+            operation, error.status if error else None, duration_ms,
+            error.code if error else None)
+        raise error
+
+    def send_introductions(self, peer: Peer, envelope: dict):
+        """POST an authenticated introduction batch; return (status, body)."""
+        url = peer.endpoint + "/sym/v2/introductions"
+        payload = json.dumps(envelope, separators=(",", ":")).encode("utf-8")
+        request = urllib.request.Request(url, data=payload, method="POST", headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + peer.outbound_secret,
+            "User-Agent": "Morpheus/SYM-02",
+        })
+        started = time.monotonic()
+        opener = urllib.request.build_opener(_NoRedirect())
+        try:
+            with opener.open(request, timeout=self.timeout) as response:
+                status = response.status
+                raw = response.read(self.max_response_bytes + 1)
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            raw = exc.read(self.max_response_bytes + 1)
+        except (socket.timeout, TimeoutError) as exc:
+            raise SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, exc),
+                           effect="unknown")
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, (socket.timeout, TimeoutError)):
+                raise SymError(504, "SYM_TIMEOUT", "peer %s timed out: %s" % (peer.id, exc.reason),
+                               effect="unknown")
+            raise SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, exc.reason),
+                           effect="none")
+        except OSError as exc:
+            raise SymError(503, "SYM_UNAVAILABLE", "peer %s is unavailable: %s" % (peer.id, exc),
+                           effect="none")
+        if len(raw) > self.max_response_bytes:
+            raise SymError(502, "SYM_PROTOCOL_ERROR", "peer response exceeded the size limit",
+                           effect="unknown")
+        try:
+            message = json.loads(raw.decode("utf-8"))
+        except Exception:
+            message = None
+        if not isinstance(message, dict) or set(message) != {"protocol", "requestId", "status", "results"} \
+                or message.get("protocol") != PROTOCOL2 \
+                or message.get("requestId") != envelope.get("requestId") \
+                or message.get("status") != status:
+            raise SymError(502, "SYM_PROTOCOL_ERROR", "peer response did not match the introduction request",
+                           effect="unknown")
+        self.log.info("sym introductions trace=%s request=%s from=%s to=%s count=%d status=%s duration_ms=%d",
+                      envelope.get("requestId"), envelope.get("requestId"), self.server_id,
+                      peer.id, len(envelope.get("introductions", [])), status,
+                      int((time.monotonic() - started) * 1000))
+        return status, message["results"]
 
 
 def os_environ():
